@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { MOCK_GENERATION_RESPONSE } from '../../contracts/example-feature.js';
+import { MOCK_GENERATION_RESPONSE } from '../../../contracts/example-feature.js';
 
 export const generateRouter = Router();
 

@@ -1,0 +1,49 @@
+services:
+  # ==========================================
+  # Service Backend (Express + AI Engine)
+  # ==========================================
+  server:
+    build:
+      context: ./project/server
+      dockerfile: Dockerfile
+    container_name: vca-backend
+    restart: unless-stopped
+    ports:
+      - "${SERVER_PORT:-5000}:5000"
+    environment:
+      - PORT=5000
+      - NODE_ENV=development
+    env_file:
+      - .env
+    volumes:
+      - ./project/server:/project/server
+      - /project/server/node_modules
+      - ./project/contracts:/project/contracts
+    networks:
+      - vca-net
+
+  # ==========================================
+  # Service Frontend (Vite + React Anti-Slop)
+  # ==========================================
+  client:
+    build:
+      context: ./project/client
+      dockerfile: Dockerfile
+    container_name: vca-frontend
+    restart: unless-stopped
+    ports:
+      - "${CLIENT_PORT:-3005}:3000"
+    environment:
+      - VITE_PROXY_TARGET=http://server:5000
+    volumes:
+      - ./project/client:/project/client
+      - /project/client/node_modules
+      - ./project/contracts:/project/contracts
+    depends_on:
+      - server
+    networks:
+      - vca-net
+
+networks:
+  vca-net:
+    driver: bridge

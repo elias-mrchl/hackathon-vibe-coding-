@@ -6,6 +6,9 @@
     "dev": "npm --prefix project/client run dev",
     "dev:server": "npm --prefix project/server run dev",
     "build": "npm --prefix project/client run build",
+    "docker": "./docker.sh up",
+    "docker:down": "./docker.sh down",
+    "docker:logs": "./docker.sh logs",
     "check": "./check.sh",
     "sync": "./sync.sh"
   }
