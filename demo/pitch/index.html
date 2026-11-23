@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VCA II — Battle Pitch Deck (3:00 Chrono)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            canvas: '#09090b',
+            surface: '#18181b',
+            elevated: '#27272a',
+            border: '#3f3f46',
+            brand: '#3b82f6',
+            danger: '#ef4444',
+            warning: '#f59e0b',
+            success: '#10b981'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #09090b; color: #f4f4f5; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+    .slide { display: none; height: 100vh; flex-direction: column; justify-content: space-between; padding: 3rem 4rem; }
+    .slide.active { display: flex; }
+    .kbd { background: #27272a; border: 1px solid #3f3f46; border-radius: 4px; padding: 2px 6px; font-family: monospace; font-size: 0.75rem; }
+  </style>
+</head>
+<body class="bg-canvas text-zinc-100 select-none">
+
+  <!-- TOP BAR : Chrono VCA 2 & Contrôles -->
+  <header class="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-8 py-4 bg-surface/90 border-b border-border backdrop-blur">
+    <div class="flex items-center gap-3">
+      <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-brand/20 text-brand font-black text-sm border border-brand/40">VCA</span>
+      <div>
+        <h1 class="text-sm font-bold tracking-tight text-zinc-100">BATTLE PITCH 1v1 • VIBE CODING ARENA II</h1>
+        <p class="text-xs text-zinc-400">Dimanche 09h30 • Format 3:00 Eliminatoire</p>
+      </div>
+    </div>
+
+    <!-- Le Chronomètre Officiel 3:00 -->
+    <div class="flex items-center gap-4">
+      <div id="timerContainer" class="flex items-center gap-3 px-4 py-2 rounded-lg bg-canvas border border-border">
+        <span class="w-3 h-3 rounded-full bg-success animate-pulse" id="timerDot"></span>
+        <span id="timerDisplay" class="font-mono text-2xl font-black text-zinc-100 tracking-wider">03:00</span>
+      </div>
+      <button id="timerToggleBtn" onclick="toggleTimer()" class="px-3 py-1.5 text-xs font-semibold rounded bg-elevated hover:bg-zinc-700 border border-border transition">
+        Démarrer (Espace)
+      </button>
+      <button onclick="resetTimer()" class="px-2 py-1.5 text-xs font-semibold rounded bg-elevated hover:bg-zinc-700 border border-border text-zinc-400 hover:text-zinc-200">
+        ↺
+      </button>
+    </div>
+
+    <!-- Actions & Notes Toggle -->
+    <div class="flex items-center gap-3">
+      <a href="http://localhost:3005" target="_blank" class="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded bg-brand hover:bg-blue-600 text-white shadow-sm transition">
+        <span>🚀 Ouvrir le MVP Live</span>
+      </a>
+      <button onclick="toggleNotes()" class="px-3 py-1.5 text-xs font-semibold rounded bg-elevated hover:bg-zinc-700 border border-border text-zinc-300">
+        Prompteur (<span class="kbd">P</span>)
+      </button>
+    </div>
+  </header>
+
+  <!-- SLIDES CONTAINER -->
+  <main class="w-full h-full pt-20">
+
+    <!-- SLIDE 1 : Le Hook & Le Problème (0:00 - 0:40) -->
+    <section class="slide active" id="slide-1">
+      <div class="space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/30">
+          <span>Critère 1 : Pertinence du Problème & Idée (5 pts)</span>
+          <span>• 0:00 à 0:40</span>
+        </div>
+        <h2 class="text-5xl font-black tracking-tight text-white leading-tight">
+          Le Problème Réel Que Nous Résolvons.
+        </h2>
+        <p class="text-xl text-zinc-400 max-w-3xl leading-relaxed">
+          Chaque jour, des milliers d'utilisateurs perdent un temps précieux à cause d'un processus manuel, lent et source d'erreurs.
+        </p>
+      </div>
+
+      <!-- 3 Piliers du problème -->
+      <div class="grid grid-cols-3 gap-6 my-auto">
+        <div class="p-6 rounded-xl bg-surface border border-border space-y-3">
+          <div class="text-3xl">⚠️</div>
+          <h3 class="text-lg font-bold text-zinc-100">La Friction Actuelle</h3>
+          <p class="text-sm text-zinc-400">Trop complexe, trop d'étapes manuelles, pas adapté au rythme du travail moderne.</p>
+        </div>
+        <div class="p-6 rounded-xl bg-surface border border-border space-y-3">
+          <div class="text-3xl">💸</div>
+          <h3 class="text-lg font-bold text-zinc-100">Le Coût de l'Inaction</h3>
+          <p class="text-sm text-zinc-400">Des heures gaspillées par semaine et une frustration croissante des équipes.</p>
+        </div>
+        <div class="p-6 rounded-xl bg-surface border border-border space-y-3 border-brand/50 bg-brand/5">
+          <div class="text-3xl">💡</div>
+          <h3 class="text-lg font-bold text-blue-400">Notre Révolution</h3>
+          <p class="text-sm text-zinc-300">Une solution intuitive, instantanée et propulsée par un moteur d'IA de nouvelle génération.</p>
+        </div>
+      </div>
+
+      <!-- Footer slide 1 -->
+      <div class="flex items-center justify-between text-xs text-zinc-500 pt-4 border-t border-border">
+        <span>Slide 1 / 4 • Accroche & Chiffres clés</span>
+        <span>Appuie sur <span class="kbd">→</span> pour passer à la Démo</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2 : La Démo Live & MVP (0:40 - 2:00) -->
+    <section class="slide" id="slide-2">
+      <div class="space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+          <span>Critères 2 & 3 : MVP & Qualité Démo (10 pts • Départage n°1)</span>
+          <span>• 0:40 à 2:00</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <h2 class="text-5xl font-black tracking-tight text-white leading-tight">
+            La Démonstration en Direct.
+          </h2>
+          <a href="http://localhost:3005" target="_blank" class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-black text-sm shadow-lg shadow-emerald-500/20 transition flex items-center gap-2">
+            <span>💻 BASCULER SUR L'ÉCRAN LIVE (Cmd+Clic)</span>
+          </a>
+        </div>
+        <p class="text-xl text-zinc-400 max-w-3xl leading-relaxed">
+          Pas de maquette Figma. Une application 100% fonctionnelle, déployée et connectée.
+        </p>
+      </div>
+
+      <!-- Checklist du parcours démo (Happy Path) -->
+      <div class="grid grid-cols-3 gap-6 my-auto">
+        <div class="p-6 rounded-xl bg-surface border border-border space-y-2">
+          <span class="px-2 py-1 text-xs rounded bg-zinc-800 text-zinc-300 font-mono">Étape 1 (0:45)</span>
+          <h3 class="text-base font-bold text-zinc-100">1. Onboarding & Données</h3>
+          <p class="text-xs text-zinc-400">Affichage du dashboard avec les données d'activité réelles générées via le seed forge.</p>
+        </div>
+        <div class="p-6 rounded-xl bg-surface border border-emerald-500/40 bg-emerald-500/5 space-y-2">
+          <span class="px-2 py-1 text-xs rounded bg-emerald-950 text-emerald-300 font-mono">Étape 2 (1:15)</span>
+          <h3 class="text-base font-bold text-emerald-400">2. L'Action "Waouh" IA</h3>
+          <p class="text-xs text-zinc-300">Exécution du pipeline IA en streaming devant les yeux du jury.</p>
+        </div>
+        <div class="p-6 rounded-xl bg-surface border border-border space-y-2">
+          <span class="px-2 py-1 text-xs rounded bg-zinc-800 text-zinc-300 font-mono">Étape 3 (1:45)</span>
+          <h3 class="text-base font-bold text-zinc-100">3. Le Résultat Immédiat</h3>
+          <p class="text-xs text-zinc-400">Export, validation et visualisation du gain de temps concret obtenu.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-zinc-500 pt-4 border-t border-border">
+        <span>Slide 2 / 4 • 1 minute 20 de Démo Live continue</span>
+        <span>Appuie sur <span class="kbd">→</span> pour l'Architecture</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3 : Architecture Multi-Agents & Rigueur Tech (2:00 - 2:30) -->
+    <section class="slide" id="slide-3">
+      <div class="space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-500/10 text-purple-400 border border-purple-500/30">
+          <span>Critère 5 : UX & Conception Technique (5 pts)</span>
+          <span>• 2:00 à 2:30</span>
+        </div>
+        <h2 class="text-5xl font-black tracking-tight text-white leading-tight">
+          Comment 6 Personnes & 6 IAs Ont Construit Ça.
+        </h2>
+        <p class="text-xl text-zinc-400 max-w-3xl leading-relaxed">
+          Zéro conflit de code en 32h grâce à notre architecture multi-agents cloisonnée en temps réel.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-4 gap-4 my-auto">
+        <div class="p-5 rounded-xl bg-surface border border-border">
+          <p class="text-xs font-mono text-purple-400">ARCHI CONTRATS</p>
+          <h3 class="text-sm font-bold text-zinc-100 mt-1">TypeScript Strict</h3>
+          <p class="text-xs text-zinc-400 mt-2">Schémas partagés dans un contrat unique reliant le backend et le frontend.</p>
+        </div>
+        <div class="p-5 rounded-xl bg-surface border border-border">
+          <p class="text-xs font-mono text-purple-400">ZÉRO-WAIT</p>
+          <h3 class="text-sm font-bold text-zinc-100 mt-1">Intercepteur Mock</h3>
+          <p class="text-xs text-zinc-400 mt-2">Bascule transparente en mode hors-ligne sans crash en cas de panne Wi-Fi.</p>
+        </div>
+        <div class="p-5 rounded-xl bg-surface border border-border">
+          <p class="text-xs font-mono text-purple-400">SYNCHRO DISCORD</p>
+          <h3 class="text-sm font-bold text-zinc-100 mt-1">Verrous Temps Réel</h3>
+          <p class="text-xs text-zinc-400 mt-2">6 machines synchronisées avec un salon vocal affichant l'état des agents.</p>
+        </div>
+        <div class="p-5 rounded-xl bg-surface border border-border">
+          <p class="text-xs font-mono text-purple-400">DESIGN SYSTEM</p>
+          <h3 class="text-sm font-bold text-zinc-100 mt-1">Anti-AI Slop</h3>
+          <p class="text-xs text-zinc-400 mt-2">Palette zinc sombre, surfaces 100% opaques et typographie lisible.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-zinc-500 pt-4 border-t border-border">
+        <span>Slide 3 / 4 • Rigueur technique & orchestration</span>
+        <span>Appuie sur <span class="kbd">→</span> pour la Conclusion</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4 : Vision Future & Conclusion (2:30 - 3:00) -->
+    <section class="slide" id="slide-4">
+      <div class="space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/30">
+          <span>Critère 4 : Qualité du Pitch & Vision (5 pts)</span>
+          <span>• 2:30 à 3:00</span>
+        </div>
+        <h2 class="text-5xl font-black tracking-tight text-white leading-tight">
+          La Suite : Du Hackathon au Produit Réel.
+        </h2>
+        <p class="text-xl text-zinc-400 max-w-3xl leading-relaxed">
+          En 32 heures, nous avons prouvé la viabilité technique et l'usage. Voici où nous allons.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-6 my-auto">
+        <div class="p-6 rounded-xl bg-surface border border-border space-y-2">
+          <div class="text-amber-400 font-black text-2xl">01</div>
+          <h3 class="text-base font-bold text-zinc-100">Modèle Économique Clair</h3>
+          <p class="text-xs text-zinc-400">Abonnement SaaS B2B basé sur l'usage réel et les économies de temps mesurées.</p>
+        </div>
+        <div class="p-6 rounded-xl bg-surface border border-border space-y-2">
+          <div class="text-amber-400 font-black text-2xl">02</div>
+          <h3 class="text-base font-bold text-zinc-100">Intégrations Écosystème</h3>
+          <p class="text-xs text-zinc-400">Connecteurs API natifs (Slack, Notion, Google Workspace, GitHub).</p>
+        </div>
+        <div class="p-6 rounded-xl bg-surface border border-amber-500/40 bg-amber-500/5 space-y-2">
+          <div class="text-amber-400 font-black text-2xl">03</div>
+          <h3 class="text-base font-bold text-amber-400">Une Équipe Complète</h3>
+          <p class="text-xs text-zinc-300">6 profils complémentaires prêts à déployer la solution dès lundi matin.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-zinc-500 pt-4 border-t border-border">
+        <span>Slide 4 / 4 • Conclusion & Remerciements</span>
+        <span class="text-amber-400 font-bold">Merci pour votre écoute ! Place à vos questions 🎤</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PROMPTEUR / NOTES POPUP (Toggable avec P) -->
+  <aside id="notesPanel" class="hidden fixed bottom-6 right-6 w-96 p-5 rounded-2xl bg-surface/95 border border-border shadow-2xl z-50 text-xs space-y-3 backdrop-blur">
+    <div class="flex items-center justify-between border-b border-border pb-2">
+      <span class="font-bold text-zinc-200">🎙️ Prompteur & Repères Orateur</span>
+      <span class="text-zinc-500">Touche [P] pour fermer</span>
+    </div>
+    <div id="notesContent" class="text-zinc-300 leading-relaxed space-y-2">
+      <!-- Injecté dynamiquement par JS -->
+    </div>
+  </aside>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    let currentSlide = 1;
+    const totalSlides = 4;
+    let timerSeconds = 180; // 3 minutes
+    let timerInterval = null;
+    let timerRunning = false;
+
+    const notes = {
+      1: "🎯 <b>ACCROCHE (0:00 - 0:40)</b> :<br>Regarde le jury dans les yeux. Pose une question directe : <i>'Combien de fois avez-vous perdu 2h sur...'</i>. Présente le chiffre choc. Annonce le nom du produit.",
+      2: "💻 <b>DÉMO LIVE (0:40 - 2:00)</b> :<br>Bascule sur localhost:3005. Ne raconte pas comment c'est codé, montre ce que ça fait. Fais l'action principale. Laisse l'IA streamer le résultat.",
+      3: "⚙️ <b>TECHNIQUE (2:00 - 2:30)</b> :<br>Montre la solidité : 6 développeurs, TypeScript strict, architecture multi-agents avec synchronisation live Discord et zéro conflit Git.",
+      4: "🚀 <b>CONCLUSION (2:30 - 3:00)</b> :<br>Rappelle le gain de valeur concret. Finis sur une phrase percutante avant que le chrono n'affiche 00:00. Dis merci et souris."
+    };
+
+    function showSlide(index) {
+      if (index < 1 || index > totalSlides) return;
+      document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+      document.getElementById(`slide-${index}`).classList.add('active');
+      currentSlide = index;
+      document.getElementById('notesContent').innerHTML = notes[index] || '';
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides) showSlide(currentSlide + 1);
+    }
+
+    function prevSlide() {
+      if (currentSlide > 1) showSlide(currentSlide - 1);
+    }
+
+    function toggleTimer() {
+      if (timerRunning) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        document.getElementById('timerToggleBtn').innerText = 'Reprendre';
+        document.getElementById('timerDot').classList.remove('bg-success', 'bg-danger');
+        document.getElementById('timerDot').classList.add('bg-warning');
+      } else {
+        timerRunning = true;
+        document.getElementById('timerToggleBtn').innerText = 'Pause';
+        document.getElementById('timerDot').classList.remove('bg-warning');
+        document.getElementById('timerDot').classList.add('bg-success');
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            updateTimerDisplay();
+          } else {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            document.getElementById('timerDisplay').innerText = '00:00';
+            document.getElementById('timerDot').classList.remove('bg-success');
+            document.getElementById('timerDot').classList.add('bg-danger');
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerSeconds = 180;
+      updateTimerDisplay();
+      document.getElementById('timerToggleBtn').innerText = 'Démarrer';
+      document.getElementById('timerDot').className = 'w-3 h-3 rounded-full bg-success';
+      document.getElementById('timerDisplay').className = 'font-mono text-2xl font-black text-zinc-100 tracking-wider';
+    }
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(timerSeconds / 60);
+      const secs = timerSeconds % 60;
+      const display = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      const el = document.getElementById('timerDisplay');
+      el.innerText = display;
+
+      // Alerte visuelle : moins de 30 secondes restantes !
+      if (timerSeconds <= 30) {
+        el.className = 'font-mono text-2xl font-black text-danger tracking-wider animate-pulse';
+        document.getElementById('timerDot').className = 'w-3 h-3 rounded-full bg-danger animate-ping';
+      } else if (timerSeconds <= 60) {
+        el.className = 'font-mono text-2xl font-black text-warning tracking-wider';
+        document.getElementById('timerDot').className = 'w-3 h-3 rounded-full bg-warning';
+      }
+    }
+
+    function toggleNotes() {
+      const panel = document.getElementById('notesPanel');
+      panel.classList.toggle('hidden');
+    }
+
+    // Gestion du clavier
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') nextSlide();
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') prevSlide();
+      if (e.key === ' ' && e.target.tagName !== 'BUTTON') {
+        e.preventDefault();
+        toggleTimer();
+      }
+      if (e.key.toLowerCase() === 'p') toggleNotes();
+    });
+
+    // Initialisation
+    showSlide(1);
+    updateTimerDisplay();
+  </script>
+</body>
+</html>

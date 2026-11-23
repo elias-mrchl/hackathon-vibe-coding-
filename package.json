@@ -8,6 +8,8 @@
     "build": "npm --prefix project/client run build",
     "seed": "./seed.sh",
     "mode": "./mode.sh",
+    "pitch": "./pitch.sh",
+    "merge": "./merge.sh",
     "voice": "./voice.sh",
     "info": "./info.sh",
     "setup": "./setup_agent.sh",
