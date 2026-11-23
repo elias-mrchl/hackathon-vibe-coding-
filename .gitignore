@@ -3,6 +3,7 @@
 CLAUDE.md
 .windsurfrules
 .ai_current_role.md
+.ai_mode
 
 # Dépendances & builds
 node_modules/

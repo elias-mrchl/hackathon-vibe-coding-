@@ -92,12 +92,26 @@ if [ -d ".git" ]; then
   rm -f .git/hooks/post-commit
 fi
 
+# Applique le mode actif si configuré
+if [ -f "./mode.sh" ]; then
+  CURRENT_MODE="balanced"
+  if [ -f ".ai_mode" ]; then
+    CURRENT_MODE=$(cat .ai_mode | tr -d '[:space:]')
+  fi
+  ./mode.sh "$CURRENT_MODE" > /dev/null 2>&1 || true
+fi
+
 echo ""
 echo "✅ Configuration terminée avec succès !"
 echo "👉 Fichiers générés localement :"
 echo "   - .cursorrules (pour Cursor)"
 echo "   - CLAUDE.md (pour Claude Code / Antigravity)"
 echo "   - .windsurfrules (pour Windsurf)"
+echo ""
+echo "🎛️  Gouverneur de Tokens disponible :"
+echo "   - ./mode.sh eco    -> Économise 80% des tokens (CSS, retouches, mocks)"
+echo "   - ./mode.sh turbo  -> Raisonnement profond & Thinking (archi, debug)"
+echo "   - ./mode.sh status -> Vérifier le mode actif"
 echo ""
 echo "⚠️  RAPPEL IMPORTANT :"
 echo "1. Crée ta branche Git dédiée : git checkout -b feat/role-$ROLE"
