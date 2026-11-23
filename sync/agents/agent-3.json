@@ -1,0 +1,12 @@
+{
+  "agent": 3,
+  "role": "Frontend UI / Design System & Shell",
+  "status": "IDLE",
+  "current_task": "Mise en place de la palette Tailwind et composants UI atomiques",
+  "files_touched": [],
+  "exposes": [
+    "Composants UI dans client/src/components/ui/"
+  ],
+  "needs_from_others": "Choix de la palette graphique et typo",
+  "updated_at": "2026-11-23T14:00:00Z"
+}

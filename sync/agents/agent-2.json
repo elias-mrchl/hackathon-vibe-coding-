@@ -1,0 +1,10 @@
+{
+  "agent": 2,
+  "role": "Backend Core & API Engine",
+  "status": "IDLE",
+  "current_task": "Attente des premiers contrats de l'Agent 1",
+  "files_touched": [],
+  "exposes": [],
+  "needs_from_others": "Contrats dans contracts/",
+  "updated_at": "2026-11-23T14:00:00Z"
+}

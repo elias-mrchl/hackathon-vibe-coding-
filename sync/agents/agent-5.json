@@ -1,0 +1,12 @@
+{
+  "agent": 5,
+  "role": "AI Features & Prompt Engine",
+  "status": "IDLE",
+  "current_task": "Configuration du SDK d'IA et tests des prompts initiaux",
+  "files_touched": [],
+  "exposes": [
+    "Fonctions d'inférence dans server/ai/"
+  ],
+  "needs_from_others": "Spécification des inputs/outputs attendus",
+  "updated_at": "2026-11-23T14:00:00Z"
+}

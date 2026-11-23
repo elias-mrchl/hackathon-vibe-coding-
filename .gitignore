@@ -1,0 +1,30 @@
+# Fichiers de configuration locale d'IA (personnalisés par membre d'équipe)
+.cursorrules
+CLAUDE.md
+.windsurfrules
+.ai_current_role.md
+
+# Dépendances & builds
+node_modules/
+dist/
+build/
+.next/
+out/
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# Environnement & secrets
+.env
+.env.local
+.env.*.local
+*.pem
+
+# IDE & Logs
+.DS_Store
+*.log
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

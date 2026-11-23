@@ -1,0 +1,12 @@
+{
+  "agent": 6,
+  "role": "DevOps, QA, Seed & Demo",
+  "status": "IDLE",
+  "current_task": "Mise en place du déploiement Vercel / Docker et script de seed",
+  "files_touched": [],
+  "exposes": [
+    "URL de staging et script de seed data"
+  ],
+  "needs_from_others": "Accès au repo GitHub",
+  "updated_at": "2026-11-23T14:00:00Z"
+}

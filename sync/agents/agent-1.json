@@ -1,0 +1,15 @@
+{
+  "agent": 1,
+  "role": "Lead Architect & Shared Contracts",
+  "status": "IN_PROGRESS",
+  "current_task": "Définition des schémas de BDD et contrats initiaux",
+  "files_touched": [
+    "contracts/example-feature.ts",
+    "schema.prisma"
+  ],
+  "exposes": [
+    "Contracts & Mocks dans contracts/"
+  ],
+  "needs_from_others": "Validation de l'\\''équipe sur le sujet",
+  "updated_at": "2026-11-23T13:14:37Z"
+}

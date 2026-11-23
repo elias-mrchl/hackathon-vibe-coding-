@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# -----------------------------------------------------------------------------
+# sync.sh — Gestionnaire de synchronisation en temps réel des 6 IAs
+# Permet à chaque développeur / IA d'annoncer ce qu'il fait et de voir les autres
+# -----------------------------------------------------------------------------
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PYTHON_EXEC="python3"
+
+# Si aucun argument : affiche le Live Board
+if [ $# -eq 0 ]; then
+  $PYTHON_EXEC "$SCRIPT_DIR/sync/sync_engine.py" board
+  exit 0
+fi
+
+CMD=$1
+
+case "$CMD" in
+  board|status|ls)
+    $PYTHON_EXEC "$SCRIPT_DIR/sync/sync_engine.py" board
+    ;;
+
+  update)
+    # Usage: ./sync.sh update <agent_id> <status> <task> [files] [needs]
+    shift
+    $PYTHON_EXEC "$SCRIPT_DIR/sync/sync_engine.py" update "$@"
+    ;;
+
+  work|start)
+    # Raccourci pour l'agent courant si configuré
+    # Usage: ./sync.sh work <agent_id> "<description de la tâche>" "[fichiers_séparés_par_virgule]"
+    AGENT=$2
+    TASK=$3
+    FILES=$4
+    NEEDS=$5
+    if [ -z "$AGENT" ] || [ -z "$TASK" ]; then
+      echo "❌ Usage: ./sync.sh work <numéro_agent_1-6> \"Description tâche\" [\"fichier1,fichier2\"] [\"besoins\"]"
+      exit 1
+    fi
+    $PYTHON_EXEC "$SCRIPT_DIR/sync/sync_engine.py" update "$AGENT" "IN_PROGRESS" "$TASK" "$FILES" "$NEEDS"
+    ;;
+
+  done)
+    # Usage: ./sync.sh done <agent_id> "<tâche terminée>"
+    AGENT=$2
+    TASK=${3:-"Tâche terminée, en attente de la suite"}
+    if [ -z "$AGENT" ]; then
+      echo "❌ Usage: ./sync.sh done <numéro_agent_1-6> [message]"
+      exit 1
+    fi
+    $PYTHON_EXEC "$SCRIPT_DIR/sync/sync_engine.py" update "$AGENT" "DONE" "$TASK" "" ""
+    ;;
+
+  help|*)
+    echo "📡 SYNCHRONISEUR D'AGENTS VIBE CODING"
+    echo ""
+    echo "Commandes disponibles :"
+    echo "  ./sync.sh                     -> Affiche l'état des 6 IAs"
+    echo "  ./sync.sh work 2 \"Route Auth\" \"server/api/auth.ts\""
+    echo "                                -> Signale que l'Agent 2 travaille sur la route Auth"
+    echo "  ./sync.sh done 2              -> Marque l'Agent 2 comme terminé"
+    echo "  ./sync.sh board               -> Recompile le fichier markdown sync/LIVE_BOARD.md"
+    echo ""
+    ;;
+esac
