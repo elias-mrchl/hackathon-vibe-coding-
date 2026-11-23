@@ -1,15 +1,14 @@
 {
   "agent": 1,
   "role": "Lead Architect & Shared Contracts",
-  "status": "DONE",
-  "current_task": "Commit Git : fix(sync): prevent recursive hook trigger and ensure start notifications are sent to Discord",
+  "status": "IN_PROGRESS",
+  "current_task": "Définition des modèles de BDD",
   "files_touched": [
-    "contracts/example-feature.ts",
-    "schema.prisma"
+    "project/contracts/index.ts"
   ],
   "exposes": [
     "Contracts & Mocks dans contracts/"
   ],
-  "needs_from_others": "Validation de l'\\''équipe sur le sujet",
-  "updated_at": "2026-11-23T14:29:52Z"
+  "needs_from_others": "Choix du sujet",
+  "updated_at": "2026-11-23T14:32:07Z"
 }
