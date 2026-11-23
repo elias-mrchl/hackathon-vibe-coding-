@@ -3,8 +3,9 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "dev": "npm --prefix client run dev",
-    "build": "npm --prefix client run build",
+    "dev": "npm --prefix project/client run dev",
+    "dev:server": "npm --prefix project/server run dev",
+    "build": "npm --prefix project/client run build",
     "check": "./check.sh",
     "sync": "./sync.sh"
   }

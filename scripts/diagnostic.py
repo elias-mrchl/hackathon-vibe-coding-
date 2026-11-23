@@ -241,10 +241,10 @@ def check_agent_boundaries():
     # Vérification des règles de territoire
     FORBIDDEN_PATHS = {
         "1": [], # Lead Architect peut toucher à la racine et aux types
-        "2": ["client/src/components/", "client/src/pages/"], # Backend ne doit pas toucher UI
-        "3": ["server/api/", "server/routes/", "server/controllers/"], # UI ne doit pas toucher Back
-        "4": ["client/src/components/ui/"], # App ne doit pas redéfinir les composants UI de base
-        "5": ["client/"], # AI ne touche pas au Front
+        "2": ["project/client/src/components/", "project/client/src/pages/"], # Backend ne doit pas toucher UI
+        "3": ["project/server/src/api/", "project/server/src/services/"],     # UI ne doit pas toucher Back
+        "4": ["project/client/src/components/ui/"],                           # App ne doit pas redéfinir les composants UI de base
+        "5": ["project/client/"],                                             # AI ne touche pas au Front
         "6": []
     }
 

@@ -47,12 +47,12 @@ Chaque personne prend **un rôle unique** et configure son IA avec le prompt cor
 
 | Rôle | Nom de Code | Territoire de code exclusif (Dossiers) | Ne doit JAMAIS toucher sans accord |
 |---|---|---|---|
-| **1** | **Architect & Contracts** | `packages/contracts/`, `prisma/`, `schema/`, configs root | Ne touche pas aux composants UI ni aux handlers API métier |
-| **2** | **Backend Core** | `server/api/`, `server/services/`, `server/routes/` | Ne touche pas au dossier `client/` ni au design |
-| **3** | **Frontend UI / Design** | `client/src/components/ui/`, `client/src/styles/`, Landing page | Ne touche pas aux hooks d'appels API ni au state complexe |
-| **4** | **Frontend App & Flows** | `client/src/pages/`, `client/src/features/`, `client/src/hooks/` | Ne redéfinit pas les composants UI de base (utilise ceux du Rôle 3) |
-| **5** | **AI Engine & Prompts** | `server/ai/`, prompts, agents, pipelines LLM | Ne s'occupe pas du styling frontend ni du plumbing HTTP générique |
-| **6** | **DevOps, QA & Demo** | `scripts/`, `tests/`, Docker, Vercel/Railway conf, `demo/` | Ne refactorise pas le code métier, ne fait que patcher ou mocker |
+| **1** | **Architect & Contracts** | `project/contracts/`, configs root | Ne touche pas aux composants UI ni aux handlers API métier |
+| **2** | **Backend Core** | `project/server/src/api/`, `project/server/src/services/` | Ne touche pas au dossier `project/client/` ni au design |
+| **3** | **Frontend UI / Design** | `project/client/src/components/ui/`, `project/client/src/styles/` | Ne touche pas aux hooks d'appels API ni au backend |
+| **4** | **Frontend App & Flows** | `project/client/src/pages/`, `project/client/src/features/` | Ne redéfinit pas les composants UI de base (utilise ceux du Rôle 3) |
+| **5** | **AI Engine & Prompts** | `project/server/src/ai/`, prompts LLM | Ne s'occupe pas du styling frontend ni du plumbing HTTP |
+| **6** | **DevOps, QA & Demo** | `scripts/`, `tests/`, Docker, Vercel conf, `demo/` | Ne refactorise pas le code métier, ne fait que patcher ou mocker |
 
 ---
 
