@@ -8,6 +8,7 @@
     "build": "npm --prefix project/client run build",
     "seed": "./seed.sh",
     "mode": "./mode.sh",
+    "info": "./info.sh",
     "setup": "./setup_agent.sh",
     "docker": "./docker.sh up",
     "docker:down": "./docker.sh down",
