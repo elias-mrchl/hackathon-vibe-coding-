@@ -1,6 +1,6 @@
 # 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 6 IAs
 > Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.
-> **Dernière mise à jour** : `2026-11-23 18:02:43`
+> **Dernière mise à jour** : `2026-11-23 18:03:30`
 
 ---
 
@@ -9,7 +9,7 @@
 | Agent | Rôle | Statut | Tâche En Cours | Fichiers Verrouillés / Modifiés | Dépendances / Attentes |
 |---|---|---|---|---|---|
 | **Agent 1** | **Lead Architect & Shared Contracts** | 🟢 [TERMINÉ] | Contrats TypeScript GreenPulse créés et validés | `project/contracts/index.ts` | Choix du sujet |
-| **Agent 2** | **Backend Core & API Engine** | ⚪ [EN ATTENTE] | En attente du lancement officiel (Samedi 09h30) | `project/server/src/api/auth.ts` | Contrats dans contracts/ |
+| **Agent 2** | **Backend Core & API Engine** | 🟢 [TERMINÉ] | Route API /api/audits/summary créée et typée | `project/server/src/api/audits.ts` | Contrats dans contracts/ |
 | **Agent 3** | **Frontend UI / Design System & Shell** | ⚪ [EN ATTENTE] | En attente du lancement officiel (Samedi 09h30) | `project/client/src/components/ui/Modal.tsx` | Validation de la charte |
 | **Agent 4** | **Frontend App & User Flows** | ⚪ [EN ATTENTE] | En attente du lancement officiel (Samedi 09h30) | `project/client/src/layouts/AppLayout.tsx` | Composants de l'Agent 3 & Mocks de l'Agent 1 |
 | **Agent 5** | **AI Features & Prompt Engine** | ⚪ [EN ATTENTE] | Configuration du SDK d'IA et tests des prompts initiaux | *Aucun* | Spécification des inputs/outputs attendus |
