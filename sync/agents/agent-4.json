@@ -1,12 +1,10 @@
 {
   "agent": 4,
   "role": "Frontend App & User Flows",
-  "status": "DONE",
-  "current_task": "Formulaire utilisateur branché et validé",
-  "files_touched": [
-    "project/client/src/App.tsx"
-  ],
+  "status": "IDLE",
+  "current_task": "Attente des composants de l'Agent 3 & Contrats de l'Agent 1",
+  "files_touched": [],
   "exposes": [],
-  "needs_from_others": "Attente des composants",
-  "updated_at": "2026-11-23T14:29:30Z"
+  "needs_from_others": "Composants de l'Agent 3 & Mocks de l'Agent 1",
+  "updated_at": "2026-11-23T14:04:00Z"
 }

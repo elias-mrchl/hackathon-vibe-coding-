@@ -41,17 +41,19 @@ def git_pull_sync():
         pass  # Si pas de connexion ou repo pas encore push, on continue en local
 
 def git_push_agent(agent_num, commit_msg):
-    """Pousse immédiatement l'état de l'agent sur Git pour les autres PCs."""
+    """Pousse immédiatement l'état de l'agent sur Git sans déclencher les hooks (évite la boucle)."""
     try:
         rel_path = f"sync/agents/agent-{agent_num}.json"
-        subprocess.run(["git", "add", rel_path], cwd=PROJECT_ROOT, check=True)
+        board_path = "sync/LIVE_BOARD.md"
+        subprocess.run(["git", "add", rel_path, board_path], cwd=PROJECT_ROOT, check=True)
+        # --no-verify est crucial pour ne pas déclencher le hook post-commit !
         subprocess.run(
-            ["git", "commit", "-m", f"sync(agent-{agent_num}): {commit_msg}"],
+            ["git", "commit", "--no-verify", "-m", f"sync(agent-{agent_num}): {commit_msg}"],
             cwd=PROJECT_ROOT,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL
         )
-        # Push en arrière-plan sans bloquer si le réseau est lent
+        # Push en arrière-plan sans bloquer
         subprocess.Popen(
             ["git", "push", "origin", "HEAD"],
             cwd=PROJECT_ROOT,
@@ -117,8 +119,16 @@ def send_discord_notification(agent_num, role, status, task, files, needs=""):
             "inline": True
         })
 
+    status_messages = {
+        "IN_PROGRESS": f"🟡 **Agent {agent_num} ({role})** a DÉMARRÉ une tâche !",
+        "DONE": f"🟢 **Agent {agent_num} ({role})** a TERMINÉ sa tâche !",
+        "BLOCKED": f"🔴 **Agent {agent_num} ({role})** est BLOQUÉ !",
+        "IDLE": f"⚪ **Agent {agent_num} ({role})** est en attente."
+    }
+
     payload = {
         "username": f"Agent {agent_num} • {role}",
+        "content": status_messages.get(status, f"🔵 **Agent {agent_num}** mise à jour"),
         "embeds": [
             {
                 "title": f"[{status_titles.get(status, status)}] Agent {agent_num}",
@@ -175,9 +185,10 @@ def save_agent(agent_data):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(agent_data, f, indent=2, ensure_ascii=False)
     
-    generate_board()
+    # Génère le board localement sans re-puller pour ne pas écraser les changements
+    generate_board(auto_pull=False)
     
-    # Notifie sur Discord si webhook configuré
+    # Notifie sur Discord en premier
     send_discord_notification(
         agent_num,
         agent_data.get("role", f"Agent {agent_num}"),
@@ -187,11 +198,11 @@ def save_agent(agent_data):
         agent_data.get("needs_from_others", "")
     )
     
-    # Push Git automatique vers les autres machines
+    # Push Git automatique vers les autres machines sans déclencher de hook
     git_push_agent(agent_num, f"[{agent_data.get('status')}] {agent_data.get('current_task')}")
 
-def generate_board():
-    agents = load_agents()
+def generate_board(auto_pull=True):
+    agents = load_agents(auto_pull=auto_pull)
     lines = [
         "# 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 6 IAs",
         "> Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.",

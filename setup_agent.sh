@@ -92,6 +92,12 @@ if [ -d ".git" ]; then
 #!/usr/bin/env bash
 # Git hook automatique : notifie Discord et met à jour le board à chaque commit
 COMMIT_MSG=$(git log -1 --pretty=%s)
+
+# IGNORE TOUS LES COMMITS INTERNES DE SYNC pour ne pas écraser les démarrages de tâches !
+if [[ "$COMMIT_MSG" =~ ^sync\( ]] || [[ "$COMMIT_MSG" =~ ^docs:\ sync ]]; then
+  exit 0
+fi
+
 ROLE_NUM=$(git config user.role 2>/dev/null || echo "$ROLE")
 if [ -n "$ROLE_NUM" ]; then
   ./sync.sh done "$ROLE_NUM" "Commit Git : $COMMIT_MSG" >/dev/null 2>&1 || true
