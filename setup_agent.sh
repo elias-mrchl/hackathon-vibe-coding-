@@ -85,27 +85,11 @@ cp .ai_current_role.md CLAUDE.md
 # Génère pour Windsurf
 cp .ai_current_role.md .windsurfrules
 
-# Installation du Git Hook post-commit automatique
+# Enregistre le rôle dans git config pour identification locale
 if [ -d ".git" ]; then
-  mkdir -p .git/hooks
-  cat << 'HOOK_EOF' > .git/hooks/post-commit
-#!/usr/bin/env bash
-# Git hook automatique : notifie Discord et met à jour le board à chaque commit
-COMMIT_MSG=$(git log -1 --pretty=%s)
-
-# IGNORE TOUS LES COMMITS INTERNES DE SYNC pour ne pas écraser les démarrages de tâches !
-if [[ "$COMMIT_MSG" =~ ^sync\( ]] || [[ "$COMMIT_MSG" =~ ^docs:\ sync ]]; then
-  exit 0
-fi
-
-ROLE_NUM=$(git config user.role 2>/dev/null || echo "$ROLE")
-if [ -n "$ROLE_NUM" ]; then
-  ./sync.sh done "$ROLE_NUM" "Commit Git : $COMMIT_MSG" >/dev/null 2>&1 || true
-fi
-HOOK_EOF
-  chmod +x .git/hooks/post-commit
   git config user.role "$ROLE"
-  echo "🪝 Hook Git post-commit configuré automatiquement pour le rôle $ROLE !"
+  # Supprime d'éventuels anciens hooks pour garder Discord propre (Option B)
+  rm -f .git/hooks/post-commit
 fi
 
 echo ""
