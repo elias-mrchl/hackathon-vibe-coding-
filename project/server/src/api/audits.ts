@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { DashboardSummary } from '../../../contracts/index.js';
+import type { DashboardSummary } from '../../../contracts/index.js';
 
 export const auditsRouter = Router();
 
