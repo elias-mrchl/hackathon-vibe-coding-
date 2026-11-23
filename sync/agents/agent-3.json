@@ -1,12 +1,14 @@
 {
   "agent": 3,
   "role": "Frontend UI / Design System & Shell",
-  "status": "IDLE",
-  "current_task": "En attente de la charte et des \u00e9crans",
-  "files_touched": [],
+  "status": "IN_PROGRESS",
+  "current_task": "Composant Modal interactif",
+  "files_touched": [
+    "project/client/src/components/ui/Modal.tsx"
+  ],
   "exposes": [
     "Composants UI dans client/src/components/ui/"
   ],
   "needs_from_others": "Validation de la charte",
-  "updated_at": "2026-11-23T14:35:29Z"
+  "updated_at": "2026-11-23T16:43:37Z"
 }
