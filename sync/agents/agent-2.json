@@ -1,12 +1,12 @@
 {
   "agent": 2,
   "role": "Backend Core & API Engine",
-  "status": "DONE",
-  "current_task": "Route API /api/auth validée et testée",
+  "status": "IDLE",
+  "current_task": "En attente du lancement officiel (Samedi 09h30)",
   "files_touched": [
     "project/server/src/api/auth.ts"
   ],
   "exposes": [],
   "needs_from_others": "Contrats dans contracts/",
-  "updated_at": "2026-11-23T16:43:42Z"
+  "updated_at": "2026-11-23T16:43:49Z"
 }
