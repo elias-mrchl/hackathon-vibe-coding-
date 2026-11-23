@@ -98,6 +98,129 @@ def get_env_var(var_name):
             pass
     return None
 
+VOICE_MSG_FILE = os.path.join(SYNC_DIR, ".voice_msg_id")
+
+def update_voice_dashboard(agents=None):
+    """Met à jour un message unique persistant dans le chat du salon vocal Discord (Sans clé API)."""
+    voice_webhook = get_env_var("DISCORD_VOICE_WEBHOOK_URL")
+    if not voice_webhook:
+        return
+
+    if not agents:
+        agents = load_agents(auto_pull=False)
+
+    # 🔴 Rouge : Occupé (IN_PROGRESS)
+    # 🟢 Vert : En attente (IDLE)
+    # 🟠 Orange : Utilisé mais pas occupé (DONE ou BLOCKED)
+    emoji_map = {
+        "IN_PROGRESS": "🔴",
+        "IDLE": "🟢",
+        "DONE": "🟠",
+        "BLOCKED": "🟠"
+    }
+    label_map = {
+        "IN_PROGRESS": "OCCUPÉ (En train de coder)",
+        "IDLE": "EN ATTENTE (Disponible)",
+        "DONE": "UTILISÉ (Prêt pour nouveau prompt)",
+        "BLOCKED": "EN PAUSE (Attend dépendance)"
+    }
+
+    count_busy = sum(1 for a in agents if a.get("status") == "IN_PROGRESS")
+    count_used = sum(1 for a in agents if a.get("status") in ("DONE", "BLOCKED"))
+    count_idle = sum(1 for a in agents if a.get("status") == "IDLE")
+
+    fields = []
+    for a in agents:
+        num = a.get("agent")
+        role = a.get("role", f"Agent {num}")
+        status = a.get("status", "IDLE")
+        emoji = emoji_map.get(status, "🟢")
+        lbl = label_map.get(status, "DISPONIBLE")
+        task = a.get("current_task", "-")
+        files = a.get("files_touched", [])
+        
+        detail = f"• **Statut** : `{lbl}`"
+        if task and task != "Non initialisé":
+            detail += f"\n• **Tâche** : {task}"
+        if files and status == "IN_PROGRESS":
+            detail += f"\n• 🔒 **Verrouille** : " + ", ".join([f"`{f}`" for f in files[:2]])
+            
+        fields.append({
+            "name": f"{emoji} Agent {num} • {role}",
+            "value": detail,
+            "inline": False
+        })
+
+    now_str = datetime.now(timezone.utc).strftime("%H:%M:%S UTC")
+
+    # Couleur d'accentuation de l'embed
+    embed_color = 0xef4444 if count_busy > 0 else (0xf59e0b if count_used > 0 else 0x10b981)
+
+    payload = {
+        "username": "VCA II • Vocal Agent Tracker",
+        "avatar_url": "https://euratechnologies.com/wp-content/uploads/2021/03/logo-euratechnologies.png",
+        "embeds": [
+            {
+                "title": "🎙️ ÉTAT EN DIRECT DES 6 AGENTS DANS LE VOCAL",
+                "description": (
+                    f"**Synthèse de l'équipe** :\n"
+                    f"🔴 **{count_busy} Occupé(s)**  |  🟠 **{count_used} Utilisé(s)**  |  🟢 **{count_idle} En attente**\n\n"
+                    f"*Ce tableau de bord s'actualise automatiquement en temps réel sur ce message unique.*"
+                ),
+                "color": embed_color,
+                "fields": fields,
+                "footer": {"text": f"Dernière synchro à {now_str} • VCA II Multi-Agents"},
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
+        ]
+    }
+
+    msg_id = None
+    if os.path.exists(VOICE_MSG_FILE):
+        try:
+            with open(VOICE_MSG_FILE, "r", encoding="utf-8") as f:
+                msg_id = f.read().strip()
+        except Exception:
+            msg_id = None
+
+    # 1. Tente de modifier le message existant via PATCH
+    if msg_id:
+        patch_url = f"{voice_webhook}/messages/{msg_id}"
+        try:
+            req = urllib.request.Request(
+                patch_url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json", "User-Agent": "VCA-VoiceSync"},
+                method="PATCH"
+            )
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                if resp.status in (200, 204):
+                    return
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                print(f"Avertissement PATCH vocal Discord: {e}", file=sys.stderr)
+        except Exception as e:
+            print(f"Avertissement vocal Discord: {e}", file=sys.stderr)
+
+    # 2. Si le message n'existe pas encore ou a été supprimé, POST d'un nouveau
+    try:
+        post_url = f"{voice_webhook}?wait=true"
+        req = urllib.request.Request(
+            post_url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "User-Agent": "VCA-VoiceSync"},
+            method="POST"
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            if resp.status in (200, 201):
+                data = json.loads(resp.read().decode("utf-8"))
+                new_msg_id = data.get("id")
+                if new_msg_id:
+                    with open(VOICE_MSG_FILE, "w", encoding="utf-8") as f:
+                        f.write(str(new_msg_id))
+    except Exception as e:
+        print(f"Avertissement POST vocal Discord: {e}", file=sys.stderr)
+
 def send_discord_notification(agent_num, role, status, task, files, needs=""):
     """Envoie une notification riche (Embed) sur Discord si un webhook est configuré."""
     webhook_url = get_env_var("DISCORD_WEBHOOK_URL")
@@ -214,6 +337,9 @@ def save_agent(agent_data):
         agent_data.get("needs_from_others", "")
     )
     
+    # Met à jour le message persistant du salon vocal Discord si configuré
+    update_voice_dashboard()
+    
     # Push Git automatique vers les autres machines sans déclencher de hook
     git_push_agent(agent_num, f"[{agent_data.get('status')}] {agent_data.get('current_task')}")
 
@@ -296,6 +422,10 @@ if __name__ == "__main__":
     if cmd == "board" or cmd == "status":
         generate_board()
         print_terminal_board()
+
+    elif cmd == "voice":
+        update_voice_dashboard()
+        print("✅ Tableau de bord vocal Discord mis à jour !")
 
     elif cmd == "update":
         # python3 sync_engine.py update <agent_id> <status> <task> [files_comma_separated] [needs]

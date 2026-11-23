@@ -4,6 +4,7 @@ CLAUDE.md
 .windsurfrules
 .ai_current_role.md
 .ai_mode
+sync/.voice_msg_id
 
 # Dépendances & builds
 node_modules/
