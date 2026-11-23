@@ -11,8 +11,6 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-import { auditsRouter } from './api/audits.js';
-
 // Healthcheck pour les tests et la démo
 app.get('/health', (req, res) => {
   res.json({
@@ -22,8 +20,9 @@ app.get('/health', (req, res) => {
   });
 });
 
-// Routes métier GreenPulse (Rôle 2)
-app.use('/api/audits', auditsRouter);
+// ============================================================================
+// VOS ROUTES MÉTIER SERONT AJOUTÉES ICI PENDANT LE HACKATHON (Rôles 2 & 5)
+// ============================================================================
 
 app.listen(PORT, () => {
   console.log(`🚀 [BACKEND ENGINE] Serveur vierge prêt sur http://localhost:${PORT}`);

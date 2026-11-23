@@ -1,12 +1,10 @@
 {
   "agent": 2,
-  "role": "Backend Core & API Engine",
-  "status": "DONE",
-  "current_task": "Route API /api/audits/summary créée et typée",
-  "files_touched": [
-    "project/server/src/api/audits.ts"
-  ],
+  "role": "Rôle 2 : Backend Core & API Engine",
+  "status": "IDLE",
+  "current_task": "En attente du lancement officiel (Samedi 09h30)",
+  "files_touched": [],
   "exposes": [],
-  "needs_from_others": "Contrats dans contracts/",
-  "updated_at": "2026-11-23T17:03:30Z"
+  "needs_from_others": "",
+  "updated_at": "2026-11-23T17:09:59Z"
 }

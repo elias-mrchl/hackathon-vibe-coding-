@@ -1,14 +1,10 @@
 {
   "agent": 1,
-  "role": "Lead Architect & Shared Contracts",
-  "status": "DONE",
-  "current_task": "Contrats TypeScript GreenPulse créés et validés",
-  "files_touched": [
-    "project/contracts/index.ts"
-  ],
-  "exposes": [
-    "Contracts & Mocks dans contracts/"
-  ],
-  "needs_from_others": "Choix du sujet",
-  "updated_at": "2026-11-23T17:02:43Z"
+  "role": "Rôle 1 : Lead Architect & Shared Contracts",
+  "status": "IDLE",
+  "current_task": "En attente du lancement officiel (Samedi 09h30)",
+  "files_touched": [],
+  "exposes": [],
+  "needs_from_others": "",
+  "updated_at": "2026-11-23T17:09:59Z"
 }
