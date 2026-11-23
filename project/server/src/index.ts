@@ -11,7 +11,7 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-import { auditsRouter } from './api/audits';
+import { auditsRouter } from './api/audits.js';
 
 // Healthcheck pour les tests et la démo
 app.get('/health', (req, res) => {
