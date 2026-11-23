@@ -1,11 +1,9 @@
 {
   "agent": 3,
   "role": "Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Composants de formulaire terminés et stylisés",
-  "files_touched": [
-    "project/client/src/components/ui/Input.tsx"
-  ],
+  "status": "IDLE",
+  "current_task": "En attente de la charte et des \u00e9crans",
+  "files_touched": [],
   "exposes": [
     "Composants UI dans client/src/components/ui/"
   ],
