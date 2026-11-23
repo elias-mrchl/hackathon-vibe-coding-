@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """
-scripts/diagnostic.py — Test complet de l'environnement de développement
-Vérifie la machine, les runtimes, Git, les fichiers d'agents, la connectivité et poste le bilan sur Discord.
+scripts/diagnostic.py — Inspecteur Git & Santé d'Exécution du Projet
+Vérifie en profondeur :
+1. L'état Git (synchronisation avec origin, retard/avance, conflits résiduels).
+2. L'exécution du code (syntaxe Python/Bash/JSON, build TypeScript/Node si présent).
+3. Le respect des territoires des agents (aucun agent ne déborde sur les fichiers des autres).
+4. Envoie le compte-rendu complet sur le salon Discord dédié.
 """
 
 import json
 import os
 import platform
-import shutil
+import py_compile
+import re
 import socket
 import subprocess
 import sys
@@ -35,240 +40,350 @@ def get_env_var(var_name):
             pass
     return None
 
-def check_command(cmd_args):
+def run_cmd(cmd_list, timeout=10):
     try:
-        res = subprocess.run(cmd_args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=5)
-        if res.returncode == 0:
-            return res.stdout.strip().splitlines()[0]
-    except Exception:
-        pass
-    return None
-
-def check_connectivity(url):
-    start = time.time()
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "VCA-HealthCheck"})
-        with urllib.request.urlopen(req, timeout=4) as response:
-            latency_ms = int((time.time() - start) * 1000)
-            return True, latency_ms, response.status
-    except urllib.error.HTTPError as e:
-        latency_ms = int((time.time() - start) * 1000)
-        return True, latency_ms, e.code
+        res = subprocess.run(cmd_list, cwd=PROJECT_ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=timeout)
+        return res.returncode, res.stdout.strip(), res.stderr.strip()
     except Exception as e:
-        latency_ms = int((time.time() - start) * 1000)
-        return False, latency_ms, str(e)
+        return -1, "", str(e)
 
-def run_diagnostics():
-    checks = []
+# =============================================================================
+# 1. INSPECTION GIT COMPLÈTE
+# =============================================================================
+def check_git_health():
+    git_results = []
     warnings = []
     errors = []
 
-    # 1. Identité Machine & Dev
-    hostname = socket.gethostname()
-    os_name = f"{platform.system()} {platform.release()}"
-    git_user = check_command(["git", "config", "user.name"]) or "Non défini"
-    git_role = check_command(["git", "config", "user.role"]) or "Non configuré"
-    git_branch = check_command(["git", "branch", "--show-current"]) or "main"
-    git_commit = check_command(["git", "rev-parse", "--short", "HEAD"]) or "Aucun"
+    # Vérifie si .git existe
+    if not os.path.exists(os.path.join(PROJECT_ROOT, ".git")):
+        errors.append("Le dossier .git est introuvable !")
+        return {"status": "CRITICAL", "details": [("Git Repo", "Non initialisé", False)], "errors": errors, "warnings": warnings}
 
-    role_names = {
-        "1": "1 (Lead Architect)",
-        "2": "2 (Backend Core)",
-        "3": "3 (Frontend UI)",
-        "4": "4 (Frontend App)",
-        "5": "5 (AI Features)",
-        "6": "6 (DevOps & Démo)"
+    # Branche courante
+    code, branch, _ = run_cmd(["git", "branch", "--show-current"])
+    branch = branch or "HEAD détachée"
+    git_results.append(("Branche actuelle", branch, branch != "HEAD détachée"))
+    if branch == "HEAD détachée":
+        warnings.append("Tu es en mode 'HEAD détachée'. Reviens sur une branche avec git checkout main")
+
+    # Fetch distant pour comparer avec origin
+    print("⏳ Synchronisation avec GitHub (git fetch origin)...")
+    code, _, _ = run_cmd(["git", "fetch", "origin", "--quiet"], timeout=8)
+    
+    # Vérification avance / retard par rapport à origin/main
+    code, rev_count, _ = run_cmd(["git", "rev-list", "--left-right", "--count", "HEAD...origin/main"])
+    if code == 0 and rev_count:
+        parts = rev_count.split()
+        if len(parts) == 2:
+            ahead, behind = int(parts[0]), int(parts[1])
+            if behind > 0:
+                git_results.append(("Retard sur origin/main", f"⚠️ En retard de {behind} commit(s)", False))
+                warnings.append(f"Ton PC a {behind} commit(s) de retard sur origin/main ! Fais 'git pull' pour récupérer le travail des autres.")
+            else:
+                git_results.append(("Synchronisation origin/main", "✅ À jour avec le repo distant", True))
+
+            if ahead > 0:
+                git_results.append(("Commits non pushés", f"{ahead} commit(s) d'avance", True))
+                warnings.append(f"Tu as {ahead} commit(s) locaux non pushés sur GitHub. Pense à faire 'git push' !")
+    else:
+        git_results.append(("Synchronisation distante", "Impossible de joindre origin", False))
+
+    # Modifications locales non committées
+    code, status_out, _ = run_cmd(["git", "status", "--porcelain"])
+    modified_files = []
+    if status_out:
+        for line in status_out.splitlines():
+            line = line.strip()
+            if line:
+                modified_files.append(line)
+        git_results.append(("Modifications locales", f"{len(modified_files)} fichier(s) non committé(s)", len(modified_files) == 0))
+        if len(modified_files) > 5:
+            warnings.append(f"Tu as {len(modified_files)} fichiers non committés dans ton workspace.")
+    else:
+        git_results.append(("État de l'arbre de travail", "Propre (Working tree clean)", True))
+
+    # Détection des marqueurs de conflits de merge résiduels sur fichiers texte
+    conflict_files = []
+    current_script_rel = os.path.relpath(__file__, PROJECT_ROOT)
+    TEXT_EXTENSIONS = (".ts", ".tsx", ".js", ".jsx", ".py", ".json", ".md", ".html", ".css", ".sh", ".sql", ".prisma", ".yaml", ".yml")
+    
+    for root, dirs, files in os.walk(PROJECT_ROOT):
+        # Ignore .git, node_modules et __pycache__
+        for d in [".git", "node_modules", "__pycache__", ".next", "dist", "build"]:
+            if d in dirs:
+                dirs.remove(d)
+        for f in files:
+            if not f.endswith(TEXT_EXTENSIONS):
+                continue
+            file_path = os.path.join(root, f)
+            rel = os.path.relpath(file_path, PROJECT_ROOT)
+            if rel == current_script_rel:
+                continue
+            try:
+                with open(file_path, "r", encoding="utf-8", errors="ignore") as content_file:
+                    content = content_file.read()
+                    # Vérifie la présence des vrais délimiteurs de conflits Git
+                    if "\n<<<<<<< " in content and "\n>>>>>>> " in content:
+                        conflict_files.append(rel)
+            except Exception:
+                pass
+
+    if conflict_files:
+        git_results.append(("Conflits Git détectés", f"❌ CONFLITS DANS : {', '.join(conflict_files)}", False))
+        errors.append(f"Conflits Git non résolus détectés dans : {', '.join(conflict_files)} ! Le code ne fonctionnera pas.")
+    else:
+        git_results.append(("Conflits de fusion", "Zéro conflit détecté", True))
+
+    return {
+        "branch": branch,
+        "details": git_results,
+        "warnings": warnings,
+        "errors": errors,
+        "conflict_files": conflict_files,
+        "modified_count": len(modified_files)
     }
-    role_display = role_names.get(str(git_role), f"Rôle {git_role}")
 
-    # 2. Runtimes
-    py_ver = f"{platform.python_version()}"
-    node_ver = check_command(["node", "--version"])
-    npm_ver = check_command(["npm", "--version"])
-    pnpm_ver = check_command(["pnpm", "--version"])
-    bun_ver = check_command(["bun", "--version"])
+# =============================================================================
+# 2. VÉRIFICATION D'EXÉCUTION DU CODE ("Si tout s'exécute bien")
+# =============================================================================
+def check_code_execution():
+    exec_results = []
+    warnings = []
+    errors = []
 
-    checks.append(("Python", py_ver, True))
-    if node_ver:
-        checks.append(("Node.js", node_ver, True))
+    # A. Syntaxe Python
+    py_files = []
+    py_errors = []
+    for root, dirs, files in os.walk(PROJECT_ROOT):
+        if ".git" in dirs: dirs.remove(".git")
+        if "node_modules" in dirs: dirs.remove("node_modules")
+        for f in files:
+            if f.endswith(".py"):
+                py_path = os.path.join(root, f)
+                py_files.append(py_path)
+                try:
+                    py_compile.compile(py_path, doraise=True)
+                except py_compile.PyCompileError as e:
+                    py_errors.append(f"{os.path.relpath(py_path, PROJECT_ROOT)}: {e}")
+
+    if py_errors:
+        exec_results.append(("Syntaxe Python", f"❌ {len(py_errors)} erreur(s)", False))
+        errors.extend(py_errors)
     else:
-        checks.append(("Node.js", "Non installé", False))
-        warnings.append("Node.js n'est pas encore installé sur cette machine.")
+        exec_results.append(("Syntaxe Python", f"✅ {len(py_files)} script(s) valides", True))
 
-    pkg_managers = []
-    if npm_ver: pkg_managers.append(f"npm ({npm_ver})")
-    if pnpm_ver: pkg_managers.append(f"pnpm ({pnpm_ver})")
-    if bun_ver: pkg_managers.append(f"bun ({bun_ver})")
-    checks.append(("Package Managers", ", ".join(pkg_managers) if pkg_managers else "Aucun", bool(pkg_managers)))
+    # B. Syntaxe Bash
+    sh_files = [f for f in os.listdir(PROJECT_ROOT) if f.endswith(".sh")]
+    sh_errors = []
+    for sh in sh_files:
+        code, _, err = run_cmd(["bash", "-n", os.path.join(PROJECT_ROOT, sh)])
+        if code != 0:
+            sh_errors.append(f"{sh}: {err}")
 
-    # 3. Git & Remote
-    remote_url = check_command(["git", "remote", "get-url", "origin"])
-    if remote_url:
-        checks.append(("Git Remote", remote_url, True))
+    if sh_errors:
+        exec_results.append(("Scripts Bash", f"❌ {len(sh_errors)} script(s) invalides", False))
+        errors.extend(sh_errors)
     else:
-        checks.append(("Git Remote", "Aucun remote 'origin' trouvé", False))
-        errors.append("Le repo n'a pas de remote 'origin' configuré.")
+        exec_results.append(("Scripts Bash", f"✅ {len(sh_files)} scripts testés avec succès", True))
 
-    # 4. Agent Rules & Hooks
-    rules_ok = os.path.exists(os.path.join(PROJECT_ROOT, ".cursorrules")) or os.path.exists(os.path.join(PROJECT_ROOT, "CLAUDE.md"))
-    hook_ok = os.path.exists(os.path.join(PROJECT_ROOT, ".git", "hooks", "post-commit"))
+    # C. Validation des fichiers JSON (notamment sync/agents)
+    json_errors = []
+    agents_dir = os.path.join(PROJECT_ROOT, "sync", "agents")
+    if os.path.exists(agents_dir):
+        for jf in os.listdir(agents_dir):
+            if jf.endswith(".json"):
+                jpath = os.path.join(agents_dir, jf)
+                try:
+                    with open(jpath, "r", encoding="utf-8") as f:
+                        json.load(f)
+                except Exception as e:
+                    json_errors.append(f"{jf}: {e}")
 
-    if rules_ok:
-        checks.append(("Règles IA (.cursorrules/CLAUDE.md)", "Actives", True))
+    if json_errors:
+        exec_results.append(("Fichiers d'état JSON", f"❌ {len(json_errors)} erreur(s)", False))
+        errors.extend(json_errors)
     else:
-        checks.append(("Règles IA", "Manquantes (Lance ./setup_agent.sh)", False))
-        warnings.append("Les règles IA locales (.cursorrules) ne sont pas générées.")
+        exec_results.append(("Fichiers d'état JSON", "✅ Tous les fichiers agents sont valides", True))
 
-    if hook_ok:
-        checks.append(("Git Hook Auto-Sync", "Installé", True))
+    # D. Test d'exécution du synchroniseur (./sync.sh board)
+    code, stdout, stderr = run_cmd(["./sync.sh", "board"])
+    if code == 0 and "LIVE BOARD DES 6 IAs" in stdout:
+        exec_results.append(("Moteur de Sync (sync.sh)", "✅ S'exécute parfaitement (code 0)", True))
     else:
-        checks.append(("Git Hook Auto-Sync", "Non installé", False))
-        warnings.append("Le hook Git post-commit n'est pas installé.")
+        exec_results.append(("Moteur de Sync (sync.sh)", "❌ Échec d'exécution", False))
+        errors.append(f"Le script ./sync.sh board a échoué : {stderr}")
 
-    # 5. Configuration & Secrets (.env)
-    env_exists = os.path.exists(os.path.join(PROJECT_ROOT, ".env"))
-    main_webhook = get_env_var("DISCORD_WEBHOOK_URL")
-    diag_webhook = get_env_var("DISCORD_DIAGNOSTIC_WEBHOOK_URL")
-    gemini_key = get_env_var("GEMINI_API_KEY")
+    # E. Test TypeScript / Node Build si package.json existe
+    pkg_json_path = os.path.join(PROJECT_ROOT, "package.json")
+    if os.path.exists(pkg_json_path):
+        # Vérifie si tsc ou npm run build est disponible
+        code, tsc_out, _ = run_cmd(["npx", "--no-install", "tsc", "--noEmit"])
+        if code == 0:
+            exec_results.append(("Vérification TypeScript", "✅ 0 erreur de type", True))
+        else:
+            exec_results.append(("Vérification TypeScript", "⚠️ Erreurs de compilation TS", False))
+            warnings.append("Des erreurs TypeScript ont été détectées (lance 'npx tsc' pour voir les détails).")
 
-    checks.append((".env Fichier", "Présent" if env_exists else "Manquant", env_exists))
-    checks.append(("Webhook Sync", "Configuré" if main_webhook else "Manquant", bool(main_webhook)))
-    checks.append(("Webhook Diagnostic", "Configuré" if diag_webhook else "Manquant", bool(diag_webhook)))
+    return {"details": exec_results, "warnings": warnings, "errors": errors}
 
-    if not main_webhook:
-        errors.append("DISCORD_WEBHOOK_URL est manquant dans le .env.")
-    if not diag_webhook:
-        warnings.append("DISCORD_DIAGNOSTIC_WEBHOOK_URL n'est pas configuré.")
+# =============================================================================
+# 3. CONTRÔLE DES TERRITOIRES D'AGENTS ("Vérif si tout est nickel")
+# =============================================================================
+def check_agent_boundaries():
+    boundary_results = []
+    warnings = []
+    errors = []
 
-    if git_role == "5" and not gemini_key:
-        warnings.append("L'Agent 5 (AI Engine) n'a pas de GEMINI_API_KEY configurée dans son .env.")
+    code, role_num, _ = run_cmd(["git", "config", "user.role"])
+    role_num = role_num or "Non configuré"
 
-    # 6. Connectivité Réseau & Latence
-    net_github, lat_github, _ = check_connectivity("https://github.com")
-    net_discord, lat_discord, _ = check_connectivity("https://discord.com")
-    net_gemini, lat_gemini, _ = check_connectivity("https://generativelanguage.googleapis.com")
+    # Vérification des règles de territoire
+    FORBIDDEN_PATHS = {
+        "1": [], # Lead Architect peut toucher à la racine et aux types
+        "2": ["client/src/components/", "client/src/pages/"], # Backend ne doit pas toucher UI
+        "3": ["server/api/", "server/routes/", "server/controllers/"], # UI ne doit pas toucher Back
+        "4": ["client/src/components/ui/"], # App ne doit pas redéfinir les composants UI de base
+        "5": ["client/"], # AI ne touche pas au Front
+        "6": []
+    }
 
-    checks.append(("Accès GitHub", f"OK ({lat_github}ms)" if net_github else f"Échec ({lat_github}ms)", net_github))
-    checks.append(("Accès Discord", f"OK ({lat_discord}ms)" if net_discord else f"Échec ({lat_discord}ms)", net_discord))
-    checks.append(("Accès API Gemini", f"OK ({lat_gemini}ms)" if net_gemini else f"Échec ({lat_gemini}ms)", net_gemini))
+    forbidden = FORBIDDEN_PATHS.get(role_num, [])
+    code, status_out, _ = run_cmd(["git", "status", "--porcelain"])
+    trespassing = []
 
-    if not net_github or not net_discord:
-        errors.append("Problème de connexion réseau détecté vers GitHub ou Discord.")
+    if status_out and forbidden:
+        for line in status_out.splitlines():
+            line = line.strip()
+            if line:
+                parts = line.split(maxsplit=1)
+                if len(parts) == 2:
+                    fpath = parts[1]
+                    for forb in forbidden:
+                        if fpath.startswith(forb):
+                            trespassing.append(fpath)
 
-    # Bilan Global
-    if errors:
-        global_status = "CRITICAL"
-        status_color = 16711680  # Rouge
+    if trespassing:
+        boundary_results.append(("Respect des Territoires", f"⚠️ Débordement détecté sur : {', '.join(trespassing)}", False))
+        warnings.append(f"Attention Rôle {role_num} : Tu as modifié des fichiers hors de ton périmètre ({', '.join(trespassing)}). Risque de conflit avec un autre agent !")
+    else:
+        boundary_results.append(("Respect des Territoires", f"✅ Rôle {role_num} respecte son bac à sable", True))
+
+    return {"details": boundary_results, "warnings": warnings, "errors": errors, "role": role_num}
+
+# =============================================================================
+# 4. RAPPORT FINAL ET ENVOI DISCORD
+# =============================================================================
+def main():
+    print("🔍 [INSPECTEUR VCA] Démarrage du contrôle complet Git & Exécution...\n")
+    
+    git_check = check_git_health()
+    code_check = check_code_execution()
+    bound_check = check_agent_boundaries()
+
+    all_warnings = git_check["warnings"] + code_check["warnings"] + bound_check["warnings"]
+    all_errors = git_check["errors"] + code_check["errors"] + bound_check["errors"]
+
+    hostname = socket.gethostname()
+    dev_name = run_cmd(["git", "config", "user.name"])[1] or "Développeur"
+    commit_hash = run_cmd(["git", "rev-parse", "--short", "HEAD"])[1] or "-"
+
+    # Évaluation Globale
+    if all_errors:
+        status_label = "ERREURS DÉTECTÉES (ATTENTION)"
         status_emoji = "❌"
-        status_text = "ERREURS BLOQUANTES DÉTECTÉES"
-    elif warnings:
-        global_status = "WARNING"
-        status_color = 16766720  # Jaune / Orange
+        status_color = 16711680 # Rouge
+    elif all_warnings:
+        status_label = "FONCTIONNEL AVEC AVERTISSEMENTS"
         status_emoji = "⚠️"
-        status_text = "OPÉRATIONNEL AVEC AVERTISSEMENTS"
+        status_color = 16766720 # Jaune / Or
     else:
-        global_status = "OK"
-        status_color = 65280     # Vert
-        status_emoji = "✅"
-        status_text = "100% PRÊT POUR LE HACKATHON"
+        status_label = "100% NICKEL — CODE & GIT PARFAITS"
+        status_emoji = "🟢"
+        status_color = 65280    # Vert
 
     # Affichage Terminal
-    print("\n" + "=" * 76)
-    print(f" 🩺 RAPPORT DE SANTÉ & DIAGNOSTIC DE L'ENVIRONNEMENT ({status_emoji} {status_text})")
     print("=" * 76)
-    print(f"💻 Machine   : {hostname} ({os_name})")
-    print(f"👤 Dev / Git : {git_user} | Rôle IA : {role_display}")
-    print(f"🌿 Branche   : {git_branch} (commit {git_commit})")
-    print("-" * 76)
-    for label, val, ok in checks:
-        icon = "✅" if ok else "⚠️"
-        print(f"  {icon} {label.ljust(32)} : {val}")
+    print(f" {status_emoji} BILAN DE SANTÉ DU PROJET : {status_label}")
+    print("=" * 76)
+    print(f"👤 Dev: {dev_name} | Rôle: {bound_check['role']} | Branche: {git_check.get('branch', 'main')} ({commit_hash})")
     print("-" * 76)
 
-    if errors:
-        print("❌ ERREURS :")
-        for err in errors:
-            print(f"   • {err}")
-    if warnings:
-        print("⚠️  AVERTISSEMENTS :")
-        for w in warnings:
+    print("📁 1. SANTÉ DU REPO GIT :")
+    for label, val, ok in git_check["details"]:
+        print(f"   {'✅' if ok else '⚠️'} {label.ljust(30)} : {val}")
+
+    print("\n⚡ 2. EXÉCUTION DU CODE & SYNTAXE :")
+    for label, val, ok in code_check["details"]:
+        print(f"   {'✅' if ok else '⚠️'} {label.ljust(30)} : {val}")
+
+    print("\n🛡️ 3. TERRITOIRE MULTI-AGENTS :")
+    for label, val, ok in bound_check["details"]:
+        print(f"   {'✅' if ok else '⚠️'} {label.ljust(30)} : {val}")
+
+    print("-" * 76)
+    if all_errors:
+        print("❌ PROBLÈMES BLOQUANTS :")
+        for e in all_errors:
+            print(f"   • {e}")
+    if all_warnings:
+        print("⚠️  POINTS D'ATTENTION :")
+        for w in all_warnings:
             print(f"   • {w}")
     print("=" * 76)
 
-    # Envoi sur le salon Discord Diagnostic
-    target_webhook = diag_webhook or main_webhook
-    if target_webhook:
-        send_diagnostic_to_discord(
-            target_webhook,
-            hostname,
-            os_name,
-            git_user,
-            role_display,
-            git_branch,
-            git_commit,
-            checks,
-            warnings,
-            errors,
-            global_status,
-            status_color,
-            status_emoji,
-            status_text
-        )
+    # Envoi sur Discord Webhook Diagnostic
+    diag_webhook = get_env_var("DISCORD_DIAGNOSTIC_WEBHOOK_URL") or get_env_var("DISCORD_WEBHOOK_URL")
+    if diag_webhook:
+        send_discord_report(diag_webhook, hostname, dev_name, bound_check["role"], git_check, code_check, bound_check, all_warnings, all_errors, status_label, status_emoji, status_color, commit_hash)
 
-def send_diagnostic_to_discord(webhook_url, hostname, os_name, git_user, role_display, branch, commit, checks, warnings, errors, status, color, emoji, status_text):
+def send_discord_report(webhook_url, hostname, dev_name, role_num, git_check, code_check, bound_check, warnings, errors, status_label, emoji, color, commit_hash):
+    git_summary = "\n".join([f"{'✅' if ok else '⚠️'} **{lbl} :** `{val}`" for lbl, val, ok in git_check["details"]])
+    code_summary = "\n".join([f"{'✅' if ok else '⚠️'} **{lbl} :** `{val}`" for lbl, val, ok in code_check["details"]])
+    bound_summary = "\n".join([f"{'✅' if ok else '⚠️'} **{lbl} :** `{val}`" for lbl, val, ok in bound_check["details"]])
+
     fields = [
         {
-            "name": "💻 Machine & Développeur",
-            "value": f"**Dev :** `{git_user}`\n**Rôle IA :** `{role_display}`\n**Machine :** `{hostname}` ({os_name})\n**Git :** `{branch}` (`{commit}`)",
+            "name": "👤 Développeur & Rôle",
+            "value": f"**Dev :** `{dev_name}` • **Rôle :** `Agent {role_num}`\n**Machine :** `{hostname}` • **Commit :** `{commit_hash}`",
+            "inline": False
+        },
+        {
+            "name": "🌿 1. État Git & Synchronisation",
+            "value": git_summary or "R.A.S.",
+            "inline": False
+        },
+        {
+            "name": "⚡ 2. Exécution du Code & Scripts",
+            "value": code_summary or "R.A.S.",
+            "inline": False
+        },
+        {
+            "name": "🛡️ 3. Territoire & Isolation IA",
+            "value": bound_summary or "R.A.S.",
             "inline": False
         }
     ]
 
-    # Runtimes & Environnement
-    runtimes_summary = []
-    for label, val, ok in checks:
-        if label in ["Python", "Node.js", "Package Managers", "Règles IA (.cursorrules/CLAUDE.md)", "Git Hook Auto-Sync"]:
-            icon = "✅" if ok else "⚠️"
-            runtimes_summary.append(f"{icon} **{label} :** `{val}`")
-
-    fields.append({
-        "name": "⚙️ Runtimes & IA Setup",
-        "value": "\n".join(runtimes_summary),
-        "inline": False
-    })
-
-    # Connectivité Réseau
-    net_summary = []
-    for label, val, ok in checks:
-        if "Accès" in label or "Webhook" in label or "Remote" in label:
-            icon = "✅" if ok else "⚠️"
-            net_summary.append(f"{icon} **{label} :** `{val}`")
-
-    fields.append({
-        "name": "🌐 Réseau & Synchronisation",
-        "value": "\n".join(net_summary),
-        "inline": False
-    })
-
     if errors:
         fields.append({
-            "name": "❌ Erreurs à corriger",
-            "value": "\n".join([f"• {e}" for e in errors]),
+            "name": "❌ Erreurs critiques à corriger",
+            "value": "\n".join([f"• {e}" for e in errors[:5]]),
             "inline": False
         })
     elif warnings:
         fields.append({
-            "name": "⚠️ Avertissements (Non-bloquant)",
-            "value": "\n".join([f"• {w}" for w in warnings]),
+            "name": "⚠️ Alertes & Recommandations",
+            "value": "\n".join([f"• {w}" for w in warnings[:5]]),
             "inline": False
         })
 
     payload = {
-        "username": f"VCA HealthCheck • {hostname}",
+        "username": f"VCA Code Inspector • Agent {role_num}",
         "embeds": [
             {
-                "title": f"{emoji} Bilan PC : {status_text}",
-                "description": f"Rapport de diagnostic exécuté le `{datetime.now().strftime('%d/%m/%Y à %H:%M:%S')}`",
+                "title": f"{emoji} Bilan Projet : {status_label}",
+                "description": f"Vérification Git & Exécution lancée le `{datetime.now().strftime('%d/%m/%Y à %H:%M:%S')}`",
                 "color": color,
                 "fields": fields,
                 "footer": {"text": "Vibe Coding Arena II • EuraTechnologies"}
@@ -280,13 +395,13 @@ def send_diagnostic_to_discord(webhook_url, hostname, os_name, git_user, role_di
         req = urllib.request.Request(
             webhook_url,
             data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json", "User-Agent": "VCA-HealthCheck"}
+            headers={"Content-Type": "application/json", "User-Agent": "VCA-CodeInspector"}
         )
         res = urllib.request.urlopen(req, timeout=5)
         if res.status in (200, 204):
-            print("🚀 Rapport de diagnostic envoyé avec succès sur le salon Discord dédié !")
+            print("🚀 Rapport Git & Santé d'exécution posté sur Discord avec succès !")
     except Exception as e:
-        print(f"Erreur d'envoi du rapport Discord : {e}")
+        print(f"Erreur d'envoi Discord : {e}")
 
 if __name__ == "__main__":
-    run_diagnostics()
+    main()
