@@ -12,49 +12,49 @@ import {
   Badge,
   StreamingOutput,
   EmptyState,
-  PanicDemoButton
+  PanicDemoButton,
+  MockStatusBadge
 } from './components/ui';
-import { MOCK_GENERATION_RESPONSE } from '../../contracts/example-feature';
+import { apiClient } from './services/apiClient';
+import { CreateGenerationResponse } from '@contracts/example-feature';
 
 export function App() {
   const [topic, setTopic] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [output, setOutput] = useState<string | null>(null);
+  const [lastMeta, setLastMeta] = useState<{ isMock: boolean; durationMs: number } | null>(null);
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     if (!topic.trim()) return;
     setIsGenerating(true);
     setOutput('');
 
-    // Simulation de streaming sans blocage
-    const fullText = JSON.stringify(
-      {
-        id: "gen_" + Date.now(),
-        topic: topic,
-        analysis: "Solution d'architecture multi-agents haute performance avec découplage strict des contrats.",
-        score_evaluation: 24.5,
-        criteres_vca2: {
-          mvp_functionality: "5/5",
-          live_demo: "5/5",
-          ux_anti_slop: "5/5",
-          relevance: "4.8/5",
-          pitch: "4.7/5"
-        },
-        execution_time_ms: 380,
-      },
-      null,
-      2
-    );
+    try {
+      // Appel transparent via le Zero-Wait Interceptor
+      const res = await apiClient.post<CreateGenerationResponse>('/api/generate', {
+        topic,
+        tone: 'professional'
+      });
 
-    let idx = 0;
-    const interval = setInterval(() => {
-      idx += 12;
-      setOutput(fullText.slice(0, idx));
-      if (idx >= fullText.length) {
-        clearInterval(interval);
-        setIsGenerating(false);
-      }
-    }, 25);
+      setLastMeta({ isMock: res.isMock, durationMs: res.durationMs });
+
+      // Affichage progressif du résultat reçu (vrai ou mock)
+      const fullText = JSON.stringify(res.data, null, 2);
+      let idx = 0;
+      const interval = setInterval(() => {
+        idx += 16;
+        setOutput(fullText.slice(0, idx));
+        if (idx >= fullText.length) {
+          clearInterval(interval);
+          setIsGenerating(false);
+        }
+      }, 20);
+
+    } catch (err: any) {
+      console.error('Erreur API:', err);
+      setOutput(JSON.stringify({ error: err.message }, null, 2));
+      setIsGenerating(false);
+    }
   };
 
   const handleFillDemo = () => {
@@ -131,11 +131,23 @@ export function App() {
           {/* Zone de Sortie & Live Stream */}
           <div className="lg:col-span-7 space-y-6">
             {output !== null ? (
-              <StreamingOutput
-                content={output}
-                isStreaming={isGenerating}
-                title="Sortie Structurée JSON (contracts/example-feature.ts)"
-              />
+              <div className="space-y-2">
+                {lastMeta && (
+                  <div className="flex items-center justify-between text-xs px-1">
+                    <span className="text-zinc-400">
+                      Temps de réponse : <strong className="text-zinc-200 font-mono">{lastMeta.durationMs}ms</strong>
+                    </span>
+                    <Badge variant={lastMeta.isMock ? 'warning' : 'success'} dot>
+                      {lastMeta.isMock ? 'Source : Mock Automatique (contracts/)' : 'Source : Vrai Serveur Backend'}
+                    </Badge>
+                  </div>
+                )}
+                <StreamingOutput
+                  content={output}
+                  isStreaming={isGenerating}
+                  title="Réponse JSON /api/generate"
+                />
+              </div>
             ) : (
               <EmptyState
                 title="Aucune génération en cours"
@@ -153,6 +165,9 @@ export function App() {
 
       {/* Le Panic Button discret pour le jury */}
       <PanicDemoButton onFillDemo={handleFillDemo} />
+
+      {/* Indicateur et sélecteur de mode Zero-Wait Interceptor */}
+      <MockStatusBadge />
     </div>
   );
 }

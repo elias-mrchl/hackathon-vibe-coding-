@@ -7,4 +7,5 @@ export * from './SkeletonLoader';
 export * from './EmptyState';
 export * from './StreamingOutput';
 export * from './PanicDemoButton';
+export * from './MockStatusBadge';
 export * from './utils';
