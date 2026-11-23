@@ -1,6 +1,6 @@
 # 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 6 IAs
 > Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.
-> **Dernière mise à jour** : `2026-11-23 18:05:58`
+> **Dernière mise à jour** : `2026-11-23 18:06:25`
 
 ---
 
@@ -11,7 +11,7 @@
 | **Agent 1** | **Lead Architect & Shared Contracts** | 🟢 [TERMINÉ] | Contrats TypeScript GreenPulse créés et validés | `project/contracts/index.ts` | Choix du sujet |
 | **Agent 2** | **Backend Core & API Engine** | 🟢 [TERMINÉ] | Route API /api/audits/summary créée et typée | `project/server/src/api/audits.ts` | Contrats dans contracts/ |
 | **Agent 3** | **Frontend UI / Design System & Shell** | ⚪ [EN ATTENTE] | En attente du lancement officiel (Samedi 09h30) | `project/client/src/components/ui/Modal.tsx` | Validation de la charte |
-| **Agent 4** | **Frontend App & User Flows** | 🟡 [EN COURS] | Dashboard GreenPulse avec métriques et graphiques | `project/client/src/App.tsx` | Composants de l'Agent 3 & Mocks de l'Agent 1 |
+| **Agent 4** | **Frontend App & User Flows** | 🟢 [TERMINÉ] | Dashboard GreenPulse connecté avec graphiques et KPIs | `project/client/src/App.tsx` | Composants de l'Agent 3 & Mocks de l'Agent 1 |
 | **Agent 5** | **AI Features & Prompt Engine** | ⚪ [EN ATTENTE] | Configuration du SDK d'IA et tests des prompts initiaux | *Aucun* | Spécification des inputs/outputs attendus |
 | **Agent 6** | **DevOps, QA, Seed & Demo** | ⚪ [EN ATTENTE] | Mise en place du déploiement Vercel / Docker et script de seed | *Aucun* | Accès au repo GitHub |
 
