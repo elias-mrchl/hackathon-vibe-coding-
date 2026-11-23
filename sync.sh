@@ -42,6 +42,16 @@ case "$CMD" in
     $PYTHON_EXEC "$SCRIPT_DIR/sync/sync_engine.py" update "$AGENT" "IN_PROGRESS" "$TASK" "$FILES" "$NEEDS"
     ;;
 
+  watch)
+    # Lance le watcher automatique en tâche de fond ou au premier plan
+    AGENT=$2
+    if [ -z "$AGENT" ]; then
+      echo "❌ Usage: ./sync.sh watch <numéro_agent_1-6>"
+      exit 1
+    fi
+    $PYTHON_EXEC "$SCRIPT_DIR/sync/auto_sync_watcher.py" "$AGENT"
+    ;;
+
   done)
     # Usage: ./sync.sh done <agent_id> "<tâche terminée>"
     AGENT=$2

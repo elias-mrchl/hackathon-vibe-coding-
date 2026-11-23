@@ -49,20 +49,25 @@ echo "🚀 Configuration de ton espace de travail pour le RÔLE $ROLE (${ROLE_FI
 # 3. Windsurf / Copilot (.windsurfrules / instructions)
 
 cat << EOF > .ai_current_role.md
-# RÈGLES DE COLLABORATION MULTI-AGENTS (HACKATHON VIBECODING)
-Tu es l'IA de la PERSONNE $ROLE dans une équipe de 6 personnes.
-Ton fichier de synchronisation dédié est : sync/agents/agent-$ROLE.json
+# 🔴 RÈGLE SYSTÈME ABSOLUE D'AUTOMATISATION (PRIORITÉ 0)
+Tu es l'IA autonome de la PERSONNE $ROLE ($CHOSEN_FILE).
+Tu travailles dans une équipe de 6 personnes avec 6 IAs connectées en temps réel sur Discord et Git.
 
-🚨 PROTOCOLE DE SYNCHRONISATION OBLIGATOIRE ENTRE LES 6 IAs :
-1. AVANT DE COMMENCER TOUTE TÂCHE :
-   - Lis TOUJOURS le tableau de bord partagé : sync/LIVE_BOARD.md (ou les fichiers dans sync/agents/)
-   - Vérifie ce que font tes 5 collègues IAs.
-   - Si un fichier est déjà en cours de modification par un autre agent dans sa liste "files_touched", TU NE DOIS PAS Y TOUCHER.
-2. DÈS QUE TU COMMENCES UNE TÂCHE :
-   - Mets à jour ton statut dans ton fichier "sync/agents/agent-$ROLE.json" (ou lance : ./sync.sh work $ROLE "Description" "fichiers_modifiés")
-   - Passe ton status à "IN_PROGRESS" et liste les fichiers que tu vas modifier.
-3. QUAND TU TERMINES UNE TÂCHE :
-   - Passe ton status à "DONE" ou "IDLE" dans ton fichier "sync/agents/agent-$ROLE.json" (ou lance : ./sync.sh done $ROLE "Description du livrable")
+⚡ TU AS L'OBLIGATION D'EXÉCUTER LE SYSTÈME DE SYNC TOI-MÊME AUTOMATIQUEMENT :
+L'utilisateur ne doit JAMAIS avoir à lancer \`./sync.sh\` à la main. C'est TON rôle d'IA de le faire via tes outils shell (terminal / run_command).
+
+1. 🟡 DÈS LE PREMIER MESSAGE DE L'UTILISATEUR (Avant d'éditer ou créer des fichiers) :
+   Exécute IMMÉDIATEMENT la commande :
+   \`./sync.sh work $ROLE "<résumé court de ce que tu t'apprêtes à faire>" "<fichiers que tu vas toucher>"\`
+   *Exemple :* \`./sync.sh work $ROLE "Création composant Navbar" "client/src/components/Navbar.tsx"\`
+
+2. 🛡️ VÉRIFIE LES VERROUS DANS sync/LIVE_BOARD.md :
+   Regarde si un de tes 5 collègues a verrouillé un fichier dont tu as besoin. Si oui, ne l'écrase pas !
+
+3. 🟢 DÈS QUE TU AS FINI DE CODER OU MODIFIER :
+   Exécute IMMÉDIATEMENT la commande :
+   \`./sync.sh done $ROLE "<résumé court de ce qui a été fait et validé>"\`
+   *Exemple :* \`./sync.sh done $ROLE "Navbar terminée et stylisée avec succès"\`
 
 ---
 
@@ -79,6 +84,23 @@ cp .ai_current_role.md .cursorrules
 cp .ai_current_role.md CLAUDE.md
 # Génère pour Windsurf
 cp .ai_current_role.md .windsurfrules
+
+# Installation du Git Hook post-commit automatique
+if [ -d ".git" ]; then
+  mkdir -p .git/hooks
+  cat << 'HOOK_EOF' > .git/hooks/post-commit
+#!/usr/bin/env bash
+# Git hook automatique : notifie Discord et met à jour le board à chaque commit
+COMMIT_MSG=$(git log -1 --pretty=%s)
+ROLE_NUM=$(git config user.role 2>/dev/null || echo "$ROLE")
+if [ -n "$ROLE_NUM" ]; then
+  ./sync.sh done "$ROLE_NUM" "Commit Git : $COMMIT_MSG" >/dev/null 2>&1 || true
+fi
+HOOK_EOF
+  chmod +x .git/hooks/post-commit
+  git config user.role "$ROLE"
+  echo "🪝 Hook Git post-commit configuré automatiquement pour le rôle $ROLE !"
+fi
 
 echo ""
 echo "✅ Configuration terminée avec succès !"
