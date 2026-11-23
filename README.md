@@ -44,6 +44,9 @@ Chaque membre de l'équipe clone le repo, puis exécute le script avec son numé
 
 # 2. Vérifier que la machine est 100% prête et envoyer le bilan de santé sur Discord :
 ./check.sh
+
+# 3. Lancer l'application complète dans Docker (Hot-Reload actif) :
+./docker.sh
 ```
 
 Ce script génère automatiquement en local les fichiers d'instructions adaptés pour son outil d'IA :
