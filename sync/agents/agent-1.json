@@ -1,11 +1,9 @@
 {
   "agent": 1,
   "role": "Lead Architect & Shared Contracts",
-  "status": "DONE",
-  "current_task": "Modèles BDD définis et validés",
-  "files_touched": [
-    "project/contracts/index.ts"
-  ],
+  "status": "IDLE",
+  "current_task": "En attente du brief et de l'id\u00e9e de l'\u00e9quipe",
+  "files_touched": [],
   "exposes": [
     "Contracts & Mocks dans contracts/"
   ],

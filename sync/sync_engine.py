@@ -18,10 +18,22 @@ STATUS_ICONS = {
     "DONE": "🟢 [TERMINÉ]"
 }
 
-def git_pull_sync():
-    """Récupère silencieusement les derniers fichiers sync des autres PCs depuis Git."""
+def run_cmd(cmd_list, timeout=5):
     try:
-        # Fetch distant sans bloquer
+        res = subprocess.run(cmd_list, cwd=PROJECT_ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=timeout)
+        return res.returncode, res.stdout.strip(), res.stderr.strip()
+    except Exception as e:
+        return -1, "", str(e)
+
+def get_current_role():
+    """Récupère le rôle de la machine locale depuis git config."""
+    code, role, _ = run_cmd(["git", "config", "user.role"])
+    return role.strip() if code == 0 and role.strip() else None
+
+def git_pull_sync():
+    """Récupère silencieusement les fichiers des AUTRES PCs depuis Git sans écraser le sien."""
+    try:
+        # Fetch distant
         subprocess.run(
             ["git", "fetch", "--quiet", "origin"],
             cwd=PROJECT_ROOT,
@@ -29,16 +41,20 @@ def git_pull_sync():
             stderr=subprocess.DEVNULL,
             timeout=5
         )
-        # Tente de mettre à jour le dossier sync sans toucher au reste du code
-        subprocess.run(
-            ["git", "checkout", "origin/main", "--", "sync/agents/"],
-            cwd=PROJECT_ROOT,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=5
-        )
+        my_role = get_current_role()
+        # On ne met à jour QUE les fichiers des autres agents depuis origin/main
+        for i in range(1, 7):
+            if str(i) != str(my_role):
+                agent_file = f"sync/agents/agent-{i}.json"
+                subprocess.run(
+                    ["git", "checkout", "origin/main", "--", agent_file],
+                    cwd=PROJECT_ROOT,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=3
+                )
     except Exception:
-        pass  # Si pas de connexion ou repo pas encore push, on continue en local
+        pass
 
 def git_push_agent(agent_num, commit_msg):
     """Pousse immédiatement l'état de l'agent sur Git sans déclencher les hooks (évite la boucle)."""
