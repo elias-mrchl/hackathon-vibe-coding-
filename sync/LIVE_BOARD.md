@@ -1,6 +1,6 @@
 # 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 6 IAs
 > Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.
-> **Dernière mise à jour** : `2026-11-23 15:32:38`
+> **Dernière mise à jour** : `2026-11-23 15:35:19`
 
 ---
 
@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|
 | **Agent 1** | **Lead Architect & Shared Contracts** | 🟢 [TERMINÉ] | Commit Git : fix(sync): protect local agent state from git checkout during pull | *Aucun* | Choix du sujet |
 | **Agent 2** | **Backend Core & API Engine** | ⚪ [EN ATTENTE] | Attente des premiers contrats de l'Agent 1 | *Aucun* | Contrats dans contracts/ |
-| **Agent 3** | **Frontend UI / Design System & Shell** | 🟢 [TERMINÉ] | Prêt pour le début du hackathon | `client/src/components/layout/Navbar.tsx`<br>`client/src/styles/theme.css` | Validation de la palette avec l'\''Agent 1 |
+| **Agent 3** | **Frontend UI / Design System & Shell** | 🟡 [EN COURS] | Création des composants UI de formulaire | `project/client/src/components/ui/Input.tsx` | Validation de la charte |
 | **Agent 4** | **Frontend App & User Flows** | ⚪ [EN ATTENTE] | Attente des composants de l'Agent 3 & Contrats de l'Agent 1 | *Aucun* | Composants de l'Agent 3 & Mocks de l'Agent 1 |
 | **Agent 5** | **AI Features & Prompt Engine** | ⚪ [EN ATTENTE] | Configuration du SDK d'IA et tests des prompts initiaux | *Aucun* | Spécification des inputs/outputs attendus |
 | **Agent 6** | **DevOps, QA, Seed & Demo** | ⚪ [EN ATTENTE] | Mise en place du déploiement Vercel / Docker et script de seed | *Aucun* | Accès au repo GitHub |
