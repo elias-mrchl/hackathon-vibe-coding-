@@ -74,43 +74,33 @@ def build_payload():
     }
 
     embed_commands = {
-        "title": "💻 CHEAT SHEET DES COMMANDES DU PROJET",
-        "description": "Toutes les commandes exécutables à la racine du projet :",
+        "title": "💻 COMMANDES DU PROJET & AUTOMATISATION",
+        "description": "Distinction entre ce que vos IAs gèrent toutes seules et vos commandes manuelles :",
         "color": 0x10b981,  # Vert émeraude
         "fields": [
             {
-                "name": "🔄 Synchronisation Multi-Postes (OBLIGATOIRE)",
+                "name": "🤖 100% AUTOMATIQUE PAR VOS IAs (Vous n'avez rien à taper !)",
                 "value": (
-                    "`./sync.sh work <role> \"tâche\" \"fichiers\"`\n"
-                    "↳ Notifie Discord en 🟡 JAUNE et pose tes verrous.\n\n"
-                    "`./sync.sh done <role> \"résumé\"`\n"
-                    "↳ Notifie Discord en 🟢 VERT et libère tes verrous.\n\n"
+                    "Dès que vous donnez un prompt à votre IA (Cursor, Claude, Windsurf) :\n"
+                    "• **🟡 Démarrage automatique** : L'IA exécute `./sync.sh work` ➔ notif Discord en jaune + verrous.\n"
+                    "• **🟢 Fin automatique** : L'IA valide et exécute `./sync.sh done` ➔ notif Discord en vert + libère les verrous.\n"
+                    "*(L'humain n'a jamais besoin de lancer ces 2 commandes manuellement !)*"
+                ),
+                "inline": False,
+            },
+            {
+                "name": "👤 Commandes Utiles pour les Développeurs (Humains)",
+                "value": (
                     "`./sync.sh status`\n"
-                    "↳ Affiche le tableau de bord des 6 postes en temps réel."
-                ),
-                "inline": False,
-            },
-            {
-                "name": "🎛️ Gouverneur de Tokens & Raisonnement IA",
-                "value": (
-                    "`./mode.sh eco`\n"
-                    "↳ Économise ~80% de tokens (CSS, retouches UI, mocks, typos).\n\n"
-                    "`./mode.sh turbo`\n"
-                    "↳ Active le Thinking étendu (archi, contrats, debug complexe).\n\n"
-                    "`./mode.sh balanced`\n"
-                    "↳ Rétablit le mode équilibré standard."
-                ),
-                "inline": False,
-            },
-            {
-                "name": "🎲 Seed Data & Santé Système",
-                "value": (
+                    "↳ Voir en direct ce que font les 5 autres postes et leurs verrous.\n\n"
+                    "`./mode.sh eco` | `./mode.sh turbo`\n"
+                    "↳ Basculer votre IA entre économie de tokens (-80%) et Thinking étendu.\n\n"
                     "`./seed.sh`\n"
-                    "↳ Génère 8 faux profils français HD + graphiques 30j.\n\n"
+                    "↳ Régénérer des fausses données réalistes pour la démo.\n\n"
                     "`./check.sh`\n"
-                    "↳ Contrôle complet (Git, TypeScript, Syntaxe) + notif Discord.\n\n"
+                    "↳ Vérifier que le code est 100% propre (zéro conflit, 0 erreur TS).\n\n"
                     "`./docker.sh up|down|logs`\n"
-                    "↳ Gestion des conteneurs applicatifs avec hot-reload."
+                    "↳ Démarrer ou stopper les conteneurs locaux."
                 ),
                 "inline": False,
             },
