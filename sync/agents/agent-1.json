@@ -1,8 +1,8 @@
 {
   "agent": 1,
   "role": "Lead Architect & Shared Contracts",
-  "status": "IN_PROGRESS",
-  "current_task": "Définition des contrats de données GreenPulse (Audit, Empreinte Carbone, Recommandations)",
+  "status": "DONE",
+  "current_task": "Contrats TypeScript GreenPulse créés et validés",
   "files_touched": [
     "project/contracts/index.ts"
   ],
@@ -10,5 +10,5 @@
     "Contracts & Mocks dans contracts/"
   ],
   "needs_from_others": "Choix du sujet",
-  "updated_at": "2026-11-23T17:02:14Z"
+  "updated_at": "2026-11-23T17:02:43Z"
 }
