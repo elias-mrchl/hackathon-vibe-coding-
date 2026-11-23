@@ -39,8 +39,11 @@ Ce kit résout ce problème en instaurant un **système de bacs à sable étanch
 Chaque membre de l'équipe clone le repo, puis exécute le script avec son numéro de rôle :
 
 ```bash
-# Exemple pour la personne qui prend le rôle 3 (Frontend UI) :
+# 1. Exemple pour la personne qui prend le rôle 3 (Frontend UI) :
 ./setup_agent.sh 3
+
+# 2. Vérifier que la machine est 100% prête et envoyer le bilan de santé sur Discord :
+./check.sh
 ```
 
 Ce script génère automatiquement en local les fichiers d'instructions adaptés pour son outil d'IA :
