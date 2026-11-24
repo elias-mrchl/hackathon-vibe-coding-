@@ -119,7 +119,34 @@ def main():
     if len(files) > 8:
         print(f"   • ... et {len(files) - 8} autres fichiers")
 
-    # 4. Contrôle des territoires
+    # 4. Contrôle de Sanctuarisation (Blocage strict de toute altération des skills & outils)
+    SANCTUARY_PREFIXES = [
+        "skills/",
+        "agent-configs/",
+        "TEAM_PLAYBOOK.md",
+        "MULTI_PC_SYNC.md",
+        "VCA2_STRATEGY.md",
+        "scripts/",
+        "sync/sync_engine.py",
+    ]
+    sanctuary_violations = [
+        f for f in files
+        if any(f.startswith(p) for p in SANCTUARY_PREFIXES) or (f.endswith(".sh") and "/" not in f)
+    ]
+    if sanctuary_violations:
+        print("\n" + "=" * 78, file=sys.stderr)
+        print(" 🛑 [SÉCURITÉ VCA] FUSION REFUSÉE : MODIFICATION DE FICHIERS SANCTUAIRES !", file=sys.stderr)
+        print("=" * 78, file=sys.stderr)
+        print(f"La branche '{branch}' tente d'intégrer des modifications sur le socle commun :\n", file=sys.stderr)
+        for sv in sanctuary_violations:
+            print(f"   🔒 {sv}", file=sys.stderr)
+        print("\n🚫 Le dossier skills/ et les scripts racine sont VERROUILLÉS et intangibles.", file=sys.stderr)
+        print("   Toute modification applicative doit se situer exclusivement dans 'project/'.", file=sys.stderr)
+        print("👉 Annule ces modifications sur la branche avant de pouvoir la fusionner.", file=sys.stderr)
+        print("=" * 78 + "\n", file=sys.stderr)
+        sys.exit(1)
+
+    # 5. Contrôle des territoires par rôle
     role_num = None
     for r in range(1, 7):
         if f"role-{r}" in branch or f"r{r}" in branch:

@@ -10,6 +10,7 @@
     "mode": "./mode.sh",
     "pitch": "./pitch.sh",
     "merge": "./merge.sh",
+    "protect": "./protect.sh",
     "voice": "./voice.sh",
     "info": "./info.sh",
     "setup": "./setup_agent.sh",

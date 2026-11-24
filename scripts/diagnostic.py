@@ -269,6 +269,33 @@ def check_agent_boundaries():
     else:
         boundary_results.append(("Respect des Territoires", f"✅ Rôle {role_num} respecte son bac à sable", True))
 
+    # Vérification d'intégrité des fichiers sanctuaires (skills/, scripts/, *.sh)
+    SANCTUARY_PREFIXES = [
+        "skills/",
+        "agent-configs/",
+        "TEAM_PLAYBOOK.md",
+        "MULTI_PC_SYNC.md",
+        "VCA2_STRATEGY.md",
+        "scripts/",
+        "sync/sync_engine.py",
+    ]
+    sanctuary_altered = []
+    if status_out:
+        for line in status_out.splitlines():
+            line = line.strip()
+            if line:
+                parts = line.split(maxsplit=1)
+                if len(parts) == 2:
+                    fpath = parts[1]
+                    if any(fpath.startswith(p) for p in SANCTUARY_PREFIXES) or (fpath.endswith(".sh") and "/" not in fpath):
+                        sanctuary_altered.append(fpath)
+
+    if sanctuary_altered:
+        boundary_results.append(("Sécurité Skills & Socle", f"🛑 Altération détectée : {', '.join(sanctuary_altered)}", False))
+        warnings.append(f"ALERTE SÉCURITÉ : Fichiers sanctuaires modifiés localement ({', '.join(sanctuary_altered)}). Lance './protect.sh restore' pour les rétablir !")
+    else:
+        boundary_results.append(("Sécurité Skills & Socle", "✅ Skills et socle 100% protégés", True))
+
     return {"details": boundary_results, "warnings": warnings, "errors": errors, "role": role_num}
 
 # =============================================================================

@@ -56,6 +56,18 @@ Chaque personne prend **un rôle unique** et configure son IA avec le prompt cor
 
 ---
 
+## ⛔ RÈGLE D'OR ABSOLUE : LA ZONE SANCTUAIRE (INTERDITE AUX IAS)
+Pour garantir que l'infrastructure reste 100% stable et opérationnelle pendant les 32 heures, les composants suivants sont **strictement sanctuarisés et verrouillés** :
+- 🔒 **`skills/**`** : Le catalogue de compétences communes (seed-data-forge, token-governor, battle-pitch-forge, safe-branch-merger, metrics-viz-booster).
+- 🔒 **`scripts/**`** & **`*.sh`** : Les outils d'automatisation (sync.sh, check.sh, merge.sh, mode.sh, pitch.sh, seed.sh, voice.sh, info.sh, docker.sh, setup_agent.sh, protect.sh).
+- 🔒 **`agent-configs/**`** & **Playbooks** : Les règles d'organisation de l'équipe.
+
+👉 **Bouclier Git Pre-Commit** : Bloque automatiquement tout commit local d'IA touchant à ces fichiers.
+👉 **Bouclier de Fusion (`./merge.sh`)** : Refuse catégoriquement de fusionner toute branche qui touche aux fichiers sanctuaires.
+👉 **Règle absolue** : Tout le code produit doit se trouver exclusivement dans **`project/`** !
+
+---
+
 ## 📡 Système de Synchronisation en Direct (Live Board)
 
 Pour que chaque IA sache en permanence sur quoi travaillent les 5 autres :

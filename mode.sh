@@ -134,6 +134,15 @@ cat << EOF > .ai_current_role.md
 Tu es l'IA autonome de la PERSONNE $CURRENT_ROLE ($ROLE_CONFIG).
 Tu travailles dans une équipe de 6 personnes avec 6 IAs connectées en temps réel sur Discord et Git.
 
+## ⛔ ZONE SANCTUAIRE STRICTEMENT INTERDITE (SÉCURITÉ DU SOCLE & SKILLS)
+Il t'est FORMELLEMENT ET STRICTEMENT INTERDIT d'éditer, renommer, déplacer ou supprimer ces fichiers :
+1. 🔒 \`skills/**\` : TOUS les skills (seed-data-forge, token-governor, battle-pitch-forge, safe-branch-merger, metrics-viz-booster) sont définitifs et verrouillés. Ne les modifie JAMAIS.
+2. 🔒 \`scripts/**\` : Les outils d'inspection, de merge, de seed et de sécurité sont intangibles.
+3. 🔒 \`*.sh\` (root) : Tous les scripts racine (sync.sh, check.sh, merge.sh, mode.sh, pitch.sh, seed.sh, voice.sh, info.sh, docker.sh, setup_agent.sh, protect.sh) sont intouchables.
+4. 🔒 \`agent-configs/**\`, \`TEAM_PLAYBOOK.md\`, \`MULTI_PC_SYNC.md\`, \`VCA2_STRATEGY.md\` : Règles d'organisation figées.
+5. 🔒 \`sync/sync_engine.py\` : Le moteur de synchronisation Git/Discord.
+⚠️ RÈGLE D'OR : Tout ton travail applicatif se déroule STRICTEMENT ET UNIQUEMENT dans \`project/\` (client, server, contracts selon ton rôle) !
+
 $MODE_DIRECTIVE
 
 ⚡ TU AS L'OBLIGATION D'EXÉCUTER LE SYSTÈME DE SYNC TOI-MÊME AUTOMATIQUEMENT :
