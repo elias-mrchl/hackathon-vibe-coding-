@@ -11,3 +11,24 @@ export interface AppState {
   ready: boolean;
   timestamp: string;
 }
+
+export interface AgentTokenStats {
+  agent: number;
+  role: string;
+  status: 'IDLE' | 'IN_PROGRESS' | 'BLOCKED' | 'DONE' | string;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  calls: number;
+  estimatedCostUsd: number;
+}
+
+export interface GlobalTokenStats {
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalTokens: number;
+  totalCalls: number;
+  estimatedCostUsd: number;
+  agents: AgentTokenStats[];
+  updatedAt: string;
+}

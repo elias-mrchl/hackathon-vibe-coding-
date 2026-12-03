@@ -63,6 +63,12 @@ case "$CMD" in
     $PYTHON_EXEC "$SCRIPT_DIR/sync/sync_engine.py" update "$AGENT" "DONE" "$TASK" "" ""
     ;;
 
+  tokens)
+    # Usage: ./sync.sh tokens [status | add <agent_id> <in> [out] [calls] | set <agent_id> <in> [out] [calls] | reset [agent_id]]
+    shift
+    $PYTHON_EXEC "$SCRIPT_DIR/sync/sync_engine.py" tokens "$@"
+    ;;
+
   help|*)
     echo "📡 SYNCHRONISEUR D'AGENTS VIBE CODING"
     echo ""
@@ -71,6 +77,9 @@ case "$CMD" in
     echo "  ./sync.sh work 2 \"Route Auth\" \"server/api/auth.ts\""
     echo "                                -> Signale que l'Agent 2 travaille sur la route Auth"
     echo "  ./sync.sh done 2              -> Marque l'Agent 2 comme terminé"
+    echo "  ./sync.sh tokens              -> Affiche le compteur global de tokens des 6 IAs"
+    echo "  ./sync.sh tokens add 2 1200 350 -> Ajoute des tokens (in/out) à l'Agent 2"
+    echo "  ./sync.sh tokens reset [id]   -> Réinitialise les tokens (d'un agent ou des 6 IAs)"
     echo "  ./sync.sh board               -> Recompile le fichier markdown sync/LIVE_BOARD.md"
     echo ""
     ;;

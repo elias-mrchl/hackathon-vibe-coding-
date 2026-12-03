@@ -68,40 +68,107 @@ export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 3.5);
 }
 
+export interface AgentTelemetryBucket {
+  agent: number;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  calls: number;
+  estimatedCostUsd: number;
+}
+
+const INPUT_COST_PER_TOKEN = 0.000000075;
+const OUTPUT_COST_PER_TOKEN = 0.0000003;
+
+function computeCostUsd(inputTokens: number, outputTokens: number): number {
+  return Number(
+    ((inputTokens * INPUT_COST_PER_TOKEN) + (outputTokens * OUTPUT_COST_PER_TOKEN)).toFixed(6)
+  );
+}
+
 /**
  * Registre de télémétrie en mémoire pour mesurer la consommation de tokens de l'appli en temps réel.
- * Peut être exposé à l'UI pour montrer au jury une gestion technique hyper-propre des coûts.
+ * Suit la consommation globale et par agent (1 à 6).
  */
 class TokenTelemetry {
   private totalInputTokens = 0;
   private totalOutputTokens = 0;
   private callCount = 0;
+  private perAgent: Map<number, AgentTelemetryBucket> = new Map();
 
-  record(inputTokens: number, outputTokens: number) {
-    this.totalInputTokens += inputTokens;
-    this.totalOutputTokens += outputTokens;
+  private ensureAgentBucket(agentId: number): AgentTelemetryBucket {
+    let bucket = this.perAgent.get(agentId);
+    if (!bucket) {
+      bucket = {
+        agent: agentId,
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        calls: 0,
+        estimatedCostUsd: 0,
+      };
+      this.perAgent.set(agentId, bucket);
+    }
+    return bucket;
+  }
+
+  record(inputTokens: number, outputTokens: number, agentId?: number) {
+    const safeIn = Math.max(0, Math.floor(inputTokens));
+    const safeOut = Math.max(0, Math.floor(outputTokens));
+    this.totalInputTokens += safeIn;
+    this.totalOutputTokens += safeOut;
     this.callCount += 1;
+
+    if (agentId !== undefined && agentId >= 1 && agentId <= 6) {
+      const bucket = this.ensureAgentBucket(agentId);
+      bucket.inputTokens += safeIn;
+      bucket.outputTokens += safeOut;
+      bucket.totalTokens = bucket.inputTokens + bucket.outputTokens;
+      bucket.calls += 1;
+      bucket.estimatedCostUsd = computeCostUsd(bucket.inputTokens, bucket.outputTokens);
+    }
+  }
+
+  getAgentStats(agentId: number): AgentTelemetryBucket {
+    return { ...this.ensureAgentBucket(agentId) };
+  }
+
+  getAllAgentsStats(): AgentTelemetryBucket[] {
+    return [1, 2, 3, 4, 5, 6].map((id) => this.getAgentStats(id));
   }
 
   getStats() {
     // Coûts approximatifs Gemini 2.5 Flash ($0.075 / 1M in, $0.30 / 1M out)
-    const estimatedCostUsd =
-      (this.totalInputTokens * 0.000000075) +
-      (this.totalOutputTokens * 0.0000003);
+    const estimatedCostUsd = computeCostUsd(this.totalInputTokens, this.totalOutputTokens);
 
     return {
       totalCalls: this.callCount,
       totalInputTokens: this.totalInputTokens,
       totalOutputTokens: this.totalOutputTokens,
       totalTokens: this.totalInputTokens + this.totalOutputTokens,
-      estimatedCostUsd: Number(estimatedCostUsd.toFixed(6)),
+      estimatedCostUsd,
+      agents: this.getAllAgentsStats(),
     };
   }
 
-  reset() {
+  reset(agentId?: number) {
+    if (agentId !== undefined && agentId >= 1 && agentId <= 6) {
+      this.perAgent.delete(agentId);
+      // Recalcule les totaux globaux à partir des buckets restants
+      this.totalInputTokens = 0;
+      this.totalOutputTokens = 0;
+      this.callCount = 0;
+      for (const b of this.perAgent.values()) {
+        this.totalInputTokens += b.inputTokens;
+        this.totalOutputTokens += b.outputTokens;
+        this.callCount += b.calls;
+      }
+      return;
+    }
     this.totalInputTokens = 0;
     this.totalOutputTokens = 0;
     this.callCount = 0;
+    this.perAgent.clear();
   }
 }
 
@@ -115,7 +182,8 @@ export async function withTokenGuard<T>(
   prompt: string,
   complexity: TaskComplexity,
   execute: (config: ModelTierConfig, compressedPrompt: string) => Promise<T>,
-  maxPromptTokens = 8000
+  maxPromptTokens = 8000,
+  agentId?: number
 ): Promise<T> {
   const compressed = compressPrompt(prompt);
   const estimated = estimateTokens(compressed);
@@ -130,8 +198,8 @@ export async function withTokenGuard<T>(
   const startTime = Date.now();
   const result = await execute(config, compressed);
 
-  // Enregistre les métriques
-  tokenTelemetry.record(estimated, Math.min(config.maxOutputTokens, 500));
+  // Enregistre les métriques (globales + agent si précisé)
+  tokenTelemetry.record(estimated, Math.min(config.maxOutputTokens, 500), agentId);
 
   if (process.env.DEBUG_TOKENS === 'true') {
     const elapsed = Date.now() - startTime;

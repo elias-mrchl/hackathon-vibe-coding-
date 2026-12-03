@@ -18,6 +18,74 @@ STATUS_ICONS = {
     "DONE": "🟢 [TERMINÉ]"
 }
 
+# Coût approximatif Gemini 2.5 Flash ($0.075 / 1M input, $0.30 / 1M output)
+INPUT_COST_PER_TOKEN = 0.000000075
+OUTPUT_COST_PER_TOKEN = 0.0000003
+
+
+def estimate_token_cost_usd(input_tokens, output_tokens):
+    return round((max(0, int(input_tokens)) * INPUT_COST_PER_TOKEN) + (max(0, int(output_tokens)) * OUTPUT_COST_PER_TOKEN), 6)
+
+
+def normalize_tokens(raw_tokens):
+    if not isinstance(raw_tokens, dict):
+        raw_tokens = {}
+    inp = max(0, int(raw_tokens.get("input", 0) or 0))
+    out = max(0, int(raw_tokens.get("output", 0) or 0))
+    total = raw_tokens.get("total")
+    total = max(0, int(total)) if total is not None else (inp + out)
+    if total < inp + out:
+        total = inp + out
+    calls = max(0, int(raw_tokens.get("calls", 0) or 0))
+    cost = raw_tokens.get("estimated_cost_usd")
+    if cost is None:
+        cost = estimate_token_cost_usd(inp, out)
+    else:
+        cost = round(max(0.0, float(cost)), 6)
+    return {
+        "input": inp,
+        "output": out,
+        "total": total,
+        "calls": calls,
+        "estimated_cost_usd": cost
+    }
+
+
+def compute_global_tokens(agents):
+    total_input = 0
+    total_output = 0
+    total_tokens = 0
+    total_calls = 0
+    total_cost = 0.0
+    per_agent = []
+
+    for a in agents:
+        t = normalize_tokens(a.get("tokens"))
+        total_input += t["input"]
+        total_output += t["output"]
+        total_tokens += t["total"]
+        total_calls += t["calls"]
+        total_cost += t["estimated_cost_usd"]
+        per_agent.append({
+            "agent": a.get("agent"),
+            "role": a.get("role", f"Rôle {a.get('agent')}"),
+            "status": a.get("status", "IDLE"),
+            **t
+        })
+
+    return {
+        "total_input": total_input,
+        "total_output": total_output,
+        "total_tokens": total_tokens,
+        "total_calls": total_calls,
+        "estimated_cost_usd": round(total_cost, 6),
+        "agents": per_agent
+    }
+
+
+def format_num(n):
+    return f"{int(n):,}".replace(",", " ")
+
 def run_cmd(cmd_list, timeout=5):
     try:
         res = subprocess.run(cmd_list, cwd=PROJECT_ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=timeout)
@@ -128,6 +196,7 @@ def update_voice_dashboard(agents=None):
     count_busy = sum(1 for a in agents if a.get("status") == "IN_PROGRESS")
     count_used = sum(1 for a in agents if a.get("status") in ("DONE", "BLOCKED"))
     count_idle = sum(1 for a in agents if a.get("status") == "IDLE")
+    global_tokens = compute_global_tokens(agents)
 
     fields = []
     for a in agents:
@@ -138,8 +207,10 @@ def update_voice_dashboard(agents=None):
         lbl = label_map.get(status, "DISPONIBLE")
         task = a.get("current_task", "-")
         files = a.get("files_touched", [])
+        t = normalize_tokens(a.get("tokens"))
         
         detail = f"• **Statut** : `{lbl}`"
+        detail += f"\n• **Tokens** : `{format_num(t['total'])}` ({t['calls']} appels • ~`${t['estimated_cost_usd']:.4f}`)"
         if task and task != "Non initialisé":
             detail += f"\n• **Tâche** : {task}"
         if files and status == "IN_PROGRESS":
@@ -164,7 +235,10 @@ def update_voice_dashboard(agents=None):
                 "title": "🎙️ ÉTAT EN DIRECT DES 6 AGENTS DANS LE VOCAL",
                 "description": (
                     f"**Synthèse de l'équipe** :\n"
-                    f"🔴 **{count_busy} Occupé(s)**  |  🟠 **{count_used} Utilisé(s)**  |  🟢 **{count_idle} En attente**\n\n"
+                    f"🔴 **{count_busy} Occupé(s)**  |  🟠 **{count_used} Utilisé(s)**  |  🟢 **{count_idle} En attente**\n"
+                    f"🪙 **Compteur Global (6 IAs)** : `{format_num(global_tokens['total_tokens'])}` tokens "
+                    f"(`{format_num(global_tokens['total_input'])}` in / `{format_num(global_tokens['total_output'])}` out) "
+                    f"• `{global_tokens['total_calls']}` appels • ~`${global_tokens['estimated_cost_usd']:.4f}`\n\n"
                     f"*Ce tableau de bord s'actualise automatiquement en temps réel sur ce message unique.*"
                 ),
                 "color": embed_color,
@@ -301,7 +375,9 @@ def load_agents(auto_pull=True):
         if os.path.exists(path):
             try:
                 with open(path, "r", encoding="utf-8") as f:
-                    agents.append(json.load(f))
+                    agent_data = json.load(f)
+                    agent_data["tokens"] = normalize_tokens(agent_data.get("tokens"))
+                    agents.append(agent_data)
             except Exception as e:
                 print(f"Erreur lecture {path}: {e}", file=sys.stderr)
         else:
@@ -313,13 +389,15 @@ def load_agents(auto_pull=True):
                 "files_touched": [],
                 "exposes": [],
                 "needs_from_others": "",
+                "tokens": normalize_tokens(None),
                 "updated_at": datetime.now(timezone.utc).isoformat()
             })
     return agents
 
-def save_agent(agent_data):
+def save_agent(agent_data, notify_discord=True, push_git=True):
     agent_num = agent_data.get("agent")
     path = os.path.join(AGENTS_DIR, f"agent-{agent_num}.json")
+    agent_data["tokens"] = normalize_tokens(agent_data.get("tokens"))
     agent_data["updated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(agent_data, f, indent=2, ensure_ascii=False)
@@ -328,23 +406,26 @@ def save_agent(agent_data):
     generate_board(auto_pull=False)
     
     # Notifie sur Discord en premier
-    send_discord_notification(
-        agent_num,
-        agent_data.get("role", f"Agent {agent_num}"),
-        agent_data.get("status", "IN_PROGRESS"),
-        agent_data.get("current_task", ""),
-        agent_data.get("files_touched", []),
-        agent_data.get("needs_from_others", "")
-    )
+    if notify_discord:
+        send_discord_notification(
+            agent_num,
+            agent_data.get("role", f"Agent {agent_num}"),
+            agent_data.get("status", "IN_PROGRESS"),
+            agent_data.get("current_task", ""),
+            agent_data.get("files_touched", []),
+            agent_data.get("needs_from_others", "")
+        )
     
     # Met à jour le message persistant du salon vocal Discord si configuré
     update_voice_dashboard()
     
     # Push Git automatique vers les autres machines sans déclencher de hook
-    git_push_agent(agent_num, f"[{agent_data.get('status')}] {agent_data.get('current_task')}")
+    if push_git:
+        git_push_agent(agent_num, f"[{agent_data.get('status')}] {agent_data.get('current_task')}")
 
 def generate_board(auto_pull=True):
     agents = load_agents(auto_pull=auto_pull)
+    global_tokens = compute_global_tokens(agents)
     lines = [
         "# 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 6 IAs",
         "> Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.",
@@ -352,20 +433,29 @@ def generate_board(auto_pull=True):
         "",
         "---",
         "",
+        "## 🪙 Compteur Global de Tokens (6 IAs)",
+        "",
+        f"- **Total Global** : `{format_num(global_tokens['total_tokens'])}` tokens (`{format_num(global_tokens['total_input'])}` in / `{format_num(global_tokens['total_output'])}` out)",
+        f"- **Appels IA** : `{format_num(global_tokens['total_calls'])}` | **Coût estimé** : `${global_tokens['estimated_cost_usd']:.6f}`",
+        "",
+        "---",
+        "",
         "## 🚦 Tableau Récapitulatif",
         "",
-        "| Agent | Rôle | Statut | Tâche En Cours | Fichiers Verrouillés / Modifiés | Dépendances / Attentes |",
-        "|---|---|---|---|---|---|"
+        "| Agent | Rôle | Statut | Tokens | Tâche En Cours | Fichiers Verrouillés / Modifiés | Dépendances / Attentes |",
+        "|---|---|---|---|---|---|---|"
     ]
 
     for a in agents:
         agent_id = a.get("agent")
         role = a.get("role", f"Agent {agent_id}")
         status = STATUS_ICONS.get(a.get("status"), a.get("status"))
+        t = normalize_tokens(a.get("tokens"))
+        tokens_cell = f"`{format_num(t['total'])}` ({t['calls']}x)"
         task = a.get("current_task", "-")
         files = "<br>".join([f"`{f}`" for f in a.get("files_touched", [])]) if a.get("files_touched") else "*Aucun*"
         needs = a.get("needs_from_others", "-") or "-"
-        lines.append(f"| **Agent {agent_id}** | **{role}** | {status} | {task} | {files} | {needs} |")
+        lines.append(f"| **Agent {agent_id}** | **{role}** | {status} | {tokens_cell} | {task} | {files} | {needs} |")
 
     lines.extend([
         "",
@@ -397,19 +487,70 @@ def generate_board(auto_pull=True):
 
 def print_terminal_board():
     agents = load_agents()
+    global_tokens = compute_global_tokens(agents)
     print("\n" + "=" * 78)
     print(" 📡 VIBE CODING ARENA II — LIVE BOARD DES 6 IAs")
     print("=" * 78)
+    print(
+        f" 🪙 TOKENS GLOBAUX (6 IAs) : {format_num(global_tokens['total_tokens'])} tokens "
+        f"({format_num(global_tokens['total_input'])} in / {format_num(global_tokens['total_output'])} out) "
+        f"| {global_tokens['total_calls']} appels | ~${global_tokens['estimated_cost_usd']:.6f}"
+    )
+    print("=" * 78)
     for a in agents:
         icon = STATUS_ICONS.get(a.get("status"), a.get("status"))
+        t = normalize_tokens(a.get("tokens"))
         print(f"[{a['agent']}] {a['role'].ljust(35)} {icon}")
-        print(f"    🎯 Tâche : {a.get('current_task')}")
+        print(f"    🪙 Tokens : {format_num(t['total'])} ({format_num(t['input'])} in / {format_num(t['output'])} out, {t['calls']} appels, ~${t['estimated_cost_usd']:.6f})")
+        print(f"    🎯 Tâche  : {a.get('current_task')}")
         if a.get("files_touched"):
             print(f"    🔒 Fichiers : {', '.join(a.get('files_touched'))}")
         if a.get("needs_from_others"):
             print(f"    ⏳ Attend   : {a.get('needs_from_others')}")
         print("-" * 78)
     print(f"👉 Version markdown consultable dans : sync/LIVE_BOARD.md\n")
+
+
+def print_tokens_summary(auto_pull=True):
+    agents = load_agents(auto_pull=auto_pull)
+    global_tokens = compute_global_tokens(agents)
+    total_all = global_tokens["total_tokens"]
+    print("\n" + "=" * 78)
+    print(" 🪙 COMPTEUR GLOBAL DE TOKENS — 6 IAs")
+    print("=" * 78)
+    print(f" Total Global : {format_num(total_all)} tokens")
+    print(f" Détail       : {format_num(global_tokens['total_input'])} input | {format_num(global_tokens['total_output'])} output")
+    print(f" Appels       : {format_num(global_tokens['total_calls'])}")
+    print(f" Coût estimé  : ${global_tokens['estimated_cost_usd']:.6f}")
+    print("-" * 78)
+    for item in global_tokens["agents"]:
+        pct = (item["total"] / total_all * 100.0) if total_all > 0 else 0.0
+        print(
+            f" [Agent {item['agent']}] {item['role'][:36].ljust(36)} | "
+            f"{format_num(item['total']).rjust(10)} tok ({pct:5.1f}%) | "
+            f"{str(item['calls']).rjust(4)}x | ~${item['estimated_cost_usd']:.5f}"
+        )
+    print("=" * 78 + "\n")
+
+
+def _load_single_agent(agent_id):
+    if agent_id < 1 or agent_id > 6:
+        raise ValueError(f"agent_id invalide ({agent_id}), attendu 1..6")
+    path = os.path.join(AGENTS_DIR, f"agent-{agent_id}.json")
+    data = {}
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    data["agent"] = agent_id
+    data.setdefault("role", f"Rôle {agent_id}")
+    data.setdefault("status", "IDLE")
+    data.setdefault("current_task", "En attente")
+    data.setdefault("files_touched", [])
+    data.setdefault("exposes", [])
+    data.setdefault("needs_from_others", "")
+    data["tokens"] = normalize_tokens(data.get("tokens"))
+    return data
+
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
@@ -427,6 +568,59 @@ if __name__ == "__main__":
         update_voice_dashboard()
         print("✅ Tableau de bord vocal Discord mis à jour !")
 
+    elif cmd == "tokens":
+        sub = sys.argv[2] if len(sys.argv) > 2 else "status"
+        if sub in ("status", "list", "show"):
+            print_tokens_summary()
+        elif sub == "add":
+            if len(sys.argv) < 5:
+                print("Usage: tokens add <agent_id 1-6> <input_tokens> [output_tokens] [calls]")
+                sys.exit(1)
+            agent_id = int(sys.argv[3])
+            in_tok = max(0, int(sys.argv[4]))
+            out_tok = max(0, int(sys.argv[5])) if len(sys.argv) > 5 else 0
+            calls = max(0, int(sys.argv[6])) if len(sys.argv) > 6 else 1
+            data = _load_single_agent(agent_id)
+            t = data["tokens"]
+            t["input"] += in_tok
+            t["output"] += out_tok
+            t["total"] = t["input"] + t["output"]
+            t["calls"] += calls
+            t["estimated_cost_usd"] = estimate_token_cost_usd(t["input"], t["output"])
+            save_agent(data, notify_discord=False)
+            print(f"✅ +{format_num(in_tok + out_tok)} tokens enregistrés pour Agent {agent_id} (Total Agent: {format_num(t['total'])})")
+            print_tokens_summary(auto_pull=False)
+        elif sub == "set":
+            if len(sys.argv) < 5:
+                print("Usage: tokens set <agent_id 1-6> <input_tokens> [output_tokens] [calls]")
+                sys.exit(1)
+            agent_id = int(sys.argv[3])
+            in_tok = max(0, int(sys.argv[4]))
+            out_tok = max(0, int(sys.argv[5])) if len(sys.argv) > 5 else 0
+            calls = max(0, int(sys.argv[6])) if len(sys.argv) > 6 else 1
+            data = _load_single_agent(agent_id)
+            data["tokens"] = {
+                "input": in_tok,
+                "output": out_tok,
+                "total": in_tok + out_tok,
+                "calls": calls,
+                "estimated_cost_usd": estimate_token_cost_usd(in_tok, out_tok),
+            }
+            save_agent(data, notify_discord=False)
+            print(f"✅ Tokens Agent {agent_id} définis à {format_num(in_tok + out_tok)}")
+            print_tokens_summary(auto_pull=False)
+        elif sub == "reset":
+            target_ids = [int(sys.argv[3])] if len(sys.argv) > 3 else list(range(1, 7))
+            for aid in target_ids:
+                data = _load_single_agent(aid)
+                data["tokens"] = normalize_tokens(None)
+                save_agent(data, notify_discord=False, push_git=(aid == target_ids[-1]))
+            print(f"✅ Compteur de tokens réinitialisé ({'Agent ' + str(target_ids[0]) if len(target_ids) == 1 else '6 IAs'})")
+            print_tokens_summary(auto_pull=False)
+        else:
+            print("Usage: tokens [status | add <id> <in> [out] [calls] | set <id> <in> [out] [calls] | reset [id]]")
+            sys.exit(1)
+
     elif cmd == "update":
         # python3 sync_engine.py update <agent_id> <status> <task> [files_comma_separated] [needs]
         if len(sys.argv) < 5:
@@ -438,12 +632,7 @@ if __name__ == "__main__":
         files = [f.strip() for f in sys.argv[5].split(",") if f.strip()] if len(sys.argv) > 5 else []
         needs = sys.argv[6] if len(sys.argv) > 6 else ""
 
-        path = os.path.join(AGENTS_DIR, f"agent-{agent_id}.json")
-        data = {}
-        if os.path.exists(path):
-            with open(path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-        data["agent"] = agent_id
+        data = _load_single_agent(agent_id)
         data["status"] = status
         data["current_task"] = task
         if files:

@@ -1,19 +1,26 @@
 # 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 6 IAs
 > Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.
-> **Dernière mise à jour** : `2026-11-24 13:58:32`
+> **Dernière mise à jour** : `2026-12-03 15:38:18`
+
+---
+
+## 🪙 Compteur Global de Tokens (6 IAs)
+
+- **Total Global** : `0` tokens (`0` in / `0` out)
+- **Appels IA** : `0` | **Coût estimé** : `$0.000000`
 
 ---
 
 ## 🚦 Tableau Récapitulatif
 
-| Agent | Rôle | Statut | Tâche En Cours | Fichiers Verrouillés / Modifiés | Dépendances / Attentes |
-|---|---|---|---|---|---|
-| **Agent 1** | **Rôle 1 : Lead Architect & Shared Contracts** | ⚪ [EN ATTENTE] | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
-| **Agent 2** | **Rôle 2 : Backend Core & API Engine** | ⚪ [EN ATTENTE] | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
-| **Agent 3** | **Rôle 3 : Frontend UI / Design System & Shell** | ⚪ [EN ATTENTE] | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
-| **Agent 4** | **Rôle 4 : Frontend App & User Flows** | ⚪ [EN ATTENTE] | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
-| **Agent 5** | **Rôle 5 : AI Features & Prompt Engine** | ⚪ [EN ATTENTE] | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
-| **Agent 6** | **Rôle 6 : DevOps, QA, Seed & Demo** | ⚪ [EN ATTENTE] | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
+| Agent | Rôle | Statut | Tokens | Tâche En Cours | Fichiers Verrouillés / Modifiés | Dépendances / Attentes |
+|---|---|---|---|---|---|---|
+| **Agent 1** | **Rôle 1 : Lead Architect & Shared Contracts** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
+| **Agent 2** | **Rôle 2 : Backend Core & API Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
+| **Agent 3** | **Rôle 3 : Frontend UI / Design System & Shell** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
+| **Agent 4** | **Rôle 4 : Frontend App & User Flows** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
+| **Agent 5** | **Rôle 5 : AI Features & Prompt Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
+| **Agent 6** | **Rôle 6 : DevOps, QA, Seed & Demo** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 
 ---
 
