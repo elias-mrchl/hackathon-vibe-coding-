@@ -1,4 +1,4 @@
-/* Visual identity: black canvas, one gold accent, wide uppercase type, square corners, hexagon controls.
+/* Visual identity: black canvas, one blue accent (#2D6CBD), wide uppercase type, square corners, hexagon controls.
    Loaded after every other stylesheet; both themes are defined here. */
 
 :root {
@@ -13,10 +13,10 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --accent: #ffc000;
-  --accent-hover: #ffd23f;
-  --accent-ink: #ffc000;
-  --on-accent: #0a0a0a;
+  --accent: #2d6cbd;
+  --accent-hover: #4a86d4;
+  --accent-ink: #6aa3ea;
+  --on-accent: #ffffff;
   --bg-canvas: #0a0a0a;
   --bg-surface: #141414;
   --bg-subtle: #101010;
@@ -26,10 +26,10 @@
   --ink-primary: #ffffff;
   --ink-secondary: #c7c7c7;
   --ink-muted: #8f8f8f;
-  --blue-primary: #ffc000;
-  --blue-hover: #ffd23f;
-  --blue-tint: #1d1807;
-  --blue-border: #6b5410;
+  --blue-primary: #2d6cbd;
+  --blue-hover: #4a86d4;
+  --blue-tint: #0f1c30;
+  --blue-border: #2d5a96;
   --green-accent: #5fd48d;
   --green-hover: #7ee0a5;
   --green-tint: #0d1f15;
@@ -43,9 +43,9 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --accent: #0a0a0a;
-  --accent-hover: #333333;
-  --accent-ink: #7a5800;
+  --accent: #2d6cbd;
+  --accent-hover: #245a9f;
+  --accent-ink: #2d6cbd;
   --on-accent: #ffffff;
   --bg-canvas: #f4f4f2;
   --bg-surface: #ffffff;
@@ -56,10 +56,10 @@
   --ink-primary: #0a0a0a;
   --ink-secondary: #3b3b3b;
   --ink-muted: #666666;
-  --blue-primary: #0a0a0a;
-  --blue-hover: #333333;
-  --blue-tint: #f3ecd0;
-  --blue-border: #c9a227;
+  --blue-primary: #2d6cbd;
+  --blue-hover: #245a9f;
+  --blue-tint: #e3edf9;
+  --blue-border: #9dbde6;
   --green-accent: #1b7a45;
   --green-hover: #14613a;
   --green-tint: #e4f3ea;
@@ -873,7 +873,7 @@ main > * {
   color: var(--ink-primary);
 }
 
-/* Hero title: words rise one after the other, then a gold rule is drawn under it. */
+/* Hero title: words rise one after the other, then a blue rule is drawn under it. */
 .hero h1 .w {
   display: inline-block;
   overflow: hidden;
@@ -923,4 +923,15 @@ main > * {
     animation: none;
     transform: none;
   }
+}
+
+/* Hero map: location pins in matte Ferrari red (Rosso Corsa, flat). */
+:root[data-theme] .atlas-pin-drop,
+:root[data-theme] .atlas-pin-green .atlas-pin-drop {
+  fill: #c8161d;
+}
+
+:root[data-theme] .atlas-pin-reticle,
+:root[data-theme] .atlas-pin-green .atlas-pin-reticle {
+  stroke: #c8161d;
 }
