@@ -5,10 +5,19 @@ It suggests universities for a student living **anywhere in the EU** (plus CH, N
 
 ## Run
 
+From the repository root (Python 3.10+ and `gcc` for the C engine):
+
 ```bash
-make -C project/c_engine          # builds project/build/libunisup_search.so (also done on demand)
+pip install -r project/requirements.txt   # only `requests`, used by the Parcoursup / OpenAlex endpoints
+python3 -m project.server                 # http://localhost:8000 - seeds demo + EU register on first start
+```
+
+The server compiles `project/build/libunisup_search.so` itself the first time. Without `gcc` (typically plain Windows)
+the site and sign-in still work but searches answer 503; use WSL or install MinGW/MSYS2. On Windows, `python3` is
+usually `python` or `py`. If port 8000 is taken: `UNISUP_PORT=8010 python3 -m project.server`.
+
+```bash
 make -C project/c_engine test     # C unit tests
-python3 -m project.server         # http://localhost:8000 - seeds demo + EU register on first start
 python3 -m pytest project/tests   # backend + engine tests
 ```
 
