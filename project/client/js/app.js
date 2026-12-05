@@ -3465,7 +3465,7 @@
     const menuBtn = el("button", {
       type: "button",
       class: "account-menu-btn",
-      "aria-label": t("settings"),
+      "aria-label": t("drawer_settings"),
       "aria-haspopup": "menu",
       "aria-expanded": "false",
       "aria-controls": "account-menu",
