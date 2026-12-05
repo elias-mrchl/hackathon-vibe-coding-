@@ -1,16 +1,15 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Explore: Normal/Advanced switch replaces separate Lookup page",
+  "status": "IN_PROGRESS",
+  "current_task": "Re-run Onboarding -> Explore everywhere; Onboarding-Debug in admin only",
   "files_touched": [
     "project/client/js/app.js",
-    "project/client/index.html",
-    "project/client/css/base.css"
+    "project/client/js/i18n.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T22:43:01Z",
+  "updated_at": "2026-12-05T22:46:03Z",
   "tokens": {
     "input": 0,
     "output": 0,
