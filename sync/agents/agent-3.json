@@ -1,15 +1,19 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Fixed 0-results tuition cliff (€500 < €601 public engineering) and added progressive fallback search",
+  "status": "IN_PROGRESS",
+  "current_task": "Fix demo criteria seeding, add diploma/field/distance/target_cities search filtering and onboarding questions",
   "files_touched": [
+    "project/server/seed_data.py",
+    "project/server/criteria_service.py",
+    "project/server/search_bridge.py",
     "project/client/js/i18n.js",
-    "project/client/js/app.js"
+    "project/client/js/app.js",
+    "project/tests/test_api.py"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T13:01:35Z",
+  "updated_at": "2026-12-05T13:10:39Z",
   "tokens": {
     "input": 0,
     "output": 0,
