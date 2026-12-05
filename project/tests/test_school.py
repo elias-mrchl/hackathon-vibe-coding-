@@ -16,7 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from project.server import config, db, messaging_service, school_admin, school_service, seed_data
+from project.server import config, db, messaging_service, school_demo, school_service, seed_data
 from project.server.main import create_server
 
 
@@ -105,6 +105,45 @@ class AccountsAndApplicationsTest(SchoolTestCase):
         self.assertEqual(self.req("/api/admin/schools", "POST", {**payload, "email": self.new_email("y"), "password": "123"}, admin_token)[0], 400)
         short = {**payload, "email": self.new_email("z"), "password": "only8chr"}
         self.assertEqual(self.req("/api/admin/schools", "POST", short, admin_token)[0], 400)
+
+    def admin(self):
+        token, user = self.student()
+        with db.get_connection(self.db_path) as conn:
+            conn.execute("UPDATE users SET role = 'admin' WHERE id = ?", (user["id"],))
+            conn.commit()
+        return token, user
+
+    def test_admin_lists_school_accounts_without_credentials(self) -> None:
+        admin_token, _ = self.admin()
+        email = self.new_email("listed")
+        payload = {"email": email, "password": "schoolpass1", "university_id": self.leuven, "full_name": "Registrar"}
+        self.assertEqual(self.req("/api/admin/schools", "POST", payload, admin_token)[0], 201)
+
+        student_token, _ = self.student()
+        self.assertEqual(self.req("/api/admin/schools", token=student_token)[0], 403)
+        self.assertEqual(self.req("/api/admin/schools")[0], 401)
+
+        status, res = self.req("/api/admin/schools?q=leuven", token=admin_token)
+        self.assertEqual(status, 200)
+        mine = next(a for a in res["school_accounts"] if a["email"] == email)
+        self.assertEqual((mine["university"]["id"], mine["full_name"]), (self.leuven, "Registrar"))
+        self.assertNotIn("password", json.dumps(res).lower())
+        _, none = self.req("/api/admin/schools?q=zzzznothing", token=admin_token)
+        self.assertEqual((none["school_accounts"], none["total_count"]), ([], 0))
+
+    def test_roles_cannot_be_used_to_make_or_alter_school_accounts(self) -> None:
+        admin_token, _ = self.admin()
+        _, other = self.student()
+        status, _ = self.req(f"/api/admin/users/{other['id']}", "PATCH", {"role": "school"}, admin_token)
+        self.assertEqual(status, 400)
+        _, school = self.school(self.munich)
+        status, _ = self.req(f"/api/admin/users/{school['id']}", "PATCH", {"role": "admin"}, admin_token)
+        self.assertEqual(status, 403)
+        with db.get_connection(self.db_path) as conn:
+            self.assertEqual(conn.execute("SELECT role FROM users WHERE id = ?", (school["id"],)).fetchone()[0], "school")
+        _, users = self.req("/api/admin/users?limit=100", token=admin_token)
+        listed = next(u for u in users["users"] if u["id"] == school["id"])
+        self.assertEqual((listed["role"], listed["university_id"]), ("school", self.munich))
 
     def test_applying_needs_explicit_consent(self) -> None:
         token, _ = self.student()
@@ -402,18 +441,21 @@ class MigrationAndCliTest(unittest.TestCase):
                 self.assertTrue({"applications", "message_threads", "messages"} <= tables)
                 self.assertIsNone(c.execute("SELECT university_id FROM users").fetchone()[0])
 
-    def test_cli_creates_accounts_and_a_demo_space(self) -> None:
+    def test_demo_command_only_fills_universities_that_already_have_a_school_account(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            path = os.path.join(tmp, "cli.db")
+            path = os.path.join(tmp, "demo.db")
             with mock.patch.object(config, "DB_PATH", path):
-                self.assertEqual(school_admin.main(["create", "--email", "dean@tum.example", "--university", "tu-munich"]), 0)
-                self.assertEqual(school_admin.main(["create", "--email", "dean@tum.example", "--university", "tu-munich"]), 1)
-                self.assertEqual(school_admin.main(["create", "--email", "x@y.example", "--university", "nowhere"]), 1)
-                self.assertEqual(school_admin.main(["demo", "--university", "tu-munich"]), 0)
+                self.assertEqual(school_demo.main(["--university", "tu-munich"]), 1)  # no school account yet
+                self.assertEqual(school_demo.main(["--university", "nowhere"]), 1)
+                with db.get_connection(path) as conn:
+                    self.assertEqual(conn.execute("SELECT COUNT(*) FROM users WHERE role = 'school'").fetchone()[0], 0)
+                    uni = conn.execute("SELECT id FROM universities WHERE slug = 'tu-munich'").fetchone()
+                    status, _ = school_service.create_school_account(conn, "dean@tum.example", "schoolpass1", uni["id"], "", "en")
+                    self.assertEqual(status, 201)
+                self.assertEqual(school_demo.main(["--university", "tu-munich"]), 0)
             with db.get_connection(path) as conn:
-                self.assertEqual(conn.execute("SELECT COUNT(*) FROM applications").fetchone()[0], len(school_admin.DEMO_STUDENTS))
-                school = conn.execute("SELECT role, university_id FROM users WHERE email = 'dean@tum.example'").fetchone()
-                self.assertEqual(school["role"], "school")
+                self.assertEqual(conn.execute("SELECT COUNT(*) FROM applications").fetchone()[0], len(school_demo.DEMO_STUDENTS))
+                self.assertEqual(conn.execute("SELECT COUNT(*) FROM users WHERE role = 'school'").fetchone()[0], 1)
 
 
 if __name__ == "__main__":

@@ -248,6 +248,7 @@ def save_user_preferences(
             r["code"]: r["id"]
             for r in conn.execute("SELECT id, code FROM criteria_definitions").fetchall()
         }
+        valid_ids = set(code_map.values())
         conn.execute("DELETE FROM user_preferences WHERE user_id = ?", (user_id,))
         for pref in prefs:
             raw_crit_id = pref.get("criterion_id") or code_map.get(pref.get("code"))
@@ -257,6 +258,8 @@ def save_user_preferences(
                 crit_id = int(raw_crit_id)
             except (ValueError, TypeError):
                 return 400, {"error": msg("bad_request", lang)}
+            if crit_id not in valid_ids:
+                continue
             t_num = _parse_finite_float(pref.get("target_num"))
             if pref.get("target_num") is not None and t_num is None:
                 return 400, {"error": msg("bad_request", lang)}
@@ -276,6 +279,13 @@ def save_user_preferences(
                     (user_id, criterion_id, target_num, target_bool, target_text,
                      weight, min_bound, max_bound)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(user_id, criterion_id) DO UPDATE SET
+                    target_num = excluded.target_num,
+                    target_bool = excluded.target_bool,
+                    target_text = excluded.target_text,
+                    weight = excluded.weight,
+                    min_bound = excluded.min_bound,
+                    max_bound = excluded.max_bound
                 """,
                 (
                     user_id,

@@ -1,10 +1,9 @@
-"""Command line to create school accounts and a demo school space.
+"""Sample applicants for a demo of the school space.
 
-    python3 -m project.server.school_admin create --email admin@univ.example --university tu-munich
-    python3 -m project.server.school_admin demo --university tu-munich
+    python3 -m project.server.school_demo --university tu-munich
 
-School accounts are never self-service: anyone could claim to be a university. They are created
-here or through POST /api/admin/schools by an admin. A missing password is generated and printed once.
+School accounts are never created here: they only come from the admin console (School accounts tab).
+This fills a university that already has one with sample applicants and a few messages.
 """
 
 import argparse
@@ -14,7 +13,7 @@ import sqlite3
 import sys
 from typing import Optional
 
-from . import auth, db, school_service
+from . import auth, db
 
 DEMO_STUDENTS = [
     # name, country, city, grade /20, budget, fields, diplomas, status, program
@@ -75,58 +74,36 @@ def _demo_student(conn: sqlite3.Connection, uni_id: int, row: tuple, password: s
         )
 
 
-def create(conn: sqlite3.Connection, args: argparse.Namespace) -> int:
-    uni_id = _university_id(conn, args.university)
-    if uni_id is None:
-        print(f"unknown university slug: {args.university}", file=sys.stderr)
-        return 1
-    password = args.password or secrets.token_urlsafe(9)
-    status, body = school_service.create_school_account(conn, args.email, password, uni_id, args.name or "", "en")
-    if status != 201:
-        print(body["error"], file=sys.stderr)
-        return 1
-    print(f"school account created for {args.university}\n  email:    {args.email}\n  password: {password}")
-    return 0
-
-
 def demo(conn: sqlite3.Connection, args: argparse.Namespace) -> int:
     uni_id = _university_id(conn, args.university)
     if uni_id is None:
         print(f"unknown university slug: {args.university}", file=sys.stderr)
         return 1
-    tag = secrets.token_hex(2)
-    password = secrets.token_urlsafe(9)
-    school_email = f"admissions.{tag}@demo.example.org"
-    status, body = school_service.create_school_account(conn, school_email, password, uni_id, "Admissions Office", "en")
-    if status != 201:
-        print(body["error"], file=sys.stderr)
+    has_school = conn.execute(
+        "SELECT 1 FROM users WHERE role = 'school' AND university_id = ? LIMIT 1", (uni_id,)
+    ).fetchone()
+    if not has_school:
+        print(
+            f"{args.university} has no school account yet: create one in the admin console "
+            "(/admin, School accounts tab) first.",
+            file=sys.stderr,
+        )
         return 1
+    tag = secrets.token_hex(2)
     for row in DEMO_STUDENTS:
         _demo_student(conn, uni_id, row, secrets.token_urlsafe(12), tag)
     conn.commit()
-    print(
-        f"demo school space for {args.university}: {len(DEMO_STUDENTS)} applicants\n"
-        f"  school login: {school_email} / {password}\n"
-        "  (the demo students have random passwords: sign in as the school to see them)"
-    )
+    print(f"added {len(DEMO_STUDENTS)} sample applicants to {args.university}; sign in with its school account")
     return 0
 
 
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = parser.add_subparsers(dest="command", required=True)
-    make = sub.add_parser("create", help="create a school account")
-    make.add_argument("--email", required=True)
-    make.add_argument("--university", required=True, help="university slug, e.g. tu-munich")
-    make.add_argument("--name", default="")
-    make.add_argument("--password", default="", help="generated when omitted")
-    sample = sub.add_parser("demo", help="school account + sample applicants for a demo")
-    sample.add_argument("--university", default="tu-munich", help="university slug")
+    parser.add_argument("--university", default="tu-munich", help="university slug (default: tu-munich)")
     args = parser.parse_args(argv)
-
     db.init_db(seed_universities=True)
     with db.get_connection() as conn:
-        return create(conn, args) if args.command == "create" else demo(conn, args)
+        return demo(conn, args)
 
 
 if __name__ == "__main__":

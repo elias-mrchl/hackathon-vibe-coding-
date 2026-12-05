@@ -703,7 +703,234 @@
     render();
   }
 
-  window.UniSupSchool = { syncNav, decorateUniversityDialog, redirectAfterLogin: () => (isSchool() ? "/school" : null) };
+  // ---- admin console: the only place where school accounts are created ----------------------
+
+  function randomPassword(length = 16) {
+    // No 0/O/1/l/I: the admin reads this out or pastes it to someone else.
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+    const bytes = new Uint32Array(length);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+  }
+
+  function renderAdminSchools(body) {
+    const picked = { university: null };
+    const feedback = el("div", { "aria-live": "polite" });
+    const listSlot = el("div", { "aria-live": "polite" });
+    const moreSlot = el("div", { class: "school-more" });
+
+    const uniInput = el("input", {
+      type: "text",
+      id: "adm-school-uni",
+      placeholder: t("adm_school_uni_ph"),
+      autocomplete: "off",
+      autocapitalize: "none",
+      spellcheck: "false",
+      required: true,
+    });
+    const uniList = el("div", { class: "ob-auto-list", role: "listbox", hidden: true });
+    const emailInput = el("input", { type: "email", id: "adm-school-email", required: true, autocomplete: "off", autocapitalize: "none", spellcheck: "false" });
+    const nameInput = el("input", { type: "text", id: "adm-school-name", autocomplete: "off", maxlength: "120" });
+    const passwordInput = el("input", {
+      type: "text",
+      id: "adm-school-password",
+      required: true,
+      minlength: "10",
+      autocomplete: "off",
+      autocapitalize: "none",
+      spellcheck: "false",
+    });
+
+    let uniTimer = null;
+    uniInput.addEventListener("input", () => {
+      picked.university = null;
+      clearTimeout(uniTimer);
+      const text = uniInput.value.trim();
+      if (!text) {
+        uniList.hidden = true;
+        return;
+      }
+      uniTimer = setTimeout(async () => {
+        try {
+          const res = await api.request(`/api/universities${query({ q: text, limit: 8 })}`);
+          uniList.innerHTML = "";
+          res.universities.forEach((u) => {
+            uniList.appendChild(
+              el("button", {
+                type: "button",
+                class: "ob-auto-item",
+                role: "option",
+                onMouseDown: (e) => {
+                  e.preventDefault();
+                  picked.university = u;
+                  uniInput.value = u.name;
+                  uniList.hidden = true;
+                },
+              }, [el("span", { text: u.name }), el("span", { class: "brand-sub", text: place(u.city, u.country_code) })])
+            );
+          });
+          uniList.hidden = res.universities.length === 0;
+        } catch (_) {
+          uniList.hidden = true;
+        }
+      }, 200);
+    });
+    uniInput.addEventListener("blur", () => setTimeout(() => { uniList.hidden = true; }, 120));
+
+    const view = { rows: [], total: 0, q: "" };
+
+    function renderAccounts() {
+      listSlot.innerHTML = "";
+      if (view.rows.length === 0) {
+        listSlot.appendChild(notice(t("adm_school_empty")));
+      } else {
+        listSlot.appendChild(
+          el("div", { class: "results-table-wrap" }, [
+            el("table", { class: "results-table" }, [
+              el("thead", {}, el("tr", {}, ["col_university", "col_email", "col_contact", "col_created"].map((k) => el("th", { text: t(k) })))),
+              el("tbody", {}, view.rows.map((a) =>
+                el("tr", {}, [
+                  el("td", {}, [
+                    el("strong", { text: a.university.name }),
+                    el("span", { class: "brand-sub", style: "display:block;", text: place(a.university.city, a.university.country_code) }),
+                  ]),
+                  el("td", { text: a.email }),
+                  el("td", { text: a.full_name || "—" }),
+                  el("td", { text: day(a.created_at) }),
+                ])
+              )),
+            ]),
+          ])
+        );
+      }
+      moreSlot.innerHTML = "";
+      if (view.rows.length < view.total) {
+        moreSlot.appendChild(el("button", { type: "button", class: "btn btn-secondary", text: t("school_load_more"), onClick: () => loadAccounts(false) }));
+      }
+    }
+
+    async function loadAccounts(reset) {
+      if (reset) view.rows = [];
+      try {
+        const res = await api.request(`/api/admin/schools${query({ q: view.q, limit: 25, offset: view.rows.length })}`);
+        view.rows = view.rows.concat(res.school_accounts);
+        view.total = res.total_count;
+        renderAccounts();
+      } catch (err) {
+        listSlot.innerHTML = "";
+        listSlot.appendChild(notice(err.message, "error"));
+      }
+    }
+
+    function showCreated(account, password) {
+      const login = `${account.email}\n${password}`;
+      const copy = el("button", {
+        type: "button",
+        class: "btn btn-secondary btn-sm",
+        text: t("adm_school_copy"),
+        onClick: async () => {
+          try {
+            await navigator.clipboard.writeText(login);
+            copy.textContent = t("adm_school_copied");
+          } catch (_) {
+            copy.textContent = login;
+          }
+        },
+      });
+      feedback.innerHTML = "";
+      feedback.appendChild(
+        el("div", { class: "alert alert-success school-created" }, [
+          el("p", { text: t("adm_school_created").replace("{name}", account.university) }),
+          el("ul", { class: "key-value-list" }, [
+            infoRow(t("adm_school_email"), account.email),
+            infoRow(t("adm_school_password"), password),
+          ]),
+          copy,
+        ])
+      );
+    }
+
+    const form = el("form", { class: "form-grid", autocomplete: "off" }, [
+      el("div", { class: "field ob-auto-wrap", style: "margin-top:0;" }, [
+        el("label", { for: "adm-school-uni", text: t("adm_school_uni") }),
+        uniInput,
+        uniList,
+      ]),
+      el("div", { class: "form-row-2" }, [
+        el("div", { class: "field" }, [el("label", { for: "adm-school-email", text: t("adm_school_email") }), emailInput]),
+        el("div", { class: "field" }, [el("label", { for: "adm-school-name", text: t("adm_school_name") }), nameInput]),
+      ]),
+      el("div", { class: "field" }, [
+        el("label", { for: "adm-school-password", text: t("adm_school_password") }),
+        el("div", { class: "school-password-row" }, [
+          passwordInput,
+          el("button", {
+            type: "button",
+            class: "btn btn-secondary",
+            text: t("adm_school_generate"),
+            onClick: () => { passwordInput.value = randomPassword(); },
+          }),
+        ]),
+        el("span", { class: "field-hint", text: t("adm_school_password_hint") }),
+      ]),
+      el("button", { type: "submit", class: "btn btn-primary", text: t("adm_school_create") }),
+    ]);
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      feedback.innerHTML = "";
+      if (!picked.university) {
+        feedback.appendChild(notice(t("adm_school_pick"), "error"));
+        return;
+      }
+      const password = passwordInput.value;
+      try {
+        const res = await api.request("/api/admin/schools", {
+          method: "POST",
+          body: JSON.stringify({
+            email: emailInput.value.trim(),
+            password,
+            full_name: nameInput.value.trim(),
+            university_id: picked.university.id,
+          }),
+        });
+        showCreated(res.school_account, password);
+        form.reset();
+        picked.university = null;
+        loadAccounts(true);
+      } catch (err) {
+        feedback.appendChild(notice(err.message, "error"));
+      }
+    });
+
+    const search = el("input", {
+      type: "search",
+      class: "school-search",
+      placeholder: t("adm_school_search"),
+      "aria-label": t("adm_school_search"),
+      autocomplete: "off",
+      spellcheck: "false",
+    });
+    let searchTimer = null;
+    search.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        view.q = search.value.trim();
+        loadAccounts(true);
+      }, 250);
+    });
+
+    body.append(
+      el("div", { class: "panel" }, [el("h2", { style: "font-size:18px; margin:0 0 14px;", text: t("adm_school_title") }), form, feedback]),
+      el("div", { class: "panel", style: "margin-top:20px;" }, [
+        el("h2", { style: "font-size:18px; margin:0 0 14px;", text: t("adm_school_list") }),
+        search,
+        el("div", { style: "margin-top:14px;" }, [listSlot, moreSlot]),
+      ])
+    );
+    loadAccounts(true);
+  }
+
+  window.UniSupSchool = { syncNav, decorateUniversityDialog, renderAdminSchools, redirectAfterLogin: () => (isSchool() ? "/school" : null) };
   window.UniSupRoutes = Object.assign(window.UniSupRoutes || {}, {
     "/school": renderSchool,
     "/messages": renderMessages,

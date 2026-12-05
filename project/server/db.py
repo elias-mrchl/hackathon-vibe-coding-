@@ -106,7 +106,7 @@ def init_db(db_path: Optional[str] = None, *, seed_universities: bool = False) -
     """
     # Local import: eu_registry has no dependency on this module, but keeping the
     # import here keeps `import db` cheap for tools that only need get_connection.
-    from . import eu_registry, seed_data
+    from . import admin_service, eu_registry, seed_data
 
     schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
     with get_connection(db_path) as conn:
@@ -123,6 +123,7 @@ def init_db(db_path: Optional[str] = None, *, seed_universities: bool = False) -
         if seed_universities:
             seed_data.seed_demo_universities(conn)
             eu_registry.import_eu_universities(conn)
+            admin_service.ensure_default_admin(conn)
         eu_registry.refresh_search_columns(conn)
         eu_registry.geocode_missing_coordinates(conn)
         conn.commit()
