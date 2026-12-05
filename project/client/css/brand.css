@@ -1217,3 +1217,16 @@ main > * {
 :root[data-theme] .atlas-pin-green .atlas-pin-reticle {
   stroke: #c8161d;
 }
+
+/* The header holds only the brand and the menu now, so the tagline fits on small screens too */
+@media (max-width: 960px) {
+  .site-header .brand-sub {
+    display: inline;
+  }
+}
+
+@media (max-width: 440px) {
+  .site-header .brand-sub {
+    display: none;
+  }
+}

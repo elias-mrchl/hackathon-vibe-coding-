@@ -508,8 +508,6 @@
     const navAdmin = document.getElementById("nav-admin-link");
     if (navAcc) navAcc.hidden = !signedIn;
     if (navAdmin) navAdmin.hidden = !isAdmin;
-    document.getElementById("header-login-btn").hidden = signedIn;
-    document.getElementById("header-register-btn").hidden = signedIn;
 
     const dUserBox = document.getElementById("drawer-user-box");
     if (dUserBox) {
