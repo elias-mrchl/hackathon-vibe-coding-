@@ -924,3 +924,37 @@ main > * {
     transform: none;
   }
 }
+
+/* Hero map: matte Ferrari red (Rosso Corsa, flat, no sheen). */
+:root {
+  --map-red: #b0141c;
+  --map-red-deep: #7d0e14;
+  --map-red-line: #d8434a;
+}
+
+:root[data-theme] .atlas-land-shape {
+  fill: var(--map-red);
+  stroke: var(--map-red-deep);
+}
+
+:root[data-theme] .atlas-graticule line {
+  stroke: var(--map-red-deep);
+  opacity: 0.45;
+}
+
+:root[data-theme] .atlas-coord-label {
+  fill: var(--map-red-line);
+}
+
+:root[data-theme] .atlas-route {
+  stroke: #f2b8bb;
+}
+
+:root[data-theme] .atlas-route.is-active {
+  stroke: #ffffff;
+}
+
+:root[data-theme="dark"] .atlas-land-shape {
+  fill: #8f1017;
+  stroke: #5e0a0f;
+}
