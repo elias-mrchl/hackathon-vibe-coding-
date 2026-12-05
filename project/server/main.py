@@ -7,7 +7,9 @@ from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import parse_qs, urlparse
 
-from . import ai_tutor_stub, auth, config, criteria_service, db, search_bridge, university_service
+import requests
+
+from . import ai_tutor_stub, auth, config, criteria_service, db, gov_api_service, search_bridge, university_service
 from .i18n import msg, resolve_lang
 
 
@@ -126,6 +128,27 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                     self._send_json(404, {"error": msg("not_found", lang)})
                     return
                 self._send_json(200, {"university": detail})
+                return
+
+            if path == "/api/gov/parcoursup":
+                try:
+                    limit = int(query.get("limit", ["10"])[0])
+                    offset = int(query.get("offset", ["0"])[0])
+                except ValueError:
+                    self._send_json(400, {"error": msg("bad_request", lang)})
+                    return
+                try:
+                    data = gov_api_service.fetch_parcoursup_records(
+                        limit=limit,
+                        offset=offset,
+                        lang=query.get("lang", [lang])[0],
+                        q=query.get("q", [None])[0],
+                        where=query.get("where", [None])[0],
+                    )
+                except requests.RequestException as exc:
+                    self._send_json(502, {"error": str(exc)})
+                    return
+                self._send_json(200, data)
                 return
 
             self._send_json(404, {"error": msg("not_found", lang)})
