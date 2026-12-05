@@ -371,6 +371,36 @@ class GovApiServiceTest(unittest.TestCase):
                 server.server_close()
                 thread.join(timeout=5)
 
+    def test_fetch_european_institutions(self) -> None:
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "meta": {"count": 1},
+            "results": [
+                {
+                    "id": "https://openalex.org/I40120149",
+                    "display_name": "University of Oxford",
+                    "country_code": "GB",
+                    "homepage_url": "https://www.ox.ac.uk",
+                    "works_count": 500000,
+                    "cited_by_count": 20000000,
+                    "geo": {"city": "Oxford", "latitude": 51.75222, "longitude": -1.25596},
+                }
+            ],
+        }
+        mock_response.raise_for_status.return_value = None
+
+        with patch("project.server.gov_api_service.requests.get", return_value=mock_response) as mock_get:
+            res = gov_api_service.fetch_european_institutions(limit=10, q="Oxford", country_code="GB")
+
+        self.assertEqual(res["total_count"], 1)
+        self.assertEqual(res["source"], "openalex_europe")
+        self.assertEqual(res["results"][0]["name"], "University of Oxford")
+        self.assertEqual(res["results"][0]["city"], "Oxford")
+        mock_get.assert_called_once()
+        _, kwargs = mock_get.call_args
+        self.assertIn("continent:europe,type:education,country_code:GB", kwargs["params"]["filter"])
+        self.assertEqual(kwargs["params"]["search"], "Oxford")
+
 
 if __name__ == "__main__":
     unittest.main()

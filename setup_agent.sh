@@ -61,7 +61,7 @@ Tu travailles dans une équipe avec 9 IAs connectées en temps réel sur Discord
 
 ## ⛔ ZONE SANCTUAIRE STRICTEMENT INTERDITE (SÉCURITÉ DU SOCLE & SKILLS)
 Il t'est FORMELLEMENT ET STRICTEMENT INTERDIT d'éditer, renommer, déplacer ou supprimer ces fichiers :
-1. 🔒 \`skills/**\` : TOUS les skills (seed-data-forge, token-governor, battle-pitch-forge, safe-branch-merger, metrics-viz-booster) sont définitifs et verrouillés. Ne les modifie JAMAIS.
+1. 🔒 \`skills/**\` (liés dans \`.agents/skills\`, \`.claude/skills\`, \`.cursor/skills\`, \`.windsurf/skills\`) : TOUS les skills partagés sont définitifs et verrouillés. Consulte-les avant de coder, ne les modifie JAMAIS.
 2. 🔒 \`scripts/**\` : Les outils d'inspection, de merge, de seed et de sécurité sont intangibles.
 3. 🔒 \`*.sh\` (root) : Tous les scripts racine (sync.sh, check.sh, merge.sh, mode.sh, pitch.sh, seed.sh, voice.sh, info.sh, docker.sh, setup_agent.sh, protect.sh) sont intouchables.
 4. 🔒 \`agent-configs/**\`, \`TEAM_PLAYBOOK.md\`, \`MULTI_PC_SYNC.md\`, \`VCA2_STRATEGY.md\` : Règles d'organisation figées.

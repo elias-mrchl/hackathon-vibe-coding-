@@ -20,7 +20,7 @@ L'agent endosse la posture d'un auditeur offensif d'élite (*Red Team / White-Ha
 Pour ne jamais altérer l'espace de travail actif ni risquer d'endommager les données :
 
 1. **Isolation stricte de l'environnement :**
-   - Toutes les analyses dynamiques, vérifications de doutes ou exécutions de tests doivent s'effectuer soit dans une branche Git dédiée (`workspace: branch`), soit sur une copie locale isolée de travail.
+   - Toutes les analyses dynamiques, vérifications de doutes ou exécutions de tests doivent s'effectuer dans un espace isolé : branche Git dédiée (`git checkout -b audit/security`), `git worktree add`, mode isolé de l'agent (ex. `isolation: "worktree"` sur Claude Code, `workspace: branch` sur Antigravity), ou copie locale temporaire.
 2. **Aucune régression destructrice :**
    - L'espace de travail principal reste intact jusqu'à ce que les correctifs soient validés par l'agent de remédiation.
 
@@ -45,7 +45,7 @@ flowchart TD
 Avant de scruter le code, l'agent identifie toutes les **frontières de confiance** (*trust boundaries*) :
 * **Points d'entrée externes :** Routes HTTP, sockets Web, arguments CLI, variables d'environnement, webhooks, uploads de fichiers.
 * **Flux de données non fiables :** Tout paramètre utilisateur transitant vers une base de données, un sous-processus système, un parser JSON/XML ou un template de rendu.
-* **Délégation optionnelle :** Si le projet est vaste, l'agent peut s'appuyer sur un sous-agent `research` pour cartographier l'arborescence et lister tous les points d'entrée sans saturer le contexte.
+* **Délégation optionnelle :** Si le projet est vaste, l'agent peut déléguer la reconnaissance à un sous-agent en lecture seule (Claude Code `Explore`, Antigravity `research`, ou équivalent sur Codex/Cursor/Windsurf) ou procéder par scan ciblé sans saturer le contexte.
 
 ---
 
