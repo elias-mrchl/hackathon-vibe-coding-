@@ -1,0 +1,24 @@
+"""Runtime configuration for UniSup backend."""
+
+import os
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SERVER_DIR = Path(__file__).resolve().parent
+CLIENT_DIR = PROJECT_ROOT / "client"
+BUILD_DIR = PROJECT_ROOT / "build"
+DATA_DIR = PROJECT_ROOT / "data"
+
+DEFAULT_DB_PATH = str(DATA_DIR / "unisup.db")
+DB_PATH = os.environ.get("UNISUP_DB_PATH", DEFAULT_DB_PATH)
+C_LIB_PATH = os.environ.get(
+    "UNISUP_C_LIB_PATH",
+    str(BUILD_DIR / "libunisup_search.so"),
+)
+
+HOST = os.environ.get("UNISUP_HOST", "0.0.0.0")
+PORT = int(os.environ.get("UNISUP_PORT", "8000"))
+TOKEN_TTL_SECONDS = int(os.environ.get("UNISUP_TOKEN_TTL", str(7 * 24 * 3600)))
+DEFAULT_LANG = "en"
+SUPPORTED_LANGS = ("en", "fr")
+

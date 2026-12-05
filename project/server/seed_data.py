@@ -1,0 +1,266 @@
+"""Idempotent initial seed data for university categories and dynamic criteria."""
+
+import json
+import sqlite3
+
+UNIVERSITY_CATEGORIES = [
+    (
+        "public_university",
+        "Public University",
+        "Université publique",
+        "State-funded comprehensive higher-education and research university.",
+        "Université publique pluridisciplinaire financée par l'État.",
+    ),
+    (
+        "private_university",
+        "Private University",
+        "Université privée",
+        "Independent or non-profit private university.",
+        "Établissement universitaire privé indépendant ou à but non lucratif.",
+    ),
+    (
+        "grande_ecole",
+        "Grande École / Selective School",
+        "Grande École / École sélective",
+        "Highly selective specialized higher-education institution.",
+        "Établissement d'enseignement supérieur très sélectif sur concours ou dossier.",
+    ),
+    (
+        "applied_sciences",
+        "University of Applied Sciences / IUT / Polytechnic",
+        "Université de sciences appliquées / IUT / Polytechnique",
+        "Practice-oriented higher education (Fachhochschule, Hogeschool, IUT).",
+        "Formation supérieure professionnalisante axée sur la pratique.",
+    ),
+    (
+        "engineering_school",
+        "Engineering School",
+        "École d'ingénieurs",
+        "Accredited school delivering engineering degrees (CTI / EUR-ACE).",
+        "École accréditée délivrant un diplôme d'ingénieur reconnu.",
+    ),
+    (
+        "business_school",
+        "Business & Management School",
+        "École de commerce et de management",
+        "Dedicated institution for management, finance, and entrepreneurship.",
+        "Établissement dédié au management, à la finance et à l'entrepreneuriat.",
+    ),
+    (
+        "art_conservatory",
+        "Art, Design, Architecture & Conservatory",
+        "École d'art, design, architecture et conservatoire",
+        "Creative arts, design, architecture, film, and music institutions.",
+        "Écoles supérieures d'art, design, architecture, cinéma et musique.",
+    ),
+    (
+        "medical_health",
+        "Medical & Health Sciences School",
+        "Faculté de médecine et sciences de la santé",
+        "Medicine, pharmacy, dentistry, nursing, and allied health schools.",
+        "Formations médicales, pharmaceutiques, paramédicales et de santé.",
+    ),
+    (
+        "vocational_alternance",
+        "Vocational & Apprenticeship Center (CFA / Dual)",
+        "Centre de formation professionnelle / Alternance (CFA)",
+        "Work-study and dual vocational higher-education centers.",
+        "Établissements spécialisés dans l'alternance et la formation professionnelle.",
+    ),
+    (
+        "research_institute",
+        "Research Institute / Doctoral School",
+        "Institut de recherche / École doctorale",
+        "Advanced research-intensive institutions and doctoral centers.",
+        "Instituts spécialisés orientés vers la recherche fondamentale et appliquée.",
+    ),
+    (
+        "open_online",
+        "Open & Distance University",
+        "Université ouverte et à distance",
+        "Accredited remote, hybrid, and lifelong-learning universities.",
+        "Universités accréditées proposant des cursus à distance ou hybrides.",
+    ),
+]
+
+CRITERIA_GROUPS = [
+    ("A", "Finances & Aid", "Financement & Aides", 1),
+    ("B", "Future Career & ROI", "Carrière & Retour sur Investissement", 2),
+    ("C", "Academics & Program Structure", "Études & Pédagogie", 3),
+    ("D", "International & Mobility", "International & Mobilité", 4),
+    ("E", "Admissions & Academic Environment", "Admissions & Cadre Académique", 5),
+    ("F", "Location & Distance", "Localisation & Distance", 6),
+    ("G", "Housing & Daily Logistics", "Logement & Vie Quotidienne", 7),
+    ("H", "Campus, Facilities & Student Life", "Campus & Vie Étudiante", 8),
+]
+
+
+def _c(
+    group,
+    code,
+    name_en,
+    name_fr,
+    value_type,
+    unit="",
+    min_val=None,
+    max_val=None,
+    higher_is_better=0,
+    enum_opts=None,
+    weight=1.0,
+):
+    return (
+        group,
+        code,
+        name_en,
+        name_fr,
+        value_type,
+        unit,
+        min_val,
+        max_val,
+        json.dumps(enum_opts or []),
+        weight,
+        higher_is_better,
+    )
+
+
+INITIAL_CRITERIA = [
+    # A. Finances & Aid
+    _c("A", "tuition_annual_eur", "Annual tuition fees", "Frais de scolarité annuels", "numeric", "EUR", 0, 50000, -1, weight=1.5),
+    _c("A", "tuition_total_eur", "Total degree tuition fees", "Frais de scolarité totaux du diplôme", "numeric", "EUR", 0, 200000, -1),
+    _c("A", "hidden_academic_fees_eur", "Hidden academic fees (labs, retakes, registration)", "Frais académiques cachés (labos, rattrapages, inscription)", "numeric", "EUR", 0, 5000, -1),
+    _c("A", "total_annual_budget_eur", "Total annual budget (tuition + living)", "Budget annuel total (scolarité + vie)", "numeric", "EUR", 0, 60000, -1, weight=1.5),
+    _c("A", "parents_income_aid_threshold_eur", "Parents' salary threshold for need-based grants", "Plafond de revenus parentaux pour bourses sur critères sociaux", "numeric", "EUR", 0, 150000, 1),
+    _c("A", "merit_scholarships_available", "Merit-based scholarships (grades, sports, arts)", "Bourses au mérite (notes, sport, arts)", "boolean"),
+    _c("A", "student_loan_support_score", "Student loan favorable terms & partnerships", "Prêts étudiants et partenariats bancaires avantageux", "numeric", "1-10", 1, 10, 1),
+    _c("A", "part_time_work_availability", "Student salary & on-campus/part-time job availability", "Emplois étudiants et jobs sur le campus", "numeric", "1-10", 1, 10, 1),
+    _c("A", "alternance_available", "Work-study / apprenticeship tracks (alternance)", "Parcours en alternance / apprentissage", "boolean"),
+    _c("A", "extra_year_cost_eur", "Cost of exceeding standard study duration", "Coût en cas de redoublement ou semestre supplémentaire", "numeric", "EUR", 0, 30000, -1),
+    _c("A", "emergency_hardship_funds", "Financial emergency / hardship funds", "Fonds d'aide financière d'urgence", "boolean"),
+    # B. Future Career & ROI
+    _c("B", "wanted_salary_start_eur", "Expected median starting salary", "Salaire médian attendu en début de carrière", "numeric", "EUR/yr", 15000, 150000, 1, weight=1.3),
+    _c("B", "expected_salary_10y_eur", "5-10 year salary trajectory", "Trajectoire salariale à 5-10 ans", "numeric", "EUR/yr", 20000, 250000, 1),
+    _c("B", "roi_score", "Return on Investment (cost vs. first-year salary)", "Retour sur investissement (coût vs 1er salaire)", "numeric", "1-10", 1, 10, 1, weight=1.2),
+    _c("B", "industry_alignment_type", "Profession type & industry alignment", "Type de métier et alignement sectoriel", "enum", "", None, None, 0, ["prestige_driven", "skill_portfolio_driven", "research_academic", "balanced"]),
+    _c("B", "graduate_employment_rate_pct", "Graduate employment rate (6-12 months)", "Taux d'insertion professionnelle (6-12 mois)", "numeric", "%", 0, 100, 1, weight=1.3),
+    _c("B", "mandatory_internships_score", "Mandatory internships / co-op placements & support", "Stages obligatoires et accompagnement rémunéré", "numeric", "1-10", 1, 10, 1),
+    _c("B", "alumni_network_score", "Alumni network strength & mentorship", "Force du réseau alumni et mentorat", "numeric", "1-10", 1, 10, 1),
+    _c("B", "on_campus_recruiting_score", "On-campus recruiting & company fairs", "Recrutement sur le campus et forums entreprises", "numeric", "1-10", 1, 10, 1),
+    _c("B", "career_services_score", "Career services quality (CV, interviews, job boards)", "Qualité du service carrière (CV, entretiens, offres)", "numeric", "1-10", 1, 10, 1),
+    _c("B", "entrepreneurship_support_score", "Entrepreneurship support (incubators, funding, IP)", "Soutien à l'entrepreneuriat (incubateurs, fonds, PI)", "numeric", "1-10", 1, 10, 1),
+    _c("B", "further_study_pathway_pct", "Pathways to further study (Master's/PhD/Med/Law)", "Poursuite d'études (Master, Doctorat, Médecine, Droit)", "numeric", "%", 0, 100, 1),
+    # C. Academics & Program Structure
+    _c("C", "curriculum_elective_flexibility", "Curriculum & elective freedom", "Liberté de choix de modules et électifs", "numeric", "1-10", 1, 10, 1),
+    _c("C", "teaching_style", "Teaching style", "Style d'enseignement", "enum", "", None, None, 0, ["theoretical_lecture", "hands_on_project", "flipped_hybrid"]),
+    _c("C", "assessment_method", "Assessment methods", "Modalités d'évaluation", "enum", "", None, None, 0, ["final_exams", "continuous_projects", "mixed"]),
+    _c("C", "program_duration_years", "Program duration", "Durée du cursus", "numeric", "years", 2, 7, 0),
+    _c("C", "interdisciplinary_flexibility", "Double majors, minors & interdisciplinary options", "Doubles licences, mineures et interdisciplinarité", "boolean"),
+    _c("C", "credit_transfer_flexibility", "Credit transfer & reorientation policies (ECTS/AP/IB)", "Transfert de crédits (ECTS/équivalences/réorientation)", "numeric", "1-10", 1, 10, 1),
+    _c("C", "instruction_language", "Language of instruction", "Langue d'enseignement", "enum", "", None, None, 0, ["local_only", "english_taught", "bilingual"]),
+    _c("C", "official_accreditation", "Official state & industry accreditation", "Accréditation d'État et reconnaissance officielle", "boolean"),
+    _c("C", "subject_ranking_score", "Subject-specific ranking & reputation", "Classement disciplinaire et réputation", "numeric", "1-100", 1, 100, 1),
+    _c("C", "undergrad_research_opportunities", "Undergraduate research opportunities (labs/papers)", "Opportunités de recherche dès le premier cycle", "boolean"),
+    # D. International & Mobility
+    _c("D", "erasmus_bilateral_partners_count", "Erasmus+ & bilateral exchange partners count", "Nombre de partenaires Erasmus+ et bilatéraux", "numeric", "partners", 0, 500, 1),
+    _c("D", "partner_university_quality", "Partner university quality & destinations", "Qualité des universités partenaires et destinations", "numeric", "1-10", 1, 10, 1),
+    _c("D", "exchange_competitiveness_min_gpa", "Exchange spot competitiveness (min GPA/20)", "Sélectivité des départs en échange (moyenne/20 min)", "numeric", "grade/20", 0, 20, -1),
+    _c("D", "double_degree_international", "Double-degree international programs", "Doubles diplômes internationaux", "boolean"),
+    _c("D", "mandatory_study_abroad", "Mandatory study abroad semester", "Semestre obligatoire à l'étranger", "boolean"),
+    _c("D", "international_student_ratio_pct", "International student ratio & diversity", "Part d'étudiants internationaux et diversité", "numeric", "%", 0, 100, 1),
+    _c("D", "language_learning_support", "Language learning support (courses, tandem, certs)", "Apprentissage des langues (cours gratuits, tandem)", "boolean"),
+    # E. Admissions & Academic Environment
+    _c("E", "acceptance_rate_pct", "Admission selectivity & acceptance rate", "Sélectivité et taux d'admission", "numeric", "%", 1, 100, 1),
+    _c("E", "entry_requirement_type", "Entry requirements", "Critères d'entrée", "enum", "", None, None, 0, ["grades_only", "exam_required", "interview_portfolio", "open_admission"]),
+    _c("E", "typical_class_size", "Typical class size", "Taille moyenne des classes / promotions", "numeric", "students", 10, 600, -1),
+    _c("E", "faculty_student_ratio_score", "Faculty-to-student ratio & professor accessibility", "Encadrement enseignant et accessibilité des professeurs", "numeric", "1-10", 1, 10, 1),
+    _c("E", "weekly_workload_hours", "Academic rigor & weekly contact hours", "Charge de travail et heures de cours hebdomadaires", "numeric", "hrs/wk", 10, 60, 0),
+    _c("E", "first_year_retention_pct", "First-to-second-year retention rate", "Taux de réussite et passage en 2e année", "numeric", "%", 0, 100, 1),
+    _c("E", "grading_curve_leniency", "Grading curve (1=strict deflation, 10=generous)", "Politique de notation (1=sévère, 10=généreuse)", "numeric", "1-10", 1, 10, 0),
+    _c("E", "flexible_attendance_recorded", "Recorded lectures & flexible attendance", "Cours enregistrés et assiduité flexible", "boolean"),
+    # F. Location & Distance
+    _c("F", "max_commute_distance_km", "Maximum distance / commute from home", "Distance maximale / trajet depuis le domicile", "numeric", "km", 0, 3000, -1),
+    _c("F", "transport_links_score", "Transport links (high-speed rail, airport, bus)", "Liaisons de transport (TGV, aéroport, bus)", "numeric", "1-10", 1, 10, 1),
+    _c("F", "local_transit_quality_score", "Local public transit & student transit pass", "Transports en commun locaux et tarif étudiant", "numeric", "1-10", 1, 10, 1),
+    _c("F", "city_size_vibe", "City size & vibe", "Taille et ambiance de la ville", "enum", "", None, None, 0, ["major_metropolis", "mid_student_town", "rural_campus"]),
+    _c("F", "local_cost_of_living_eur", "Local monthly cost of living", "Coût de la vie mensuel local (loyer, repas)", "numeric", "EUR/mo", 300, 3000, -1),
+    _c("F", "local_job_market_score", "Local job market & proximity to industry hubs", "Dynamisme économique local et bassins d'emploi", "numeric", "1-10", 1, 10, 1),
+    _c("F", "climate_sunlight_score", "Climate, sunlight hours & weather comfort", "Climat, ensoleillement et confort météo", "numeric", "1-10", 1, 10, 1),
+    _c("F", "safety_walkability_score", "Local safety, walkability & bikeability", "Sécurité locale, marche et pistes cyclables", "numeric", "1-10", 1, 10, 1),
+    # G. Housing & Daily Logistics
+    _c("G", "on_campus_housing_guaranteed", "On-campus dorm / residence hall availability", "Disponibilité de logements sur le campus / CROUS", "boolean"),
+    _c("G", "off_campus_rental_ease", "Off-campus rental market ease", "Facilité à trouver un logement privé / colocation", "numeric", "1-10", 1, 10, 1),
+    _c("G", "catered_meal_plan_available", "Catered housing & campus meal plans", "Restauration universitaire et formules repas", "boolean"),
+    _c("G", "housing_proximity_minutes", "Housing-to-campus commute time", "Temps de trajet logement-amphithéâtre", "numeric", "min", 1, 90, -1),
+    _c("G", "essentials_proximity_score", "Proximity to essentials (groceries, health, rail)", "Proximité des services essentiels (commerces, gare)", "numeric", "1-10", 1, 10, 1),
+    # H. Campus, Facilities & Student Life
+    _c("H", "campus_layout_type", "Campus layout", "Configuration du campus", "enum", "", None, None, 0, ["self_contained_green", "city_center_scattered", "hybrid"]),
+    _c("H", "department_facilities_score", "Department labs, workshops & specialized tools", "Équipements pédagogiques, labos et ateliers", "numeric", "1-10", 1, 10, 1),
+    _c("H", "library_study_24_7", "Library capacity & 24/7 study spaces", "Bibliothèque et espaces de travail 24/7", "boolean"),
+    _c("H", "campus_it_wifi_score", "Campus Wi-Fi, IT & computer labs", "Wi-Fi campus, infrastructure IT et salles info", "numeric", "1-10", 1, 10, 1),
+    _c("H", "sports_facilities_score", "Sports & recreation facilities", "Infrastructures sportives et loisirs", "numeric", "1-10", 1, 10, 1),
+    _c("H", "student_clubs_score", "Student clubs, associations & societies", "Vie associative, clubs et sociétés étudiantes", "numeric", "1-10", 1, 10, 1),
+    _c("H", "social_scene_intensity", "Social scene & nightlife vs. quiet academic", "Vie sociale et nocturne (1=calme, 10=très animée)", "numeric", "1-10", 1, 10, 0),
+    _c("H", "student_union_strength", "Student union strength & governance", "Représentation syndicale et gouvernance étudiante", "numeric", "1-10", 1, 10, 1),
+    _c("H", "health_mental_services_score", "Health, dental & mental health counseling", "Services de santé et soutien psychologique", "numeric", "1-10", 1, 10, 1),
+    _c("H", "disability_neurodiversity_support", "Disability & neurodiversity accommodations", "Aménagements handicap et neurodiversité", "boolean"),
+    _c("H", "student_satisfaction_score", "Alumni & current student satisfaction", "Satisfaction des étudiants et diplômés", "numeric", "1-10", 1, 10, 1, weight=1.2),
+]
+
+
+def seed_initial_metadata(conn: sqlite3.Connection) -> None:
+    """Seed all university categories and initial dynamic criteria idempotently."""
+    conn.executemany(
+        """
+        INSERT OR IGNORE INTO university_categories
+            (code, name_en, name_fr, description_en, description_fr)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        UNIVERSITY_CATEGORIES,
+    )
+    conn.executemany(
+        """
+        INSERT OR IGNORE INTO criteria_groups
+            (code, name_en, name_fr, sort_order)
+        VALUES (?, ?, ?, ?)
+        """,
+        CRITERIA_GROUPS,
+    )
+    group_map = {
+        row["code"]: row["id"]
+        for row in conn.execute("SELECT id, code FROM criteria_groups").fetchall()
+    }
+    for item in INITIAL_CRITERIA:
+        (
+            group_code,
+            code,
+            name_en,
+            name_fr,
+            value_type,
+            unit,
+            min_val,
+            max_val,
+            enum_opts_json,
+            weight,
+            higher_is_better,
+        ) = item
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO criteria_definitions
+                (group_id, code, name_en, name_fr, value_type, unit,
+                 min_val, max_val, enum_options_json, default_weight, higher_is_better)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                group_map[group_code],
+                code,
+                name_en,
+                name_fr,
+                value_type,
+                unit,
+                min_val,
+                max_val,
+                enum_opts_json,
+                weight,
+                higher_is_better,
+            ),
+        )
+

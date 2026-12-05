@@ -1,0 +1,191 @@
+"""Token-based authentication and user account management."""
+
+from datetime import datetime, timedelta, timezone
+import hashlib
+import hmac
+import secrets
+import sqlite3
+from typing import Any, Mapping, Optional
+
+from . import config
+from .i18n import msg, normalize_lang
+
+PBKDF2_ITERATIONS = 120_000
+
+
+def _hash_password(password: str, salt: str) -> str:
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt.encode("utf-8"),
+        PBKDF2_ITERATIONS,
+    )
+    return digest.hex()
+
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _issue_token(conn: sqlite3.Connection, user_id: int) -> tuple[str, str]:
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = _hash_token(raw_token)
+    expires_at = (_utc_now() + timedelta(seconds=config.TOKEN_TTL_SECONDS)).isoformat()
+    conn.execute(
+        "INSERT INTO auth_tokens (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
+        (token_hash, user_id, expires_at),
+    )
+    return raw_token, expires_at
+
+
+def _serialize_user(row: sqlite3.Row) -> dict[str, Any]:
+    return {
+        "id": row["id"],
+        "email": row["email"],
+        "full_name": row["full_name"],
+        "role": row["role"],
+        "preferred_lang": row["preferred_lang"],
+        "grade_avg": row["grade_avg"],
+        "budget_max_eur": row["budget_max_eur"],
+        "home_country": row["home_country"],
+        "home_city": row["home_city"],
+        "created_at": row["created_at"],
+    }
+
+
+def register_user(
+    conn: sqlite3.Connection,
+    payload: Mapping[str, Any],
+    lang: str,
+) -> tuple[int, dict[str, Any]]:
+    """Create a new user account and issue a bearer token."""
+    email = str(payload.get("email", "")).strip().lower()
+    password = str(payload.get("password", ""))
+    if not email or not password:
+        return 400, {"error": msg("missing_credentials", lang)}
+    if "@" not in email or "." not in email.split("@")[-1]:
+        return 400, {"error": msg("invalid_email", lang)}
+    if len(password) < 6:
+        return 400, {"error": msg("weak_password", lang)}
+
+    existing = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+    if existing:
+        return 409, {"error": msg("email_taken", lang)}
+
+    salt = secrets.token_hex(16)
+    pw_hash = _hash_password(password, salt)
+    pref_lang = normalize_lang(payload.get("preferred_lang") or lang)
+    full_name = str(payload.get("full_name", "")).strip()
+    home_country = str(payload.get("home_country", "")).strip().upper()[:3]
+    home_city = str(payload.get("home_city", "")).strip()
+    grade_avg = payload.get("grade_avg")
+    budget_max = payload.get("budget_max_eur")
+
+    cur = conn.execute(
+        """
+        INSERT INTO users
+            (email, password_hash, password_salt, full_name, preferred_lang,
+             grade_avg, budget_max_eur, home_country, home_city)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            email,
+            pw_hash,
+            salt,
+            full_name,
+            pref_lang,
+            float(grade_avg) if grade_avg is not None else None,
+            float(budget_max) if budget_max is not None else None,
+            home_country,
+            home_city,
+        ),
+    )
+    user_id = int(cur.lastrowid)
+    token, expires_at = _issue_token(conn, user_id)
+    conn.commit()
+
+    user_row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    return 201, {
+        "token": token,
+        "token_type": "Bearer",
+        "expires_at": expires_at,
+        "user": _serialize_user(user_row),
+    }
+
+
+def login_user(
+    conn: sqlite3.Connection,
+    payload: Mapping[str, Any],
+    lang: str,
+) -> tuple[int, dict[str, Any]]:
+    """Verify credentials and issue a new bearer token."""
+    email = str(payload.get("email", "")).strip().lower()
+    password = str(payload.get("password", ""))
+    if not email or not password:
+        return 400, {"error": msg("missing_credentials", lang)}
+
+    user_row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    if not user_row:
+        return 401, {"error": msg("invalid_login", lang)}
+
+    candidate_hash = _hash_password(password, user_row["password_salt"])
+    if not hmac.compare_digest(candidate_hash, user_row["password_hash"]):
+        return 401, {"error": msg("invalid_login", lang)}
+
+    token, expires_at = _issue_token(conn, int(user_row["id"]))
+    conn.commit()
+    return 200, {
+        "token": token,
+        "token_type": "Bearer",
+        "expires_at": expires_at,
+        "user": _serialize_user(user_row),
+    }
+
+
+def logout_user(conn: sqlite3.Connection, token: str, lang: str) -> tuple[int, dict[str, Any]]:
+    """Revoke the active bearer token."""
+    token_hash = _hash_token(token)
+    conn.execute("DELETE FROM auth_tokens WHERE token_hash = ?", (token_hash,))
+    conn.commit()
+    return 200, {"message": msg("logged_out", lang)}
+
+
+def extract_bearer_token(headers: Mapping[str, str]) -> Optional[str]:
+    """Extract bearer token from Authorization HTTP header."""
+    auth_header = headers.get("Authorization") or headers.get("authorization") or ""
+    parts = auth_header.strip().split(None, 1)
+    if len(parts) == 2 and parts[0].lower() == "bearer":
+        return parts[1].strip()
+    return None
+
+
+def get_user_by_token(conn: sqlite3.Connection, token: Optional[str]) -> Optional[dict[str, Any]]:
+    """Resolve and validate bearer token; return user dict or None."""
+    if not token:
+        return None
+    token_hash = _hash_token(token)
+    row = conn.execute(
+        """
+        SELECT u.*, t.expires_at
+        FROM auth_tokens t
+        JOIN users u ON u.id = t.user_id
+        WHERE t.token_hash = ?
+        """,
+        (token_hash,),
+    ).fetchone()
+    if not row:
+        return None
+    try:
+        expires_at = datetime.fromisoformat(row["expires_at"])
+    except ValueError:
+        return None
+    if expires_at <= _utc_now():
+        conn.execute("DELETE FROM auth_tokens WHERE token_hash = ?", (token_hash,))
+        conn.commit()
+        return None
+    return _serialize_user(row)
+
