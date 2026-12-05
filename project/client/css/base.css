@@ -459,6 +459,11 @@ a:focus-visible {
   color: var(--blue-primary);
 }
 
+.icon-box svg {
+  display: block;
+  flex-shrink: 0;
+}
+
 .icon-box.green {
   background-color: var(--green-tint);
   border-color: var(--green-border);
@@ -469,6 +474,7 @@ a:focus-visible {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   min-width: 0;
 }
 
@@ -476,8 +482,8 @@ a:focus-visible {
   min-width: 0;
 }
 
-.feat-item-row strong,
-.feat-item-row span {
+.feat-item-row > div strong,
+.feat-item-row > div span {
   display: block;
 }
 
@@ -523,7 +529,11 @@ a:focus-visible {
   border-color: var(--blue-border);
 }
 
-.fact-item strong {
+.fact-item > .icon-box {
+  margin-top: 2px;
+}
+
+.fact-item > div strong {
   display: block;
   font-size: 15px;
   font-weight: 700;
@@ -531,7 +541,7 @@ a:focus-visible {
   margin-bottom: 4px;
 }
 
-.fact-item span {
+.fact-item > div span {
   display: block;
   font-size: 14px;
   color: var(--ink-secondary);
@@ -560,6 +570,11 @@ a:focus-visible {
   gap: 10px;
   color: var(--blue-primary);
   margin-bottom: 10px;
+}
+
+.help-col-head svg {
+  display: block;
+  flex-shrink: 0;
 }
 
 .help-col h3 {

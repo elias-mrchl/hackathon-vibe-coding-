@@ -11,6 +11,7 @@ from typing import Any, Mapping, Optional
 
 from . import config
 from .countries import normalize_country
+from .forbidden_words import find_forbidden_word
 from .i18n import msg, normalize_lang
 
 PBKDF2_ITERATIONS = 120_000
@@ -130,6 +131,10 @@ def register_user(
     pw_hash = _hash_password(password, salt)
     pref_lang = normalize_lang(payload.get("preferred_lang") or lang)
     full_name = str(payload.get("full_name", "")).strip()
+    if len(full_name) > MAX_NAME_LENGTH:
+        return 400, {"error": msg("bad_request", lang)}
+    if find_forbidden_word(conn, full_name):
+        return 400, {"error": msg("forbidden_username", lang)}
     home_country = normalize_country(payload.get("home_country", ""))
     home_city = str(payload.get("home_city", "")).strip()
 
@@ -225,6 +230,8 @@ def update_profile(
         name = str(payload.get("full_name") or "").strip()
         if len(name) > MAX_NAME_LENGTH:
             return 400, {"error": msg("bad_request", lang)}
+        if find_forbidden_word(conn, name):
+            return 400, {"error": msg("forbidden_username", lang)}
         fields["full_name"] = name
 
     if "email" in payload:

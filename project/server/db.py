@@ -6,6 +6,7 @@ import sqlite3
 from typing import Iterator, Optional
 
 from . import config
+from .forbidden_words import seed_forbidden_words
 from .seed_data import seed_initial_metadata
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
@@ -120,6 +121,7 @@ def init_db(db_path: Optional[str] = None, *, seed_universities: bool = False) -
             conn.execute(stmt)
         _normalize_country_columns(conn)
         seed_initial_metadata(conn)
+        seed_forbidden_words(conn)
         if seed_universities:
             seed_data.seed_demo_universities(conn)
             eu_registry.import_eu_universities(conn)
