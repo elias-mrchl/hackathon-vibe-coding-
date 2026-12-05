@@ -1914,7 +1914,8 @@
       if (a.fields.includes("health")) diplomas.push("IFSI");
       if (a.fields.includes("arts")) diplomas.push("Art");
     } else if (a.study_duration === "5") {
-      diplomas.push("Master", "CPGE");
+      // CPGE is a two-year prep taught in lycées, not a five-year degree: only when picked explicitly
+      diplomas.push("Master");
       if (a.fields.includes("engineering") || a.fields.includes("cs_ai") || a.fields.length === 0) diplomas.push("Ecole d'Ingénieur");
       if (a.fields.includes("business") || a.fields.length === 0) diplomas.push("Ecole de Commerce");
       if (a.fields.includes("arts")) diplomas.push("Art");
