@@ -1,15 +1,15 @@
 window.UniSupTheme = (function () {
   const THEME_KEY = "unisup_theme";
   const listeners = new Set();
-  let currentTheme = "light";
+  let currentTheme = "dark";
 
   function normalize(mode) {
-    return mode === "dark" ? "dark" : "light";
+    return mode === "light" ? "light" : "dark";
   }
 
   function getTheme() {
     try {
-      return localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+      return localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
     } catch {
       return currentTheme;
     }
