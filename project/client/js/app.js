@@ -4,6 +4,7 @@
     user: null,
     categories: [],
     groups: [],
+    criteriaByCode: {},
     preferences: null,
     onboarding: {
       step: 1,
@@ -11,11 +12,15 @@
       budget_max_eur: "",
       category_id: "",
       country_code: "",
-      selectedGroups: new Set(["A", "B", "D"]),
-      weights: {},
+      instruction_language: "",
+      alternance: "",
+      city_size_vibe: "",
+      prio_cost: 2,
+      prio_career: 2,
+      prio_intl: 2,
+      prio_campus: 2,
     },
     exploreTab: "unisup",
-    lastSearchResults: null,
   };
 
   function t(key) {
@@ -77,6 +82,12 @@
     ]);
     state.categories = catRes.categories || [];
     state.groups = critRes.groups || [];
+    state.criteriaByCode = {};
+    state.groups.forEach((g) => {
+      g.criteria.forEach((c) => {
+        state.criteriaByCode[c.code] = c;
+      });
+    });
   }
 
   async function refreshSession() {
@@ -88,8 +99,7 @@
     try {
       const me = await api.request("/api/auth/me");
       state.user = me.user;
-      const prefs = await api.request("/api/preferences");
-      state.preferences = prefs;
+      state.preferences = await api.request("/api/preferences");
     } catch {
       api.setToken("");
       state.user = null;
@@ -158,7 +168,7 @@
       el("div", { class: "container band-split" }, [
         el("div", {}, [
           el("div", { class: "kicker kicker-green", text: t("how_kicker") }),
-          el("h2", { style: "margin-top:8px; font-size:28px;", text: t("how_title") }),
+          el("h2", { style: "margin-top:8px; font-size:26px;", text: t("how_title") }),
           el("ol", { class: "step-list" }, [
             el("li", { class: "step-item" }, [
               el("span", { class: "step-num tabular", text: "01" }),
@@ -176,7 +186,7 @@
         ]),
         el("aside", { class: "panel" }, [
           el("div", { class: "kicker", text: t("cat_panel_sub") }),
-          el("h3", { style: "margin-top:6px; font-size:20px;", text: t("cat_panel_title") }),
+          el("h3", { style: "margin-top:6px; font-size:19px;", text: t("cat_panel_title") }),
           catList,
         ]),
       ]),
@@ -216,29 +226,27 @@
       el("button", { type: "submit", class: "btn btn-primary", text: t("login_submit") }),
     ]);
 
-    const shell = el("section", { class: "page-section container" }, [
-      el("div", { class: "auth-shell" }, [
-        el("div", { class: "auth-header" }, [
-          el("div", { class: "kicker", text: t("login_kicker") }),
-          el("h1", { text: t("login_title") }),
-          el("p", { text: t("login_sub") }),
+    root.appendChild(
+      el("section", { class: "page-section container" }, [
+        el("div", { class: "auth-shell" }, [
+          el("div", { class: "auth-header" }, [
+            el("div", { class: "kicker", text: t("login_kicker") }),
+            el("h1", { text: t("login_title") }),
+            el("p", { text: t("login_sub") }),
+          ]),
+          form,
+          feedback,
+          el("p", { style: "margin-top:16px; font-size:14px;" }, [
+            el("a", {
+              href: "/register",
+              style: "color:var(--blue-primary); font-weight:600;",
+              text: t("login_switch"),
+              onClick: (e) => { e.preventDefault(); navigate("/register"); },
+            }),
+          ]),
         ]),
-        form,
-        feedback,
-        el("p", { style: "margin-top:18px; font-size:14px;" }, [
-          el("a", {
-            href: "/register",
-            style: "color:var(--blue-primary); font-weight:600;",
-            text: t("login_switch"),
-            onClick: (e) => {
-              e.preventDefault();
-              navigate("/register");
-            },
-          }),
-        ]),
-      ]),
-    ]);
-    root.appendChild(shell);
+      ])
+    );
   }
 
   /* ---------------- REGISTER PAGE (/register) ---------------- */
@@ -293,32 +301,76 @@
       el("button", { type: "submit", class: "btn btn-green", text: t("reg_submit") }),
     ]);
 
-    const shell = el("section", { class: "page-section container" }, [
-      el("div", { class: "auth-shell" }, [
-        el("div", { class: "auth-header" }, [
-          el("div", { class: "kicker kicker-green", text: t("reg_kicker") }),
-          el("h1", { text: t("reg_title") }),
-          el("p", { text: t("reg_sub") }),
+    root.appendChild(
+      el("section", { class: "page-section container" }, [
+        el("div", { class: "auth-shell" }, [
+          el("div", { class: "auth-header" }, [
+            el("div", { class: "kicker kicker-green", text: t("reg_kicker") }),
+            el("h1", { text: t("reg_title") }),
+            el("p", { text: t("reg_sub") }),
+          ]),
+          form,
+          feedback,
+          el("p", { style: "margin-top:16px; font-size:14px;" }, [
+            el("a", {
+              href: "/login",
+              style: "color:var(--blue-primary); font-weight:600;",
+              text: t("reg_switch"),
+              onClick: (e) => { e.preventDefault(); navigate("/login"); },
+            }),
+          ]),
         ]),
-        form,
-        feedback,
-        el("p", { style: "margin-top:18px; font-size:14px;" }, [
-          el("a", {
-            href: "/login",
-            style: "color:var(--blue-primary); font-weight:600;",
-            text: t("reg_switch"),
-            onClick: (e) => {
-              e.preventDefault();
-              navigate("/login");
-            },
-          }),
-        ]),
-      ]),
-    ]);
-    root.appendChild(shell);
+      ])
+    );
   }
 
   /* ---------------- ONBOARDING (/onboarding) ---------------- */
+  function buildPriorityRow(title, sub, currentVal, onChange) {
+    const levels = [
+      { v: 1, label: t("prio_low") },
+      { v: 2, label: t("prio_med") },
+      { v: 3, label: t("prio_high") },
+    ];
+    const seg = el(
+      "div",
+      { class: "seg-3" },
+      levels.map((lvl) =>
+        el("button", {
+          type: "button",
+          class: currentVal === lvl.v ? (lvl.v === 3 ? "active-green" : "active") : "",
+          text: lvl.label,
+          onClick: () => onChange(lvl.v),
+        })
+      )
+    );
+    return el("div", { class: "priority-row" }, [
+      el("div", { class: "priority-text" }, [el("strong", { text: title }), el("span", { text: sub })]),
+      seg,
+    ]);
+  }
+
+  function buildOnboardingPreferencesPayload() {
+    const ob = state.onboarding;
+    const prefs = [];
+    const addPref = (code, extra) => {
+      const def = state.criteriaByCode[code];
+      if (def) prefs.push(Object.assign({ criterion_id: def.id }, extra));
+    };
+
+    if (ob.instruction_language) addPref("instruction_language", { target_text: ob.instruction_language, weight: 2.0 });
+    if (ob.alternance === "true") addPref("alternance_available", { target_bool: true, weight: 2.5 });
+    if (ob.city_size_vibe) addPref("city_size_vibe", { target_text: ob.city_size_vibe, weight: 1.5 });
+
+    addPref("tuition_annual_eur", { weight: ob.prio_cost * 1.0 });
+    addPref("total_annual_budget_eur", { weight: ob.prio_cost * 0.8 });
+    addPref("wanted_salary_start_eur", { weight: ob.prio_career * 1.0 });
+    addPref("graduate_employment_rate_pct", { weight: ob.prio_career * 1.0 });
+    addPref("erasmus_bilateral_partners_count", { weight: ob.prio_intl * 1.0 });
+    addPref("student_satisfaction_score", { weight: ob.prio_campus * 1.0 });
+    if (ob.prio_campus >= 2) addPref("on_campus_housing_guaranteed", { target_bool: true, weight: ob.prio_campus * 0.6 });
+    return prefs;
+  }
+
   function renderOnboarding(root) {
     if (!state.user) {
       navigate("/register");
@@ -346,8 +398,32 @@
 
     const body = el("div", { class: "panel" });
     if (ob.step === 1) {
-      const gradeInp = el("input", { id: "ob-grade", type: "number", step: "0.1", min: "0", max: "20", value: ob.grade_avg });
+      const gradeInp = el("input", { id: "ob-grade", type: "number", step: "0.1", min: "0", max: "20", value: ob.grade_avg, placeholder: "14.5" });
       const budgetInp = el("input", { id: "ob-budget", type: "number", min: "0", value: ob.budget_max_eur, placeholder: "3000" });
+      const presets = [
+        { label: "€500 (Public)", val: "500" },
+        { label: "€3,000", val: "3000" },
+        { label: "€10,000", val: "10000" },
+        { label: "€25,000+", val: "25000" },
+      ];
+      const presetRow = el(
+        "div",
+        { class: "preset-row" },
+        presets.map((p) =>
+          el("button", {
+            type: "button",
+            class: `preset-btn ${String(budgetInp.value) === p.val ? "active" : ""}`,
+            text: p.label,
+            onClick: (e) => {
+              budgetInp.value = p.val;
+              ob.budget_max_eur = p.val;
+              presetRow.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+              e.currentTarget.classList.add("active");
+            },
+          })
+        )
+      );
+
       const catSel = el("select", { id: "ob-cat" }, [
         el("option", { value: "", text: t("all_categories") }),
         ...state.categories.map((c) => el("option", { value: c.id, text: c.name })),
@@ -357,13 +433,20 @@
 
       body.appendChild(
         el("div", { class: "form-grid" }, [
-          el("div", { class: "form-row-2" }, [
-            el("div", { class: "field" }, [el("label", { for: "ob-grade", text: t("onb_grade") }), gradeInp]),
-            el("div", { class: "field" }, [el("label", { for: "ob-budget", text: t("onb_budget") }), budgetInp]),
+          el("div", { class: "field" }, [
+            el("label", { for: "ob-grade", text: t("onb_grade") }),
+            gradeInp,
+            el("span", { class: "field-hint", text: t("onb_grade_hint") }),
+          ]),
+          el("div", { class: "field" }, [
+            el("label", { for: "ob-budget", text: t("onb_budget") }),
+            budgetInp,
+            presetRow,
+            el("span", { class: "field-hint", text: t("onb_budget_hint") }),
           ]),
           el("div", { class: "form-row-2" }, [
-            el("div", { class: "field" }, [el("label", { for: "ob-cat", text: "Target Category" }), catSel]),
-            el("div", { class: "field" }, [el("label", { for: "ob-country", text: t("home_country") }), countryInp]),
+            el("div", { class: "field" }, [el("label", { for: "ob-cat", text: t("onb_target_cat") }), catSel]),
+            el("div", { class: "field" }, [el("label", { for: "ob-country", text: t("onb_target_country") }), countryInp]),
           ]),
           el("div", { style: "display:flex; justify-content:space-between; margin-top:8px;" }, [
             el("button", { type: "button", class: "btn btn-ghost", text: t("onb_skip"), onClick: () => navigate("/explore") }),
@@ -384,42 +467,68 @@
         ])
       );
     } else if (ob.step === 2) {
-      const grid = el(
-        "div",
-        { class: "group-grid" },
-        state.groups.map((g) => {
-          const isSel = ob.selectedGroups.has(g.code);
-          const chk = el("input", { type: "checkbox", ...(isSel ? { checked: "checked" } : {}) });
-          chk.checked = isSel;
-          const card = el("label", { class: `group-choice ${isSel ? "selected" : ""}` }, [
-            chk,
-            el("div", {}, [
-              el("strong", { style: "display:block; font-size:14px;", text: `${g.code}. ${g.name}` }),
-              el("span", { style: "font-size:12px; color:var(--ink-muted);", text: `${g.criteria.length} criteria` }),
-            ]),
-          ]);
-          chk.addEventListener("change", () => {
-            if (chk.checked) ob.selectedGroups.add(g.code);
-            else ob.selectedGroups.delete(g.code);
-            card.classList.toggle("selected", chk.checked);
-          });
-          return card;
-        })
-      );
-      body.appendChild(grid);
+      const langSel = el("select", { id: "ob-lang" }, [
+        el("option", { value: "", text: "-- Any --" }),
+        el("option", { value: "local_only", text: "Local language" }),
+        el("option", { value: "english_taught", text: "English-taught" }),
+        el("option", { value: "bilingual", text: "Bilingual" }),
+      ]);
+      langSel.value = ob.instruction_language;
+      langSel.addEventListener("change", () => { ob.instruction_language = langSel.value; });
+
+      const altSel = el("select", { id: "ob-alt" }, [
+        el("option", { value: "", text: "No preference" }),
+        el("option", { value: "true", text: "Yes, I want work-study (Alternance)" }),
+      ]);
+      altSel.value = ob.alternance;
+      altSel.addEventListener("change", () => { ob.alternance = altSel.value; });
+
+      const citySel = el("select", { id: "ob-city" }, [
+        el("option", { value: "", text: "Any city size" }),
+        el("option", { value: "major_metropolis", text: "Major metropolis (Paris, Berlin, Madrid...)" }),
+        el("option", { value: "mid_student_town", text: "Mid-sized student town (Lille, Leuven, Bologna...)" }),
+        el("option", { value: "rural_campus", text: "Quiet campus town" }),
+      ]);
+      citySel.value = ob.city_size_vibe;
+      citySel.addEventListener("change", () => { ob.city_size_vibe = citySel.value; });
+
+      const prioBox = el("div", { style: "margin-top:8px;" }, [
+        el("h3", { style: "font-size:15px; margin-bottom:4px;", text: t("onb_prio_title") }),
+        buildPriorityRow(t("onb_p_cost"), t("onb_p_cost_sub"), ob.prio_cost, (v) => { ob.prio_cost = v; renderRoute(); }),
+        buildPriorityRow(t("onb_p_career"), t("onb_p_career_sub"), ob.prio_career, (v) => { ob.prio_career = v; renderRoute(); }),
+        buildPriorityRow(t("onb_p_intl"), t("onb_p_intl_sub"), ob.prio_intl, (v) => { ob.prio_intl = v; renderRoute(); }),
+        buildPriorityRow(t("onb_p_campus"), t("onb_p_campus_sub"), ob.prio_campus, (v) => { ob.prio_campus = v; renderRoute(); }),
+      ]);
+
       body.appendChild(
-        el("div", { style: "display:flex; justify-content:space-between; margin-top:20px;" }, [
-          el("button", { type: "button", class: "btn btn-secondary", text: t("onb_back"), onClick: () => { ob.step = 1; renderRoute(); } }),
-          el("button", { type: "button", class: "btn btn-primary", text: t("onb_next"), onClick: () => { ob.step = 3; renderRoute(); } }),
+        el("div", { class: "form-grid" }, [
+          el("div", { class: "form-row-2" }, [
+            el("div", { class: "field" }, [el("label", { for: "ob-lang", text: t("onb_lang_q") }), langSel]),
+            el("div", { class: "field" }, [el("label", { for: "ob-alt", text: t("onb_alt_q") }), altSel]),
+          ]),
+          el("div", { class: "field" }, [el("label", { for: "ob-city", text: t("onb_city_q") }), citySel]),
+          prioBox,
+          el("div", { style: "display:flex; justify-content:space-between; margin-top:12px;" }, [
+            el("button", { type: "button", class: "btn btn-secondary", text: t("onb_back"), onClick: () => { ob.step = 1; renderRoute(); } }),
+            el("button", { type: "button", class: "btn btn-primary", text: t("onb_next"), onClick: () => { ob.step = 3; renderRoute(); } }),
+          ]),
         ])
       );
     } else {
-      const chosenGroups = state.groups.filter((g) => ob.selectedGroups.has(g.code));
+      const prioLabel = (v) => (v === 3 ? t("prio_high") : v === 1 ? t("prio_low") : t("prio_med"));
+      const catName = state.categories.find((c) => String(c.id) === String(ob.category_id))?.name || t("all_categories");
+
       const summary = el("ul", { class: "key-value-list" }, [
-        el("li", {}, [el("span", { text: t("onb_grade") }), el("strong", { class: "tabular", text: ob.grade_avg || "—" })]),
-        el("li", {}, [el("span", { text: t("onb_budget") }), el("strong", { class: "tabular", text: ob.budget_max_eur ? `€${ob.budget_max_eur}` : "—" })]),
-        el("li", {}, [el("span", { text: t("onb_s2_title") }), el("strong", { text: chosenGroups.map((g) => g.code).join(", ") || "All" })]),
+        el("li", {}, [el("span", { text: t("onb_grade") }), el("strong", { class: "tabular", text: ob.grade_avg ? `${ob.grade_avg} / 20` : "—" })]),
+        el("li", {}, [el("span", { text: t("onb_budget") }), el("strong", { class: "tabular", text: ob.budget_max_eur ? `€${ob.budget_max_eur} / yr` : "No limit" })]),
+        el("li", {}, [el("span", { text: t("onb_target_cat") }), el("strong", { text: catName })]),
+        el("li", {}, [el("span", { text: t("onb_lang_q") }), el("strong", { text: ob.instruction_language || "Any" })]),
+        el("li", {}, [el("span", { text: t("onb_p_cost") }), el("strong", { text: prioLabel(ob.prio_cost) })]),
+        el("li", {}, [el("span", { text: t("onb_p_career") }), el("strong", { text: prioLabel(ob.prio_career) })]),
+        el("li", {}, [el("span", { text: t("onb_p_intl") }), el("strong", { text: prioLabel(ob.prio_intl) })]),
+        el("li", {}, [el("span", { text: t("onb_p_campus") }), el("strong", { text: prioLabel(ob.prio_campus) })]),
       ]);
+
       body.appendChild(summary);
       body.appendChild(
         el("div", { style: "display:flex; justify-content:space-between; margin-top:20px;" }, [
@@ -430,21 +539,13 @@
             text: t("onb_finish"),
             onClick: async () => {
               feedback.innerHTML = "";
-              const prefs = [];
-              chosenGroups.forEach((g) => {
-                g.criteria.slice(0, 3).forEach((c) => {
-                  if (c.value_type === "numeric") {
-                    prefs.push({ criterion_id: c.id, weight: 2.0 });
-                  }
-                });
-              });
               try {
                 await api.request("/api/preferences", {
                   method: "PUT",
                   body: JSON.stringify({
                     grade_avg: ob.grade_avg !== "" ? Number(ob.grade_avg) : null,
                     budget_max_eur: ob.budget_max_eur !== "" ? Number(ob.budget_max_eur) : null,
-                    preferences: prefs,
+                    preferences: buildOnboardingPreferencesPayload(),
                   }),
                 });
                 await refreshSession();
@@ -463,7 +564,7 @@
         el("div", { class: "onboarding-shell" }, [
           el("div", { style: "margin-bottom:20px;" }, [
             el("div", { class: "kicker kicker-green", text: t("onb_kicker") }),
-            el("h1", { style: "font-size:30px; margin-top:6px;", text: t("onb_title") }),
+            el("h1", { style: "font-size:28px; margin-top:6px;", text: t("onb_title") }),
             el("p", { class: "measure", style: "margin-top:6px;", text: t("onb_sub") }),
           ]),
           stepper,
@@ -488,7 +589,7 @@
     const budgetInp = el("input", { id: "acc-budget", type: "number", min: "0", value: u.budget_max_eur ?? "" });
 
     const profilePanel = el("div", { class: "panel" }, [
-      el("h2", { style: "font-size:20px;", text: t("acc_profile") }),
+      el("h2", { style: "font-size:19px;", text: t("acc_profile") }),
       el("ul", { class: "key-value-list", style: "margin-bottom:16px;" }, [
         el("li", {}, [el("span", { text: t("full_name") }), el("strong", { text: u.full_name || "—" })]),
         el("li", {}, [el("span", { text: t("email") }), el("strong", { text: u.email })]),
@@ -526,7 +627,7 @@
 
     const critFeedback = el("div", { "aria-live": "polite" });
     const grpSel = el("select", { id: "new-crit-group" }, state.groups.map((g) => el("option", { value: g.code, text: `${g.code}. ${g.name}` })));
-    const codeInp = el("input", { id: "new-crit-code", type: "text", placeholder: "e.g. bike_lanes_score", required: true });
+    const codeInp = el("input", { id: "new-crit-code", type: "text", placeholder: "bike_lanes_score", required: true });
     const nameEnInp = el("input", { id: "new-crit-en", type: "text", placeholder: "Bike lane safety score", required: true });
     const typeSel = el("select", { id: "new-crit-type" }, [
       el("option", { value: "numeric", text: "numeric" }),
@@ -534,18 +635,21 @@
     ]);
 
     const prefsPanel = el("div", { class: "panel" }, [
-      el("h2", { style: "font-size:20px;", text: t("acc_prefs") }),
+      el("h2", { style: "font-size:19px;", text: t("acc_prefs") }),
       prefs.preferences.length === 0
         ? el("p", { style: "margin-top:10px;", text: t("acc_no_prefs") })
         : el(
             "ul",
             { class: "key-value-list" },
-            prefs.preferences.map((p) =>
-              el("li", {}, [
-                el("span", { text: p.code }),
-                el("strong", { class: "tabular", text: `w=${p.weight}` }),
-              ])
-            )
+            prefs.preferences.map((p) => {
+              const def = state.criteriaByCode[p.code];
+              const label = def ? def.name : p.code;
+              const detail = p.target_text || (p.target_bool !== null ? (p.target_bool ? "Yes" : "No") : `weight ${p.weight}`);
+              return el("li", {}, [
+                el("span", { text: label }),
+                el("strong", { class: "tabular", text: detail }),
+              ]);
+            })
           ),
       el("details", { style: "margin-top:20px; border-top:1px solid var(--border-hairline); padding-top:14px;" }, [
         el("summary", { style: "cursor:pointer; font-weight:700; font-size:14px;", text: t("acc_add_crit") }),
@@ -589,9 +693,9 @@
 
     root.appendChild(
       el("section", { class: "page-section container" }, [
-        el("div", { style: "margin-bottom:24px;" }, [
+        el("div", { style: "margin-bottom:20px;" }, [
           el("div", { class: "kicker", text: t("acc_kicker") }),
-          el("h1", { style: "font-size:32px; margin-top:6px;", text: t("acc_title") }),
+          el("h1", { style: "font-size:30px; margin-top:6px;", text: t("acc_title") }),
         ]),
         el("div", { class: "account-grid" }, [profilePanel, prefsPanel]),
       ])
@@ -605,12 +709,20 @@
       el("option", { value: "", text: t("all_categories") }),
       ...state.categories.map((c) => el("option", { value: c.id, text: c.name })),
     ]);
+    if (state.onboarding.category_id) catSel.value = state.onboarding.category_id;
+
     const pubSel = el("select", { id: "exp-pub" }, [
       el("option", { value: "", text: t("any_sector") }),
       el("option", { value: "true", text: t("public_only") }),
       el("option", { value: "false", text: t("private_only") }),
     ]);
-    const countryInp = el("input", { id: "exp-country", type: "text", maxlength: "3", placeholder: "FR, DE, NL..." });
+    const countryInp = el("input", {
+      id: "exp-country",
+      type: "text",
+      maxlength: "3",
+      value: state.onboarding.country_code || "",
+      placeholder: "FR, DE, NL...",
+    });
     const gradeInp = el("input", {
       id: "exp-grade",
       type: "number",
@@ -629,12 +741,18 @@
     });
     const qInp = el("input", { id: "exp-q", type: "text", placeholder: "Lille, engineering, Paris..." });
 
+    const savedMap = {};
+    (state.preferences?.preferences || []).forEach((p) => {
+      savedMap[p.criterion_id] = p;
+    });
+
     const critContainer = el("div", { class: "criteria-accordion" });
     state.groups.forEach((g) => {
       const details = el("details", {}, [
         el("summary", { text: `${g.code}. ${g.name} (${g.criteria.length})` }),
       ]);
       g.criteria.forEach((c) => {
+        const saved = savedMap[c.id];
         let targetEl;
         if (c.value_type === "boolean") {
           targetEl = el("select", { class: "crit-target" }, [
@@ -642,15 +760,30 @@
             el("option", { value: "true", text: "Yes" }),
             el("option", { value: "false", text: "No" }),
           ]);
+          if (saved && saved.target_bool !== null) targetEl.value = saved.target_bool ? "true" : "false";
         } else if (c.value_type === "enum") {
           targetEl = el("select", { class: "crit-target" }, [
             el("option", { value: "", text: "--" }),
             ...(c.enum_options || []).map((o) => el("option", { value: o, text: o })),
           ]);
+          if (saved && saved.target_text) targetEl.value = saved.target_text;
         } else {
-          targetEl = el("input", { type: "number", step: "any", class: "crit-target", placeholder: "Target" });
+          targetEl = el("input", {
+            type: "number",
+            step: "any",
+            class: "crit-target",
+            placeholder: "Target",
+            value: saved && saved.target_num !== null ? saved.target_num : "",
+          });
         }
-        const weightEl = el("input", { type: "number", step: "0.1", min: "0", max: "10", class: "crit-weight", value: c.default_weight });
+        const weightEl = el("input", {
+          type: "number",
+          step: "0.1",
+          min: "0",
+          max: "10",
+          class: "crit-weight",
+          value: saved ? saved.weight : c.default_weight,
+        });
         const item = el("div", { class: "criterion-item", "data-criterion-id": c.id, "data-value-type": c.value_type }, [
           el("div", { class: "criterion-item-head" }, [
             el("span", { text: c.name }),
@@ -710,6 +843,7 @@
       }
 
       try {
+        const localPrefs = collectPrefs();
         const data = await api.request("/api/search", {
           method: "POST",
           body: JSON.stringify({
@@ -719,7 +853,7 @@
             student_grade: gradeInp.value !== "" ? Number(gradeInp.value) : null,
             max_budget_eur: budgetInp.value !== "" ? Number(budgetInp.value) : null,
             query: qInp.value.trim(),
-            preferences: collectPrefs(),
+            preferences: localPrefs.length > 0 ? localPrefs : undefined,
           }),
         });
         const rows = data.results || [];
@@ -789,12 +923,12 @@
 
     root.appendChild(
       el("section", { class: "page-section container" }, [
-        el("div", { style: "margin-bottom:20px;" }, [
+        el("div", { style: "margin-bottom:18px;" }, [
           el("div", { class: "kicker", text: t("exp_kicker") }),
-          el("h1", { style: "font-size:32px; margin-top:6px;", text: t("exp_title") }),
+          el("h1", { style: "font-size:30px; margin-top:6px;", text: t("exp_title") }),
         ]),
         tabs,
-        el("div", { class: "workspace-grid" }, [sidebar, el("div", {}, resultsSlot)]),
+        el("div", { class: "workspace-grid" }, [sidebar, el("div", { style: "min-width:0;" }, resultsSlot)]),
       ])
     );
     runSearch();
@@ -840,10 +974,10 @@
 
     root.appendChild(
       el("section", { class: "page-section container" }, [
-        el("div", { style: "max-width:720px; margin:0 auto;" }, [
+        el("div", { style: "max-width:680px; margin:0 auto;" }, [
           el("div", { class: "kicker", text: t("tutor_kicker") }),
-          el("h1", { style: "font-size:32px; margin-top:6px;", text: t("tutor_title") }),
-          el("p", { class: "measure", style: "margin:8px 0 24px;", text: t("tutor_sub") }),
+          el("h1", { style: "font-size:30px; margin-top:6px;", text: t("tutor_title") }),
+          el("p", { class: "measure", style: "margin:8px 0 20px;", text: t("tutor_sub") }),
           el("div", { class: "panel" }, form),
           out,
         ]),
