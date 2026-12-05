@@ -1544,6 +1544,188 @@ a:focus-visible {
   overflow-y: auto;
 }
 
+.lang-dd {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.lang-dd-compact {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.lang-dd-trigger {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink-primary);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.lang-dd-compact .lang-dd-trigger {
+  height: 38px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 132px;
+}
+
+.lang-dd-trigger:hover {
+  background-color: var(--bg-subtle);
+  border-color: var(--ink-muted);
+}
+
+.lang-dd.is-open .lang-dd-trigger,
+.lang-dd-trigger:focus-visible {
+  border-color: var(--blue-primary);
+  outline: 2px solid var(--blue-primary);
+  outline-offset: 1px;
+}
+
+.lang-dd-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.lang-dd-chevron {
+  flex-shrink: 0;
+  color: var(--ink-secondary);
+  pointer-events: none;
+  transition: transform 0.16s ease;
+}
+
+.lang-dd.is-open .lang-dd-chevron {
+  transform: rotate(180deg);
+  color: var(--blue-primary);
+}
+
+.lang-dd-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 1200;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.18);
+  overflow: hidden;
+  animation: langMenuReveal 0.14s ease-out;
+}
+
+.lang-dd-compact .lang-dd-menu {
+  left: auto;
+  right: 0;
+  width: 230px;
+}
+
+.lang-dd.open-up .lang-dd-menu {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+@keyframes langMenuReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lang-dd-search-wrap {
+  padding: 8px;
+  background-color: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.lang-dd-search {
+  width: 100%;
+  height: 36px !important;
+  padding: 0 10px !important;
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: var(--radius-sm) !important;
+  font-size: 13px !important;
+  color: var(--ink-primary) !important;
+}
+
+.lang-dd-search:focus {
+  outline: none;
+  border-color: var(--blue-primary) !important;
+}
+
+.lang-dd-list {
+  max-height: 240px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+
+.lang-dd-option {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--ink-primary);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.lang-dd-option:hover,
+.lang-dd-option.is-highlighted {
+  background-color: var(--bg-muted);
+}
+
+.lang-dd-option.is-selected {
+  background-color: var(--blue-tint);
+  color: var(--blue-primary);
+  font-weight: 700;
+}
+
+.lang-dd-empty {
+  padding: 12px 10px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .lang-dd-trigger,
+  .lang-dd-option {
+    min-height: 44px;
+  }
+  .lang-dd-search {
+    height: 42px !important;
+    font-size: 16px !important;
+  }
+}
+
 @media (max-width: 640px) {
   .ob-card {
     padding: 22px 18px;
@@ -1556,11 +1738,13 @@ a:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .ob-card.anim-next,
   .ob-card.anim-prev,
-  .suggestions-shell {
+  .suggestions-shell,
+  .lang-dd-menu {
     animation: none;
   }
   .ob-progress-fill,
-  .nav-drawer {
+  .nav-drawer,
+  .lang-dd-chevron {
     transition: none;
   }
 }

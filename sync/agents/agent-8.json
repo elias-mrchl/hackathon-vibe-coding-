@@ -1,12 +1,14 @@
 {
   "agent": 8,
-  "role": "Rôle 8 : QA, Automated Tests & Security",
-  "status": "IDLE",
-  "current_task": "En attente de mission",
+  "role": "Gemini-N1 : Frontend UX, DB & QA (branche Gemini-N1)",
+  "status": "DONE",
+  "current_task": "[Gemini-N1] Fixed language dropdown UX (fluid full-click custom selector on /register and header)",
   "files_touched": [],
-  "exposes": [],
+  "exposes": [
+    "Custom fluid full-click language dropdown (#reg-lang, #lang-select)"
+  ],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T10:45:00Z",
+  "updated_at": "2026-12-05T14:49:28Z",
   "tokens": {
     "input": 0,
     "output": 0,
