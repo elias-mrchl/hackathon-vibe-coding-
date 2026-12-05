@@ -1,148 +1,57 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UniSup — Trouve ta formation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>UniSup — European University Orientation</title>
+  <link rel="preload" as="image" href="/assets/hero-grid.svg" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="/css/base.css">
 </head>
 <body>
-  <header class="top-bar">
-    <div class="brand">
-      <svg class="brand-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-        <path d="M6 12v5c3 3 9 3 12 0v-5"/>
-      </svg>
-      <span class="brand-name">UniSup</span>
-    </div>
+  <a class="skip-link" href="#main-content">Skip to content</a>
 
-    <div class="top-actions">
-      <select id="lang-select" aria-label="Language" class="select-compact">
-        <option value="fr">FR</option>
-        <option value="en">EN</option>
-      </select>
-      <span id="auth-status" class="auth-user" hidden></span>
-      <button id="open-auth-btn" type="button" class="btn-secondary" data-i18n="account_btn">Connexion</button>
-      <button id="logout-btn" type="button" class="btn-secondary" hidden data-i18n="logout">Déconnexion</button>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" data-route="/" class="brand-link">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="18" rx="3" stroke="#1D4ED8" stroke-width="2"/>
+          <path d="M7 8V14C7 15.6569 8.34315 17 10 17H14C15.6569 17 17 15.6569 17 14V8" stroke="#15803D" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span>UNISUP</span>
+        <span class="brand-sub" data-i18n="brand_sub">EU Higher Education</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="/" data-route="/" class="nav-link" data-i18n="nav_home">Overview</a>
+        <a href="/explore" data-route="/explore" class="nav-link" data-i18n="nav_explore">Explore</a>
+        <a href="/tutor" data-route="/tutor" class="nav-link" data-i18n="nav_tutor">AI Tutor</a>
+        <a href="/account" data-route="/account" id="nav-account-link" class="nav-link" hidden data-i18n="nav_account">Account</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="fr">FR</button>
+        </div>
+        <a href="/login" data-route="/login" id="header-login-btn" class="btn btn-secondary btn-sm" data-i18n="nav_login">Sign In</a>
+        <a href="/register" data-route="/register" id="header-register-btn" class="btn btn-primary btn-sm" data-i18n="nav_register">Get Started</a>
+        <button type="button" id="header-logout-btn" class="btn btn-ghost btn-sm" hidden data-i18n="nav_logout">Log Out</button>
+      </div>
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero">
-      <h1 data-i18n="hero_title">Trouve ta formation en 1 clic</h1>
-      <p class="hero-sub" data-i18n="subtitle">Simple, rapide et connecté aux données Parcoursup.</p>
-    </section>
+  <main id="main-content" tabindex="-1"></main>
 
-    <section class="search-panel">
-      <form id="search-form">
-        <div class="search-main-row">
-          <div class="search-input-wrap">
-            <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"/>
-              <path d="m21 21-4.3-4.3"/>
-            </svg>
-            <input id="query-input" name="query" type="text" placeholder="Ex : Informatique, Lyon, BTS..." data-i18n-placeholder="search_placeholder">
-          </div>
-          <button type="submit" class="btn-primary" data-i18n="search_btn">Chercher</button>
-        </div>
-
-        <div class="quick-chips" role="group" aria-label="Thèmes">
-          <button type="button" class="chip" data-quick="informatique" data-i18n="chip_tech">Tech</button>
-          <button type="button" class="chip" data-quick="médecine" data-i18n="chip_health">Santé</button>
-          <button type="button" class="chip" data-quick="commerce" data-i18n="chip_business">Commerce</button>
-          <button type="button" class="chip chip-accent" id="surprise-btn" data-i18n="chip_surprise">Surprends-moi</button>
-        </div>
-
-        <details class="advanced-box">
-          <summary data-i18n="more_filters">Filtres (moyenne, secteur, source)</summary>
-          <div class="advanced-grid">
-            <label class="filter-item">
-              <span class="filter-label">
-                <span data-i18n="grade">Ta moyenne</span>
-                <strong id="grade-display">13.5 / 20</strong>
-              </span>
-              <input id="grade-range" type="range" min="0" max="20" step="0.5" value="13.5">
-              <input id="grade-input" name="student_grade" type="hidden" value="13.5">
-            </label>
-
-            <label class="filter-item">
-              <span class="filter-label" data-i18n="sector">Secteur</span>
-              <select id="public-select" name="is_public">
-                <option value="" data-i18n="sector_any">Public &amp; Privé</option>
-                <option value="true" data-i18n="sector_public">Public</option>
-                <option value="false" data-i18n="sector_private">Privé</option>
-              </select>
-            </label>
-
-            <label class="filter-item">
-              <span class="filter-label" data-i18n="source_label">Source</span>
-              <select id="source-select" name="source">
-                <option value="parcoursup" data-i18n="source_parcoursup">Parcoursup (France)</option>
-                <option value="unisup" data-i18n="source_eu">Universités EU</option>
-              </select>
-            </label>
-          </div>
-          <div class="advanced-grid" hidden>
-            <select id="category-select" name="category_id"><option value="">Toutes</option></select>
-            <input id="country-input" name="country_code" type="text">
-            <input id="budget-input" name="max_budget_eur" type="number">
-            <div id="criteria-container"></div>
-          </div>
-        </details>
-      </form>
-      <p id="search-feedback" class="feedback" role="status"></p>
-    </section>
-
-    <section id="results-section" class="results-panel">
-      <div class="results-header">
-        <div class="results-title-group">
-          <h2 data-i18n="results_title">Formations</h2>
-          <span id="results-count" class="count-pill" hidden>0</span>
-        </div>
-        <button type="button" id="toggle-map-btn" class="btn-secondary" data-i18n="map_hide">Masquer la carte</button>
-      </div>
-      <div id="map-wrapper" class="map-wrapper">
-        <div id="schools-map" class="schools-map" aria-label="Carte interactive des écoles"></div>
-      </div>
-      <div id="results-container" class="results-list"></div>
-      <div id="load-more-wrap" class="load-more-wrap" hidden>
-        <button type="button" id="load-more-btn" class="btn-secondary" data-i18n="load_more">Voir plus</button>
-      </div>
-    </section>
-  </main>
-
-  <dialog id="auth-dialog" closedby="any" aria-labelledby="auth-dialog-title">
-    <div class="dialog-header">
-      <h2 id="auth-dialog-title" data-i18n="auth_title">Mon compte</h2>
-      <button type="button" id="close-auth-btn" class="btn-icon" aria-label="Fermer">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 6 6 18M6 6l12 12"/>
-        </svg>
-      </button>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>UniSup · European Higher Education Orientation</span>
+      <span>Python http.server · SQLite · C11 Search Engine · EN/FR</span>
     </div>
-
-    <div class="auth-tabs" role="tablist">
-      <button type="button" class="tab-btn active" data-tab="login" data-i18n="login">Connexion</button>
-      <button type="button" class="tab-btn" data-tab="register" data-i18n="register">Créer un compte</button>
-    </div>
-
-    <form id="login-form" class="auth-form">
-      <input name="email" type="email" placeholder="Email" required>
-      <input name="password" type="password" placeholder="Mot de passe" required>
-      <button type="submit" class="btn-primary" data-i18n="login_btn">Se connecter</button>
-    </form>
-
-    <form id="register-form" class="auth-form" hidden>
-      <input name="full_name" type="text" placeholder="Prénom &amp; Nom" required>
-      <input name="email" type="email" placeholder="Email" required>
-      <input name="password" type="password" placeholder="Mot de passe (6+ caractères)" minlength="6" required>
-      <input name="grade_avg" type="number" step="0.5" min="0" max="20" placeholder="Moyenne (/20)">
-      <button type="submit" class="btn-primary" data-i18n="register_btn">S'inscrire</button>
-    </form>
-
-    <p id="auth-feedback" class="feedback" role="status"></p>
-  </dialog>
+  </footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="/js/i18n.js"></script>
