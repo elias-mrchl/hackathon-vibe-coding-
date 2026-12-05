@@ -879,6 +879,112 @@ a:focus-visible {
   max-width: 58ch;
 }
 
+/* FAQ Accordion */
+.band-faq {
+  border-bottom: none;
+}
+
+.faq-header {
+  margin-bottom: 24px;
+}
+
+.faq-list {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.faq-item + .faq-item {
+  border-top: 1px solid var(--border-hairline);
+}
+
+.faq-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 16px 22px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  background-color: var(--bg-surface);
+  user-select: none;
+}
+
+.faq-summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-summary:hover {
+  background-color: var(--bg-muted);
+}
+
+.faq-summary:focus-visible {
+  outline: 2px solid var(--blue-primary);
+  outline-offset: -2px;
+}
+
+.faq-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  transform: rotate(-90deg);
+}
+
+.faq-item[open] > .faq-summary .faq-chevron {
+  color: var(--blue-primary);
+  transform: rotate(0deg);
+}
+
+.faq-item::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.faq-item:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faq-chevron {
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+  .faq-item::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.28s;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+.faq-answer {
+  padding: 2px 22px 18px 50px;
+}
+
+.faq-answer p {
+  margin: 0;
+  max-width: 65ch;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 720px) {
+  .faq-summary {
+    padding: 14px 16px;
+    font-size: 15px;
+  }
+  .faq-answer {
+    padding: 0 16px 16px 44px;
+  }
+}
+
 @media (max-width: 860px) {
   .steps-strip,
   .feat-sections-grid,
