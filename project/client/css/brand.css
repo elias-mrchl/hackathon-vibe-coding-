@@ -17,9 +17,6 @@
   --accent-hover: #4a86d4;
   --accent-ink: #6aa3ea;
   --on-accent: #ffffff;
-  --btn-bg: #ffc000;
-  --btn-bg-hover: #ffd23f;
-  --btn-ink: #0a0a0a;
   --bg-canvas: #0a0a0a;
   --bg-surface: #141414;
   --bg-subtle: #101010;
@@ -50,9 +47,6 @@
   --accent-hover: #245a9f;
   --accent-ink: #2d6cbd;
   --on-accent: #ffffff;
-  --btn-bg: #0a0a0a;
-  --btn-bg-hover: #333333;
-  --btn-ink: #ffffff;
   --bg-canvas: #f4f4f2;
   --bg-surface: #ffffff;
   --bg-subtle: #f4f4f2;
@@ -206,16 +200,16 @@ h3, h4 {
 
 :root[data-theme] .btn-primary,
 :root[data-theme] .btn-green {
-  background-color: var(--btn-bg);
-  border-color: var(--btn-bg);
-  color: var(--btn-ink);
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 :root[data-theme] .btn-primary:hover,
 :root[data-theme] .btn-green:hover {
-  background-color: var(--btn-bg-hover);
-  border-color: var(--btn-bg-hover);
-  color: var(--btn-ink);
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--on-accent);
 }
 
 .btn-secondary {
@@ -262,14 +256,14 @@ textarea:focus-visible,
   border: none;
   border-radius: 0;
   clip-path: var(--hex);
-  background-color: var(--btn-bg);
-  color: var(--btn-ink);
+  background-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .btn-circle-next:hover,
 .drawer-close-btn:hover {
-  background-color: var(--btn-bg-hover);
-  color: var(--btn-ink);
+  background-color: var(--accent-hover);
+  color: var(--on-accent);
 }
 
 .btn-circle-next:focus-visible,
@@ -663,8 +657,8 @@ main {
 }
 
 .segmented-btn.active {
-  background: var(--btn-bg);
-  color: var(--btn-ink);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .results-table th {
