@@ -17,7 +17,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from project.server import ai_tutor, db
+from project.server import ai_tutor, config, db
+from project.server.i18n import msg
 from project.server.main import create_server
 
 POST = "project.server.ai_tutor.requests.post"
@@ -161,6 +162,29 @@ class TutorTest(unittest.TestCase):
             with mock.patch.dict(os.environ, KEY), mock.patch(POST, failure):
                 status, body = self._ask(self._user(), prompt="Fallback please")
             self.assertEqual((status, body["status"]), (200, "stub"), failure)
+            self.assertEqual(body["message"], msg("tutor_unavailable", "en"))
+
+    def test_stub_says_why_it_is_not_a_live_answer(self) -> None:
+        with mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": ""}):
+            self.assertEqual(self._ask(self._user())[1]["message"], msg("tutor_no_key", "en"))
+        with mock.patch.dict(os.environ, KEY), mock.patch(POST):
+            self.assertEqual(self._ask(None)[1]["message"], msg("tutor_login_required", "en"))
+
+    def test_dotenv_is_loaded_without_overriding_the_shell(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "project").mkdir()
+            (root / ".env").write_text(
+                '# comment\nOPENROUTER_API_KEY="sk-from-file"\nexport OPENROUTER_MODEL=\'m/x\'\nEMPTY=""\n',
+                encoding="utf-8",
+            )
+            env = {"OPENROUTER_API_KEY": "", "OPENROUTER_MODEL": "shell/model"}
+            with mock.patch.object(config, "PROJECT_ROOT", root / "project"), mock.patch.dict(os.environ, env):
+                os.environ.pop("EMPTY", None)
+                config.load_dotenv()
+                self.assertEqual(os.environ["OPENROUTER_API_KEY"], "sk-from-file")
+                self.assertEqual(os.environ["OPENROUTER_MODEL"], "shell/model")
+                self.assertNotIn("EMPTY", os.environ)
 
     def test_bad_questions_are_rejected_before_any_call(self) -> None:
         token = self._user()

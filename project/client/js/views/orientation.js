@@ -145,7 +145,7 @@ function tutorBox(getCareerHint) {
       const insight = res.career_salary_insight || {};
       replace(
         answer,
-        res.status === "stub" ? notice(t("orientation.tutorDemo"), "warn") : null,
+        res.status === "stub" ? notice(res.message || t("orientation.tutorDemo"), "warn") : null,
         res.answer ? h("p.tutor-answer-text", { text: res.answer }) : null,
         h(
           "dl",

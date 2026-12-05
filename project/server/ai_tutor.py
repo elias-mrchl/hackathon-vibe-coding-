@@ -41,9 +41,12 @@ def advise(
 ) -> tuple[int, dict[str, Any]]:
     """Answer a student's question, or fall back to the stub when OpenRouter cannot be used."""
     key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-    # No key, or an anonymous visitor: never spend the key on someone we cannot rate-limit.
-    if not key or user is None:
-        return ai_tutor_stub.generate_tutor_stub_advice(conn, user, payload, lang)
+    if not key:
+        log.warning("tutor: OPENROUTER_API_KEY is not set, answering in stub mode")
+        return ai_tutor_stub.generate_tutor_stub_advice(conn, user, payload, lang, "tutor_no_key")
+    # Never spend the key on someone we cannot rate-limit.
+    if user is None:
+        return ai_tutor_stub.generate_tutor_stub_advice(conn, user, payload, lang, "tutor_login_required")
 
     question = str(payload.get("prompt", "")).strip()
     if not question:
@@ -62,7 +65,7 @@ def advise(
         body = build_response(parse_reply(ask_openrouter(key, system, asked)), lang, career, set(codes))
     except (requests.RequestException, KeyError, IndexError, TypeError, ValueError) as exc:
         log.warning("tutor: OpenRouter answer unusable (%s: %s)", type(exc).__name__, exc)
-        return ai_tutor_stub.generate_tutor_stub_advice(conn, user, payload, lang)
+        return ai_tutor_stub.generate_tutor_stub_advice(conn, user, payload, lang, "tutor_unavailable")
 
     ai_tutor_stub.save_session(conn, user["id"], lang, question, body)
     return 200, body
@@ -90,7 +93,7 @@ def ask_openrouter(key: str, system: str, question: str) -> str:
         OPENROUTER_URL,
         headers={"Authorization": f"Bearer {key}", "X-Title": "UniSup"},
         json={
-            "model": config.OPENROUTER_MODEL,
+            "model": os.environ.get("OPENROUTER_MODEL", "").strip() or config.DEFAULT_OPENROUTER_MODEL,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": question},

@@ -4730,7 +4730,7 @@
   function tutorResultPanel(res, gap) {
     const insight = res.career_salary_insight || {};
     return el("div", { class: "panel", style: `margin-top:${gap}px;` }, [
-      res.message ? el("div", { class: "kicker kicker-green", text: res.message }) : null,
+      res.message ? el("div", { class: "alert alert-info", role: "status", text: res.message }) : null,
       res.answer ? el("p", { class: "tutor-answer-text", text: res.answer }) : null,
       el("ul", { class: "key-value-list" }, [
         el("li", {}, [el("span", { text: "Target Career" }), el("strong", { text: insight.target_career || "—" })]),

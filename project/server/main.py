@@ -566,6 +566,7 @@ def create_server(
 
 
 def main() -> None:
+    config.load_dotenv()
     server = create_server(seed_universities=True)
     admin_email = os.environ.get("UNISUP_ADMIN_EMAIL", "").strip()
     admin_password = os.environ.get("UNISUP_ADMIN_PASSWORD", "")
