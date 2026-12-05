@@ -42,6 +42,8 @@
     preferences: null,
     onboarding: {
       step: 0,
+      optIdx: 0,
+      swipeHistory: [],
       currentKey: "",
       revisitAll: false,
       savedKeys: {},
@@ -103,6 +105,8 @@
     const { answers, savedKeys, revisitAll } = hydrateOnboardingState(Boolean(options.revisitAll));
     state.onboarding = {
       step: 0,
+      optIdx: 0,
+      swipeHistory: [],
       currentKey: "",
       revisitAll,
       savedKeys,
@@ -172,6 +176,45 @@
     return s;
   }
 
+  const LANG_FLAG_SVG = {
+    en: '<rect width="20" height="14" fill="#012169"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#fff" stroke-width="2.6"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#C8102E" stroke-width="1.4"/><path d="M10,0 V14 M0,7 H20" stroke="#fff" stroke-width="4.2"/><path d="M10,0 V14 M0,7 H20" stroke="#C8102E" stroke-width="2.4"/>',
+    fr: '<rect width="6.7" height="14" fill="#0055A4"/><rect x="6.7" width="6.7" height="14" fill="#fff"/><rect x="13.3" width="6.7" height="14" fill="#EF4135"/>',
+    de: '<rect width="20" height="4.7" fill="#000"/><rect y="4.7" width="20" height="4.7" fill="#D00"/><rect y="9.3" width="20" height="4.7" fill="#FFCE00"/>',
+    es: '<rect width="20" height="14" fill="#AA151B"/><rect y="3.5" width="20" height="7" fill="#F1BF00"/><rect x="4" y="5" width="2.5" height="4" rx="0.5" fill="#AA151B"/>',
+    it: '<rect width="6.7" height="14" fill="#009246"/><rect x="6.7" width="6.7" height="14" fill="#fff"/><rect x="13.3" width="6.7" height="14" fill="#CE2B37"/>',
+    pt: '<rect width="8" height="14" fill="#006600"/><rect x="8" width="12" height="14" fill="#FF0000"/><circle cx="8" cy="7" r="2.6" fill="#FF0"/>',
+    nl: '<rect width="20" height="4.7" fill="#AE1C28"/><rect y="4.7" width="20" height="4.7" fill="#fff"/><rect y="9.3" width="20" height="4.7" fill="#21468B"/>',
+    pl: '<rect width="20" height="7" fill="#fff"/><rect y="7" width="20" height="7" fill="#DC143C"/>',
+    ro: '<rect width="6.7" height="14" fill="#002B7F"/><rect x="6.7" width="6.7" height="14" fill="#FCD116"/><rect x="13.3" width="6.7" height="14" fill="#CE1126"/>',
+    el: '<rect width="20" height="14" fill="#0D5EAF"/><path d="M0,2.3 H20 M0,5.4 H20 M0,8.6 H20 M0,11.7 H20" stroke="#fff" stroke-width="1.5"/><rect width="8" height="7.8" fill="#0D5EAF"/><path d="M4,0 V7.8 M0,3.9 H8" stroke="#fff" stroke-width="1.6"/>',
+    cs: '<rect width="20" height="7" fill="#fff"/><rect y="7" width="20" height="7" fill="#D7141A"/><polygon points="0,0 10,7 0,14" fill="#11457E"/>',
+    hu: '<rect width="20" height="4.7" fill="#CE2939"/><rect y="4.7" width="20" height="4.7" fill="#fff"/><rect y="9.3" width="20" height="4.7" fill="#477050"/>',
+    sv: '<rect width="20" height="14" fill="#006AA7"/><path d="M7,0 V14 M0,7 H20" stroke="#FECC00" stroke-width="2.6"/>',
+    bg: '<rect width="20" height="4.7" fill="#fff"/><rect y="4.7" width="20" height="4.7" fill="#00966E"/><rect y="9.3" width="20" height="4.7" fill="#D62612"/>',
+    da: '<rect width="20" height="14" fill="#C60C30"/><path d="M7,0 V14 M0,7 H20" stroke="#fff" stroke-width="2.4"/>',
+    fi: '<rect width="20" height="14" fill="#fff"/><path d="M7,0 V14 M0,7 H20" stroke="#003580" stroke-width="2.8"/>',
+    sk: '<rect width="20" height="4.7" fill="#fff"/><rect y="4.7" width="20" height="4.7" fill="#0B4EA2"/><rect y="9.3" width="20" height="4.7" fill="#EE1C25"/><rect x="4.2" y="4.3" width="3.4" height="5" rx="1" fill="#EE1C25" stroke="#fff" stroke-width="0.6"/>',
+    hr: '<rect width="20" height="4.7" fill="#FF0000"/><rect y="4.7" width="20" height="4.7" fill="#fff"/><rect y="9.3" width="20" height="4.7" fill="#171796"/><rect x="8.2" y="4.4" width="3.6" height="4.6" fill="#FF0000"/>',
+    lt: '<rect width="20" height="4.7" fill="#FDB913"/><rect y="4.7" width="20" height="4.7" fill="#006A44"/><rect y="9.3" width="20" height="4.7" fill="#C1272D"/>',
+    sl: '<rect width="20" height="4.7" fill="#fff"/><rect y="4.7" width="20" height="4.7" fill="#005DA4"/><rect y="9.3" width="20" height="4.7" fill="#ED1C24"/><rect x="4" y="3.5" width="2.8" height="3.2" fill="#005DA4"/>',
+    lv: '<rect width="20" height="14" fill="#9E3039"/><rect y="5.6" width="20" height="2.8" fill="#fff"/>',
+    et: '<rect width="20" height="4.7" fill="#0072CE"/><rect y="4.7" width="20" height="4.7" fill="#000"/><rect y="9.3" width="20" height="4.7" fill="#fff"/>',
+    ga: '<rect width="6.7" height="14" fill="#169B62"/><rect x="6.7" width="6.7" height="14" fill="#fff"/><rect x="13.3" width="6.7" height="14" fill="#FF883E"/>',
+    mt: '<rect width="10" height="14" fill="#fff"/><rect x="10" width="10" height="14" fill="#CF142B"/><path d="M3,2 V5 M1.5,3.5 H4.5" stroke="#94A3B8" stroke-width="1.2"/>',
+  };
+
+  function svgLangFlag(code) {
+    const ns = "http://www.w3.org/2000/svg";
+    const s = document.createElementNS(ns, "svg");
+    s.setAttribute("width", "20");
+    s.setAttribute("height", "14");
+    s.setAttribute("viewBox", "0 0 20 14");
+    s.setAttribute("aria-hidden", "true");
+    s.setAttribute("class", "lang-dd-flag");
+    s.innerHTML = LANG_FLAG_SVG[code] || '<rect width="20" height="14" fill="#cbd5e1"/>';
+    return s;
+  }
+
   function createLangDropdown({ id, value, compact = false, ariaLabel = "", onChange = null }) {
     const langs = window.UNISUP_EU_LANGS || [
       { code: "en", label: "EN · English" },
@@ -185,6 +228,7 @@
     const findLabel = (code) => (langs.find((l) => l.code === code) || langs[0]).label;
 
     const wrap = el("div", { class: `lang-dd${compact ? " lang-dd-compact" : ""}` });
+    const flagSlot = el("span", { class: "lang-dd-flag-wrap" }, svgLangFlag(selectedCode));
     const labelSpan = el("span", { class: "lang-dd-label", text: findLabel(selectedCode) });
     const trigger = el(
       "button",
@@ -196,7 +240,7 @@
         "aria-expanded": "false",
         "aria-label": ariaLabel || null,
       },
-      [labelSpan, svgChevronDown()]
+      [el("span", { class: "lang-dd-trigger-main" }, [flagSlot, labelSpan]), svgChevronDown()]
     );
 
     const searchInp = el("input", {
@@ -219,6 +263,8 @@
       if (!langs.some((l) => l.code === code)) return;
       const changed = code !== selectedCode;
       selectedCode = code;
+      flagSlot.innerHTML = "";
+      flagSlot.appendChild(svgLangFlag(code));
       labelSpan.textContent = findLabel(code);
       if (notify && changed && typeof onChange === "function") {
         onChange(selectedCode);
@@ -260,7 +306,12 @@
               trigger.focus({ preventScroll: true });
             },
           },
-          [el("span", { text: item.label })]
+          [
+            el("span", { class: "lang-dd-opt-main" }, [
+              svgLangFlag(item.code),
+              el("span", { text: item.label }),
+            ]),
+          ]
         );
         listEl.appendChild(optBtn);
       });
@@ -864,6 +915,30 @@
     p.setAttribute("points", "12 5 19 12 12 19");
     s.append(l, p);
     return s;
+  }
+
+  function svgIcon(paths, size = 22, strokeWidth = 2.2) {
+    const ns = "http://www.w3.org/2000/svg";
+    const s = document.createElementNS(ns, "svg");
+    s.setAttribute("width", String(size));
+    s.setAttribute("height", String(size));
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("fill", "none");
+    s.setAttribute("stroke", "currentColor");
+    s.setAttribute("stroke-width", String(strokeWidth));
+    s.setAttribute("stroke-linecap", "round");
+    s.setAttribute("stroke-linejoin", "round");
+    s.setAttribute("aria-hidden", "true");
+    paths.forEach(([tag, attrs]) => {
+      const node = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+      s.appendChild(node);
+    });
+    return s;
+  }
+
+  function isPhoneViewport() {
+    return window.matchMedia("(max-width: 767px)").matches;
   }
 
   // All EU member states plus the EFTA countries that take part in Erasmus+.
@@ -2363,6 +2438,7 @@
       if (effectiveIdx < nextQuestions.length - 1) {
         ob.dir = "next";
         ob.step = effectiveIdx + 1;
+        ob.optIdx = 0;
         ob.currentKey = nextQuestions[ob.step].key;
         renderRoute();
         return;
@@ -2418,6 +2494,249 @@
       }
     }
 
+    const counterText = t("onb_q_counter")
+      .replace("{n}", String(ob.step + 1))
+      .replace("{total}", String(questions.length));
+
+    if (isPhoneViewport() && Array.isArray(q.options) && q.options.length > 0) {
+      if (ob.optIdx < 0 || ob.optIdx >= q.options.length) ob.optIdx = 0;
+      const opt = q.options[ob.optIdx];
+      const val = ob.answers[q.key];
+      const isAlreadySelected = q.multi ? val.includes(opt.value) : val === opt.value;
+      const selectedCount = q.multi ? val.length : (val ? 1 : 0);
+
+      const keepStamp = el("span", { class: "ob-swipe-stamp keep", text: t("onb_swipe_keep") });
+      const passStamp = el("span", { class: "ob-swipe-stamp pass", text: t("onb_swipe_pass") });
+      const swipeCard = el("div", {
+        class: `ob-swipe-card ${isAlreadySelected ? "is-selected-state" : ""}`,
+        tabindex: "0",
+        role: "region",
+        "aria-label": opt.label,
+      }, [
+        keepStamp,
+        passStamp,
+        el("div", { class: "ob-swipe-body" }, [
+          el("div", { class: "ob-swipe-option-label", text: opt.label }),
+          opt.sub ? el("div", { class: "ob-swipe-option-sub", text: opt.sub }) : null,
+        ].filter(Boolean)),
+        el("div", { class: "ob-swipe-hint", text: t("onb_swipe_hint") }),
+      ]);
+
+      let busy = false;
+      function commitSwipe(dir) {
+        if (busy) return;
+        busy = true;
+        const prevVal = Array.isArray(ob.answers[q.key]) ? ob.answers[q.key].slice() : ob.answers[q.key];
+        ob.swipeHistory.push({ key: q.key, step: ob.step, optIdx: ob.optIdx, prevVal });
+
+        if (dir === "keep") {
+          if (q.multi) {
+            if (!ob.answers[q.key].includes(opt.value)) ob.answers[q.key].push(opt.value);
+            if (ob.optIdx < q.options.length - 1) {
+              ob.optIdx += 1;
+              renderRoute();
+            } else {
+              ob.optIdx = 0;
+              handleAdvance();
+            }
+          } else {
+            // Single-select answer is now known: skip all remaining options in this question.
+            ob.answers[q.key] = opt.value;
+            ob.optIdx = 0;
+            handleAdvance();
+          }
+          return;
+        }
+
+        if (q.multi) {
+          ob.answers[q.key] = ob.answers[q.key].filter((item) => item !== opt.value);
+        } else if (ob.answers[q.key] === opt.value) {
+          ob.answers[q.key] = "";
+        }
+
+        if (ob.optIdx < q.options.length - 1) {
+          ob.optIdx += 1;
+          renderRoute();
+        } else {
+          ob.optIdx = 0;
+          handleAdvance();
+        }
+      }
+
+      function flyOutAndCommit(dir) {
+        if (busy) return;
+        const sign = dir === "keep" ? 1 : -1;
+        keepStamp.style.opacity = dir === "keep" ? "1" : "0";
+        passStamp.style.opacity = dir === "pass" ? "1" : "0";
+        swipeCard.classList.remove("is-dragging", "is-snapping");
+        swipeCard.classList.add("is-flying");
+        swipeCard.style.transform = `translate3d(${sign * 360}px, 16px, 0) rotate(${sign * 18}deg)`;
+        swipeCard.style.opacity = "0";
+        window.setTimeout(() => commitSwipe(dir), 170);
+      }
+
+      let startX = 0;
+      let startY = 0;
+      let dx = 0;
+      let dy = 0;
+      let dragging = false;
+
+      swipeCard.addEventListener("pointerdown", (e) => {
+        if (busy || e.button > 0) return;
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        dx = 0;
+        dy = 0;
+        swipeCard.classList.remove("is-snapping", "is-flying");
+        swipeCard.classList.add("is-dragging");
+        try {
+          swipeCard.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      });
+
+      swipeCard.addEventListener("pointermove", (e) => {
+        if (!dragging || busy) return;
+        dx = e.clientX - startX;
+        dy = e.clientY - startY;
+        if (Math.abs(dx) < 5) return;
+        const rot = dx * 0.045;
+        swipeCard.style.transform = `translate3d(${dx}px, ${dy * 0.2}px, 0) rotate(${rot}deg)`;
+        const ratio = Math.min(1, Math.abs(dx) / 85);
+        if (dx > 0) {
+          keepStamp.style.opacity = String(ratio);
+          passStamp.style.opacity = "0";
+        } else {
+          passStamp.style.opacity = String(ratio);
+          keepStamp.style.opacity = "0";
+        }
+      });
+
+      function endDrag() {
+        if (!dragging) return;
+        dragging = false;
+        swipeCard.classList.remove("is-dragging");
+        if (Math.abs(dx) >= 85) {
+          flyOutAndCommit(dx > 0 ? "keep" : "pass");
+          return;
+        }
+        swipeCard.classList.add("is-snapping");
+        swipeCard.style.transform = "";
+        keepStamp.style.opacity = "0";
+        passStamp.style.opacity = "0";
+      }
+
+      swipeCard.addEventListener("pointerup", endDrag);
+      swipeCard.addEventListener("pointercancel", endDrag);
+
+      const deckChildren = [];
+      if (ob.optIdx < q.options.length - 1) {
+        deckChildren.push(el("div", { class: "ob-swipe-under", "aria-hidden": "true" }));
+      }
+      deckChildren.push(swipeCard);
+
+      const undoBtn = el("button", {
+        type: "button",
+        class: "ob-swipe-btn undo",
+        "aria-label": t("onb_swipe_undo"),
+        disabled: ob.swipeHistory.length === 0,
+        onClick: () => {
+          const prev = ob.swipeHistory.pop();
+          if (!prev) return;
+          ob.answers[prev.key] = prev.prevVal;
+          ob.step = prev.step;
+          ob.currentKey = prev.key;
+          ob.optIdx = prev.optIdx;
+          ob.dir = "prev";
+          renderRoute();
+        },
+      }, svgIcon([
+        ["path", { d: "M3 7v6h6" }],
+        ["path", { d: "M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" }],
+      ], 19, 2));
+
+      const passBtn = el("button", {
+        type: "button",
+        class: "ob-swipe-btn pass",
+        "aria-label": t("onb_swipe_pass"),
+        onClick: () => flyOutAndCommit("pass"),
+      }, svgIcon([
+        ["line", { x1: "18", y1: "6", x2: "6", y2: "18" }],
+        ["line", { x1: "6", y1: "6", x2: "18", y2: "18" }],
+      ], 24, 2.4));
+
+      const keepBtn = el("button", {
+        type: "button",
+        class: "ob-swipe-btn keep",
+        "aria-label": t("onb_swipe_keep"),
+        onClick: () => flyOutAndCommit("keep"),
+      }, svgIcon([
+        ["polyline", { points: "20 6 9 17 4 12" }],
+      ], 24, 2.4));
+
+      const optCounterText = t("onb_swipe_opt_of")
+        .replace("{n}", String(ob.optIdx + 1))
+        .replace("{total}", String(q.options.length));
+
+      root.appendChild(
+        el("section", { class: "page-section container" }, [
+          el("div", { class: "ob-stage" }, [
+            el("div", { class: "ob-progress-wrap" }, [
+              el("div", { class: "ob-progress-meta" }, [
+                el("span", { class: "tabular", text: counterText }),
+                pctLabel,
+              ]),
+              el("div", { class: "ob-progress-track" }, progressFill),
+            ]),
+            el("div", { class: "ob-swipe-header" }, [
+              el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
+              el("h1", { class: "ob-q-title", text: q.title }),
+              el("p", { class: "ob-q-desc", text: q.desc }),
+              el("div", { class: "ob-swipe-meta" }, [
+                el("span", { class: "tabular", text: optCounterText }),
+                selectedCount > 0
+                  ? el("span", { class: "ob-swipe-selected-count tabular", text: t("onb_swipe_selected").replace("{n}", String(selectedCount)) })
+                  : null,
+              ].filter(Boolean)),
+            ]),
+            el("div", { class: "ob-deck" }, deckChildren),
+            el("div", { class: "ob-swipe-controls" }, [passBtn, undoBtn, keepBtn]),
+            el("div", { class: "ob-swipe-footer" }, [
+              el("button", {
+                type: "button",
+                class: "btn btn-ghost btn-sm",
+                text: t("onb_skip"),
+                onClick: () => navigate("/explore"),
+              }),
+              q.multi && selectedCount > 0
+                ? el("button", {
+                    type: "button",
+                    class: isLast ? "btn btn-green btn-sm" : "btn btn-primary btn-sm",
+                    text: isLast ? t("onb_see_suggestions") : t("onb_swipe_done_q"),
+                    onClick: () => {
+                      ob.optIdx = 0;
+                      handleAdvance();
+                    },
+                  })
+                : el("button", {
+                    type: "button",
+                    class: "btn btn-secondary btn-sm",
+                    text: t("onb_not_sure"),
+                    onClick: () => {
+                      ob.answers[q.key] = Array.isArray(ob.answers[q.key]) ? [] : "";
+                      ob.optIdx = 0;
+                      handleAdvance();
+                    },
+                  }),
+            ]),
+            feedback,
+          ]),
+        ])
+      );
+      window._obAdvanceHandler = () => flyOutAndCommit("keep");
+      return;
+    }
+
     const actionBtn = isLast
       ? el("button", {
           type: "button",
@@ -2457,6 +2776,7 @@
                 onClick: () => {
                   ob.dir = "prev";
                   ob.step = Math.max(0, ob.step - 1);
+                  ob.optIdx = 0;
                   ob.currentKey = questions[ob.step]?.key || "";
                   renderRoute();
                 },
@@ -2475,10 +2795,6 @@
         ]),
       ]),
     ]);
-
-    const counterText = t("onb_q_counter")
-      .replace("{n}", String(ob.step + 1))
-      .replace("{total}", String(questions.length));
 
     root.appendChild(
       el("section", { class: "page-section container" }, [
@@ -3250,6 +3566,14 @@
     }
 
     window.addEventListener("popstate", renderRoute);
+    const phoneMq = window.matchMedia("(max-width: 767px)");
+    if (phoneMq.addEventListener) {
+      phoneMq.addEventListener("change", () => {
+        if (window.location.pathname === "/onboarding" && !state.onboarding.done) {
+          renderRoute();
+        }
+      });
+    }
     await Promise.all([loadMetadata(), refreshSession()]);
     renderRoute();
   }
