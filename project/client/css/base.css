@@ -1711,6 +1711,12 @@ a:focus-visible {
   overflow-y: auto;
 }
 
+.tutor-answer-text {
+  margin: 0 0 16px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
 /* Hamburger Menu & Drawer */
 .hamburger-btn {
   width: 42px;
