@@ -44,10 +44,12 @@ L'agent inspecte le projet et sélectionne l'outil natif ou existant :
 | :--- | :--- | :--- | :--- |
 | **Node / TS** | Vitest | V8 (`@vitest/coverage-v8`) | `npx vitest run --coverage` |
 | **Node / TS** | Jest | c8 ou Istanbul | `npx jest --coverage` / `npx c8 npm test` |
-| **Python** | Pytest | pytest-cov | `pytest --cov=src --cov-report=term-missing` |
-| **C / C++** | Criterion / Unity | gcov / lcov / gcovr | `make coverage` / `gcovr -r .` |
+| **Python** | Pytest / unittest | pytest-cov / coverage | `pytest --cov=src --cov-report=term-missing` (ou `coverage run -m unittest`) |
+| **C / C++** | Criterion / Unity / assert | gcov / lcov / gcovr | `make coverage` / `gcovr -r .` |
 | **Go** | go test | go cover | `go test -coverprofile=coverage.out ./...` |
 | **Rust** | cargo test | cargo-tarpaulin / llvm-cov | `cargo tarpaulin` |
+
+> **Compatibilité multi-agents :** Exécuter les commandes directement via l'outil terminal/shell de l'agent (Claude Code, Cursor, Windsurf, Codex, Gemini CLI, Antigravity). Si aucun plugin de couverture n'est installé, utiliser l'outil natif disponible (ex. `python3 -m trace --count`, `gcov`) sans installer de dépendances lourdes non demandées.
 
 ---
 
@@ -97,7 +99,7 @@ Pour chaque fichier de test créé ou mis à jour, l'agent présente obligatoire
 
 ---
 
-## 3. Conformité avec la doctrine Humanly (`human-code-craft`)
+## 3. Conformité avec la doctrine Humanly ([`human-code-craft`](../human-code-craft/SKILL.md))
 
 Les fichiers de tests doivent respecter les mêmes règles d'artisanat que le code de production :
 - **Pas de nommage robotique :** Préférer `test("returns null when user id is missing")` plutôt que `test_should_return_null_when_user_identification_token_is_not_present()`.

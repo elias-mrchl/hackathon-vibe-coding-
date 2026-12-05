@@ -5,6 +5,8 @@ CLAUDE.md
 .ai_current_role.md
 .ai_mode
 sync/.voice_msg_id
+.claude/settings.local.json
+.claude/worktrees/
 
 # Dépendances & builds
 node_modules/
