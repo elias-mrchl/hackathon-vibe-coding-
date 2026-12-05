@@ -1053,11 +1053,106 @@
     else renderLanding(root);
   }
 
+  function buildTutorWidgetElements() {
+    const out = el("div", { "aria-live": "polite" });
+    const promptInp = el("textarea", {
+      placeholder: "e.g. I enjoy math and computer science, budget under 2000 EUR/year...",
+    });
+    const careerInp = el("input", {
+      type: "text",
+      placeholder: "Software Engineer, Data Scientist...",
+    });
+
+    const form = el("form", {
+      class: "form-grid",
+      onSubmit: async (e) => {
+        e.preventDefault();
+        out.innerHTML = "";
+        try {
+          const res = await api.request("/api/tutor/advice", {
+            method: "POST",
+            body: JSON.stringify({ prompt: promptInp.value.trim(), target_career: careerInp.value.trim() }),
+          });
+          const insight = res.career_salary_insight || {};
+          out.appendChild(
+            el("div", { class: "panel", style: "margin-top:16px;" }, [
+              el("div", { class: "kicker kicker-green", text: res.message }),
+              el("ul", { class: "key-value-list" }, [
+                el("li", {}, [el("span", { text: "Target Career" }), el("strong", { text: insight.target_career || "—" })]),
+                el("li", {}, [el("span", { text: "Expected Start Salary" }), el("strong", { class: "tabular", text: insight.estimated_start_salary_eur ? `€${insight.estimated_start_salary_eur}/yr` : "—" })]),
+                el("li", {}, [el("span", { text: "Sample Hiring Companies" }), el("strong", { text: (insight.sample_companies || []).join(" · ") })]),
+                el("li", {}, [el("span", { text: "Recommended Criteria" }), el("strong", { text: (res.recommended_criteria_codes || []).join(", ") })]),
+              ]),
+            ])
+          );
+        } catch (err) {
+          out.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+        }
+      },
+    }, [
+      el("div", { class: "field" }, [el("label", { text: "Target Profession (optional)" }), careerInp]),
+      el("div", { class: "field" }, [el("label", { text: "Your question or academic profile" }), promptInp]),
+      el("button", { type: "submit", class: "btn btn-primary", text: t("tutor_ask") }),
+    ]);
+
+    return { form, out };
+  }
+
+  function initFloatingTutor() {
+    if (document.getElementById("tutor-fab")) return;
+
+    const { form, out } = buildTutorWidgetElements();
+    const panel = el("aside", {
+      id: "tutor-float",
+      class: "tutor-float",
+      hidden: true,
+      role: "dialog",
+      "aria-label": t("nav_tutor"),
+    }, [
+      el("div", { class: "tutor-float-head" }, [
+        el("strong", { text: t("nav_tutor") }),
+        el("button", {
+          type: "button",
+          class: "tutor-float-close",
+          "aria-label": "Close",
+          text: "×",
+          onClick: () => { panel.hidden = true; },
+        }),
+      ]),
+      el("div", { class: "tutor-float-body" }, [form, out]),
+    ]);
+
+    const fab = el("button", {
+      id: "tutor-fab",
+      type: "button",
+      class: "tutor-fab",
+      "aria-expanded": "false",
+      onClick: () => {
+        panel.hidden = !panel.hidden;
+        fab.setAttribute("aria-expanded", String(!panel.hidden));
+      },
+    }, [
+      el("span", { text: t("nav_tutor") }),
+    ]);
+
+    document.body.append(panel, fab);
+  }
+
   async function init() {
     document.querySelectorAll("[data-route]").forEach((a) => {
       a.addEventListener("click", (e) => {
         e.preventDefault();
-        navigate(a.getAttribute("data-route"));
+        const route = a.getAttribute("data-route");
+        if (route === "/tutor") {
+          const panel = document.getElementById("tutor-float");
+          const fab = document.getElementById("tutor-fab");
+          if (panel && fab) {
+            panel.hidden = !panel.hidden;
+            fab.setAttribute("aria-expanded", String(!panel.hidden));
+            return;
+          }
+        }
+        navigate(route);
       });
     });
 
@@ -1083,6 +1178,7 @@
     window.addEventListener("popstate", renderRoute);
     await Promise.all([loadMetadata(), refreshSession()]);
     renderRoute();
+    initFloatingTutor();
   }
 
   document.addEventListener("DOMContentLoaded", init);
