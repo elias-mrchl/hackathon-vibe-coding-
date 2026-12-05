@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Hero map static (no parallax/scroll shake) and zoomed on Western Europe",
+  "status": "IN_PROGRESS",
+  "current_task": "Change landing hero title to 'Build your future with Unisup'",
   "files_touched": [
-    "project/client/js/hero-atlas.js project/client/css/base.css"
+    "project/client/js/i18n.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T19:33:12Z",
+  "updated_at": "2026-12-05T19:37:43Z",
   "tokens": {
     "input": 0,
     "output": 0,
