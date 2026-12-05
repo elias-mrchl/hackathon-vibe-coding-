@@ -1059,6 +1059,12 @@ def run_c_search(
                 if fit is not None:
                     fit_by_uni[int(u["id"])] = fit
             pseudo_values[PSEUDO_FIELD_ID] = fit_by_uni
+            # Lookup mode: "schools that teach this field", not just "rank by field"
+            min_fit = _parse_finite_float(payload.get("min_field_fit"))
+            if min_fit is not None and min_fit > 0:
+                uni_rows = [u for u in uni_rows if fit_by_uni.get(int(u["id"]), 0.0) >= min_fit]
+                if not uni_rows:
+                    return 200, {"engine": "c", "count": 0, "total_matched": 0, "results": [], "meta": meta}
             pseudo_prefs.append(
                 CQueryPref(PSEUDO_FIELD_ID, CRIT_TYPE_NUM, 100.0, 0, fweight, 1, 0, -1e12, 1e12, 100.0)
             )

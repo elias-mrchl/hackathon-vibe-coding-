@@ -2493,7 +2493,7 @@
     let distanceNote = "";
     if ((searchRes.results || []).length === 0) {
       relaxed = true;
-      // Never drop location constraints (max_distance_km, home_city, target_cities, country_codes) automatically.
+      // Soft filters first; the place is only widened below, step by step, with a note saying so.
       const fallbacks = [
         Object.assign({}, baseSearch, { max_budget_eur: null }),
         Object.assign({}, baseSearch, { max_budget_eur: null, category_ids: [], is_public: null }),
@@ -2502,6 +2502,29 @@
       for (const fb of fallbacks) {
         searchRes = await runQuery(fb);
         if ((searchRes.results || []).length > 0) break;
+      }
+    }
+    // Still nothing: widen the place in steps (radius, then the home country, then Europe) so the
+    // student always gets schools, and say exactly what was widened.
+    if ((searchRes.results || []).length === 0) {
+      const fr = api.getLang() === "fr";
+      const soft = { max_budget_eur: null, category_ids: [], is_public: null, diplomas: [], fields: baseSearch.fields };
+      const home = (baseSearch.home_country || state.user?.home_country || "").toUpperCase();
+      const steps = [];
+      if (baseSearch.max_distance_km && baseSearch.max_distance_km < 150) {
+        steps.push({ body: { ...baseSearch, ...soft, max_distance_km: 150 }, note: fr ? "Aucun établissement dans votre rayon : recherche élargie à 150 km." : "Nothing within your radius: widened to 150 km." });
+      }
+      if (home && (baseSearch.max_distance_km || (baseSearch.target_cities || []).length)) {
+        steps.push({ body: { ...baseSearch, ...soft, max_distance_km: null, target_cities: [], country_codes: [home] }, note: fr ? `Rien à proximité : résultats dans tout le pays (${countryNames(home)}).` : `Nothing nearby: showing results across ${countryNames(home)}.` });
+      }
+      steps.push({ body: { ...baseSearch, ...soft, max_distance_km: null, target_cities: [], country_codes: [] }, note: fr ? "Rien dans les pays choisis : résultats dans toute l'Europe." : "Nothing in the chosen countries: showing results across Europe." });
+      steps.push({ body: { ...baseSearch, ...soft, fields: [], max_distance_km: null, target_cities: [], country_codes: [] }, note: fr ? "Résultats sans aucun filtre." : "Showing results without any filter." });
+      for (const step of steps) {
+        searchRes = await runQuery(step.body);
+        if ((searchRes.results || []).length > 0) {
+          distanceNote = step.note;
+          break;
+        }
       }
     }
     if ((searchRes.results || []).length === 0 && baseSearch.max_distance_km && baseSearch.home_city) {
@@ -3885,6 +3908,350 @@
   }
 
   /* ---------------- EXPLORE PAGE (/explore) ---------------- */
+  /* ---------------- LOOKUP (/lookup): a few filters, a list and a map ---------------- */
+  // For students who already know what they want ("Lille, computer science, France").
+  // Uses the same engine as the guided search, with the field acting as a filter, and widens
+  // step by step when nothing matches so the page never comes back empty.
+  const LOOKUP_FIELDS = [
+    ["cs_ai", "Computer Science, Data & AI", "Informatique, Data & IA"],
+    ["engineering", "Engineering & Industry", "Ingénierie & Industrie"],
+    ["business", "Business, Finance & Management", "Commerce, Finance & Gestion"],
+    ["health", "Medicine, Health & Biology", "Médecine, Santé & Biologie"],
+    ["law", "Law & Political Science", "Droit & Sciences Politiques"],
+    ["arts", "Arts, Design & Architecture", "Arts, Design & Architecture"],
+    ["humanities", "Humanities, Languages & Education", "Lettres, Langues & Sciences Humaines"],
+    ["sciences", "Math, Physics, Chemistry & Sports", "Maths, Physique, Chimie & STAPS"],
+  ];
+  const LOOKUP_MIN_FIELD_FIT = 50;
+
+  // Run a search; if it finds nothing, apply each widening step in turn until something comes back.
+  async function searchNeverEmpty(base, steps) {
+    const run = (body) => api.request("/api/search", { method: "POST", body: JSON.stringify(body) });
+    let body = base;
+    let res = await run(body);
+    const widened = [];
+    for (const step of steps) {
+      if ((res.results || []).length > 0) break;
+      if (step.when && !step.when(body)) continue;
+      body = step.apply(body);
+      widened.push(step.note);
+      res = await run(body);
+    }
+    return { res, body, widened };
+  }
+
+  function renderLookup(root) {
+    const fr = api.getLang() === "fr";
+    const tr = (en, frText) => (fr ? frText : en);
+    const params = new URLSearchParams(window.location.search);
+
+    const cityInp = el("input", {
+      id: "lk-city",
+      type: "text",
+      list: "lk-city-list",
+      autocomplete: "off",
+      placeholder: tr("Lille, Lyon, Berlin…", "Lille, Lyon, Berlin…"),
+      value: params.get("city") || "",
+    });
+    const cityList = el("datalist", { id: "lk-city-list" });
+    const fieldSel = el("select", { id: "lk-field" }, [
+      el("option", { value: "", text: tr("Any field", "Tous les domaines") }),
+      ...LOOKUP_FIELDS.map(([v, en, f]) => el("option", { value: v, text: fr ? f : en })),
+    ]);
+    fieldSel.value = params.get("field") || "";
+    const countrySel = countrySelect("lk-country", (params.get("country") || "").toUpperCase(), tr("Any country", "Tous les pays"));
+    const radiusSel = el("select", { id: "lk-radius" }, [
+      ["10", tr("In the city", "Dans la ville")],
+      ["25", "25 km"],
+      ["50", "50 km"],
+      ["100", "100 km"],
+    ].map(([v, text]) => el("option", { value: v, text })));
+    radiusSel.value = params.get("radius") || "10";
+    const budgetSel = el("select", { id: "lk-budget" }, [
+      ["", tr("Any tuition", "Tous frais")],
+      ["500", tr("Under €500 / year", "Moins de 500 € / an")],
+      ["3000", tr("Under €3,000 / year", "Moins de 3 000 € / an")],
+      ["10000", tr("Under €10,000 / year", "Moins de 10 000 € / an")],
+    ].map(([v, text]) => el("option", { value: v, text })));
+    budgetSel.value = params.get("budget") || "";
+    const sectorSel = el("select", { id: "lk-sector" }, [
+      ["", tr("Public or private", "Public ou privé")],
+      ["public", tr("Public only", "Public uniquement")],
+      ["private", tr("Private only", "Privé uniquement")],
+    ].map(([v, text]) => el("option", { value: v, text })));
+    sectorSel.value = params.get("sector") || "";
+
+    // Town suggestions for the city box, limited to the chosen country when there is one
+    const suggestCity = createPlaceSuggester(() => countrySel.value, () => {});
+    cityInp.addEventListener("input", () => {
+      suggestCity(cityInp.value, (found) => {
+        cityList.innerHTML = "";
+        found.slice(0, 8).forEach((p) => cityList.appendChild(el("option", { value: p.name, text: p.country || p.country_code })));
+      });
+    });
+
+    const field = (id, label, control) => el("div", { class: "field lookup-field" }, [el("label", { for: id, text: label }), control]);
+    const submitBtn = el("button", { type: "submit", class: "btn btn-primary lookup-submit", text: tr("Search", "Rechercher") });
+    const form = el("form", {
+      class: "lookup-bar",
+      role: "search",
+      onSubmit: (e) => {
+        e.preventDefault();
+        run();
+      },
+    }, [
+      field("lk-city", tr("City", "Ville"), el("div", {}, [cityInp, cityList])),
+      field("lk-field", tr("Field of study", "Domaine"), fieldSel),
+      field("lk-country", tr("Country", "Pays"), countrySel),
+      el("details", { class: "lookup-more" }, [
+        el("summary", { text: tr("More filters", "Plus de filtres") }),
+        el("div", { class: "lookup-more-grid" }, [
+          field("lk-radius", tr("Distance from the city", "Distance de la ville"), radiusSel),
+          field("lk-budget", tr("Tuition", "Frais"), budgetSel),
+          field("lk-sector", tr("Sector", "Statut"), sectorSel),
+        ]),
+      ]),
+      submitBtn,
+    ]);
+    if (params.get("radius") || params.get("budget") || params.get("sector")) form.querySelector(".lookup-more").open = true;
+
+    const resultsSlot = el("div", { class: "lookup-results", "aria-live": "polite" });
+    let map = null;
+    let seq = 0;
+
+    function currentFilters() {
+      return {
+        city: cityInp.value.trim(),
+        field: fieldSel.value,
+        country: countrySel.value,
+        radius: Number(radiusSel.value) || 10,
+        budget: budgetSel.value ? Number(budgetSel.value) : null,
+        sector: sectorSel.value,
+      };
+    }
+
+    function buildBody(f) {
+      return {
+        limit: 200,
+        query: "",
+        country_codes: f.country ? [f.country] : [],
+        target_cities: f.city ? [f.city] : [],
+        // The lookup is about the city typed here, not the student's home town
+        home_city: "",
+        home_country: f.country || "",
+        max_distance_km: f.city ? f.radius : null,
+        distance_importance: f.city ? 2 : 0,
+        fields: f.field ? [f.field] : [],
+        fields_importance: f.field ? 3 : 0,
+        min_field_fit: f.field ? LOOKUP_MIN_FIELD_FIT : null,
+        max_budget_eur: f.budget,
+        is_public: f.sector === "public" ? true : f.sector === "private" ? false : null,
+        preferences: [],
+      };
+    }
+
+    function wideningSteps(f) {
+      const steps = [];
+      if (f.city && f.radius < 50) {
+        steps.push({ apply: (b) => ({ ...b, max_distance_km: 50 }), note: tr("widened to 50 km around the city", "élargi à 50 km autour de la ville") });
+      }
+      if (f.field) {
+        steps.push({ apply: (b) => ({ ...b, min_field_fit: null }), note: tr("including schools with little sign of this field", "y compris des écoles peu marquées dans ce domaine") });
+      }
+      if (f.budget !== null || f.sector) {
+        steps.push({ apply: (b) => ({ ...b, max_budget_eur: null, is_public: null }), note: tr("without the tuition and sector filters", "sans les filtres de frais et de statut") });
+      }
+      if (f.city) {
+        steps.push({
+          apply: (b) => ({ ...b, target_cities: [], max_distance_km: null, distance_importance: 0 }),
+          note: f.country ? tr("across the whole country", "dans tout le pays") : tr("without the city", "sans la ville"),
+        });
+      }
+      if (f.country) {
+        steps.push({ apply: (b) => ({ ...b, country_codes: [], home_country: "" }), note: tr("across all of Europe", "dans toute l'Europe") });
+      }
+      return steps;
+    }
+
+    function syncUrl(f) {
+      const q = new URLSearchParams();
+      if (f.city) q.set("city", f.city);
+      if (f.field) q.set("field", f.field);
+      if (f.country) q.set("country", f.country);
+      if (f.city && f.radius !== 10) q.set("radius", String(f.radius));
+      if (f.budget !== null) q.set("budget", String(f.budget));
+      if (f.sector) q.set("sector", f.sector);
+      const qs = q.toString();
+      window.history.replaceState({}, "", `/lookup${qs ? `?${qs}` : ""}`);
+    }
+
+    function describe(f) {
+      const fieldLabel = LOOKUP_FIELDS.find(([v]) => v === f.field);
+      return [
+        f.city,
+        fieldLabel ? (fr ? fieldLabel[2] : fieldLabel[1]) : "",
+        f.country ? countryNames(f.country) : "",
+      ].filter(Boolean).join(" · ");
+    }
+
+    async function run() {
+      const mySeq = ++seq;
+      const f = currentFilters();
+      syncUrl(f);
+      submitBtn.disabled = true;
+      resultsSlot.innerHTML = "";
+      resultsSlot.appendChild(el("div", { class: "exp-loading", text: tr("Searching…", "Recherche…") }));
+      try {
+        const out = await searchNeverEmpty(buildBody(f), wideningSteps(f));
+        if (mySeq !== seq) return;
+        renderResults(f, out);
+      } catch (err) {
+        if (mySeq !== seq) return;
+        resultsSlot.innerHTML = "";
+        resultsSlot.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+      } finally {
+        if (mySeq === seq) submitBtn.disabled = false;
+      }
+    }
+
+    function renderResults(f, { res, widened }) {
+      const all = res.results || [];
+      let sortMode = f.city ? "near" : "match";
+      let shown = 30;
+      resultsSlot.innerHTML = "";
+      if (map) { map.remove(); map = null; }
+
+      const sortSel = el("select", { class: "lookup-sort", "aria-label": tr("Sort", "Trier") }, [
+        ["match", tr("Best match", "Meilleure correspondance")],
+        f.city ? ["near", tr("Nearest", "Plus proche")] : null,
+        ["tuition", tr("Lowest tuition", "Frais les plus bas")],
+        ["name", tr("Name", "Nom")],
+      ].filter(Boolean).map(([v, text]) => el("option", { value: v, text })));
+      sortSel.value = sortMode;
+
+      const what = describe(f);
+      const head = el("div", { class: "lookup-head" }, [
+        el("p", { class: "lookup-count" }, [
+          el("strong", { class: "tabular", text: String(all.length) }),
+          ` ${all.length === 1 ? tr("school", "établissement") : tr("schools", "établissements")}`,
+          what ? el("span", { class: "lookup-what", text: ` · ${what}` }) : null,
+        ].filter(Boolean)),
+        sortSel,
+      ]);
+      resultsSlot.appendChild(head);
+      const notes = (res.meta && res.meta.notes) || [];
+      if (f.city && notes.some((n) => n.code === "target_unresolved")) {
+        resultsSlot.appendChild(el("p", {
+          class: "lookup-widened",
+          text: tr(
+            `“${f.city}” isn't in our town list, so the distance could not be measured: showing ${f.country ? countryNames(f.country) : "all countries"} instead. Try a nearby larger town.`,
+            `« ${f.city} » ne figure pas dans notre liste de villes, la distance n'a pas pu être mesurée : résultats pour ${f.country ? countryNames(f.country) : "tous les pays"}. Essayez une ville plus grande à proximité.`
+          ),
+        }));
+      }
+      if (widened.length) {
+        resultsSlot.appendChild(el("p", {
+          class: "lookup-widened",
+          text: `${tr("Nothing matched every filter, so the search was", "Aucun résultat avec tous les filtres : la recherche a été")} ${widened.join(", ")}.`,
+        }));
+      }
+
+      const list = el("ol", { class: "lookup-list" });
+      const mapEl = el("div", { class: "lookup-map", role: "img", "aria-label": tr("Map of the results", "Carte des résultats") });
+      const moreBtn = el("button", { type: "button", class: "btn btn-secondary lookup-more-btn", text: tr("Show more", "Afficher plus") });
+      resultsSlot.appendChild(el("div", { class: "lookup-split" }, [
+        el("div", { class: "lookup-list-col" }, [list, moreBtn]),
+        el("div", { class: "lookup-map-col" }, mapEl),
+      ]));
+
+      const markers = new Map();
+      if (typeof L !== "undefined") {
+        map = L.map(mapEl, { scrollWheelZoom: false }).setView([48.5, 10.0], 5);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap", maxZoom: 18 }).addTo(map);
+        const bounds = [];
+        all.forEach((u) => {
+          if (!Number.isFinite(u.lat) || !Number.isFinite(u.lon)) return;
+          const m = L.marker([u.lat, u.lon]).addTo(map);
+          m.bindPopup(el("div", {}, [
+            el("strong", { style: "display:block;", text: u.name }),
+            el("span", { style: "display:block;font-size:12px;", text: `${u.city || ""} · ${fmtTuition(u)}` }),
+          ]));
+          m.on("click", () => {
+            const row = list.querySelector(`[data-uid="${u.id}"]`);
+            if (row) { row.scrollIntoView({ block: "nearest", behavior: "smooth" }); row.classList.add("is-active"); setTimeout(() => row.classList.remove("is-active"), 1200); }
+          });
+          markers.set(u.id, m);
+          bounds.push([u.lat, u.lon]);
+        });
+        if (bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 });
+        requestAnimationFrame(() => map && map.invalidateSize());
+      }
+
+      function sorted() {
+        const rows = all.slice();
+        const dist = (u) => u.target_distance_km ?? u.distance_km ?? Infinity;
+        const fee = (u) => u.tuition_annual_eur ?? Infinity;
+        if (sortMode === "near") rows.sort((a, b) => dist(a) - dist(b) || b.rank_score - a.rank_score);
+        else if (sortMode === "tuition") rows.sort((a, b) => fee(a) - fee(b));
+        else if (sortMode === "name") rows.sort((a, b) => a.name.localeCompare(b.name, api.getLang()));
+        return rows;
+      }
+
+      function row(u) {
+        const d = u.target_distance_km ?? null;
+        const meta = [
+          [u.city, countryNames(u.country_code)].filter(Boolean).join(", "),
+          d !== null && f.city ? `${d} km` : "",
+          u.category_name,
+        ].filter(Boolean).join(" · ");
+        const focusMarker = () => {
+          const m = markers.get(u.id);
+          if (m && map) { map.setView(m.getLatLng(), Math.max(map.getZoom(), 12)); m.openPopup(); }
+        };
+        return el("li", { "data-uid": String(u.id) }, el("button", {
+          type: "button",
+          class: "lookup-item",
+          onClick: () => openUniversityModal(u.id),
+          onMouseenter: focusMarker,
+          onFocus: focusMarker,
+        }, [
+          el("span", { class: "lookup-item-main" }, [
+            el("strong", { class: "lookup-item-name", text: u.name }),
+            el("span", { class: "lookup-item-meta", text: meta }),
+          ]),
+          el("span", { class: "lookup-item-side" }, [
+            el("span", { class: "lookup-item-fee tabular", text: fmtTuition(u) }),
+            el("span", { class: "lookup-item-unit", text: tr("per year", "par an") }),
+          ]),
+        ]));
+      }
+
+      function paint() {
+        list.innerHTML = "";
+        sorted().slice(0, shown).forEach((u) => list.appendChild(row(u)));
+        moreBtn.hidden = shown >= all.length;
+      }
+      sortSel.addEventListener("change", () => { sortMode = sortSel.value; paint(); });
+      moreBtn.addEventListener("click", () => { shown += 30; paint(); });
+      paint();
+    }
+
+    root.appendChild(el("section", { class: "page-section container lookup-page" }, [
+      el("header", { class: "lookup-intro" }, [
+        el("h1", { text: tr("Lookup", "Recherche rapide") }),
+        el("p", { class: "lookup-sub" }, [
+          tr("Type a city and a field to list every matching school. Not sure yet? ", "Tapez une ville et un domaine pour lister les écoles correspondantes. Pas encore décidé ? "),
+          el("a", { href: "/explore", onClick: (e) => { e.preventDefault(); navigate("/explore"); }, text: tr("Use the guided explorer", "Utilisez l'explorateur guidé") }),
+        ]),
+      ]),
+      form,
+      resultsSlot,
+    ]));
+
+    if (params.toString()) run();
+    else cityInp.focus();
+  }
+
   function renderExplore(root) {
     if (!state.onboarding.hydrated) {
       resetOnboarding();
@@ -4718,6 +5085,14 @@
         el("div", { style: "margin-bottom:18px;" }, [
           el("div", { class: "kicker", text: t("exp_kicker") }),
           el("h1", { style: "font-size:30px; margin-top:6px;", text: t("exp_title") }),
+          el("p", { class: "lookup-crosslink" }, [
+            fr ? "Vous savez déjà ce que vous cherchez ? " : "Already know what you want? ",
+            el("a", {
+              href: "/lookup",
+              onClick: (e) => { e.preventDefault(); navigate("/lookup"); },
+              text: fr ? "Recherche rapide par ville et domaine" : "Quick lookup by city and field",
+            }),
+          ]),
         ]),
         tabs,
         el("div", { class: "workspace-grid" }, [sidebar, el("div", { class: "exp-main-col" }, resultsSlot)]),
@@ -4797,6 +5172,7 @@
     else if (path === "/account") renderAccount(root);
     else if (path === "/admin") renderAdmin(root);
     else if (path === "/explore") renderExplore(root);
+    else if (path === "/lookup") renderLookup(root);
     else if (path === "/tutor") renderTutor(root);
     else if (window.UniSupRoutes && window.UniSupRoutes[path]) window.UniSupRoutes[path](root);
     else renderLanding(root);
