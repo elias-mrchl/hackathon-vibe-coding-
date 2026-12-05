@@ -1,8 +1,8 @@
 {
   "agent": 1,
   "role": "e1 : Lead Architect & Shared Contracts",
-  "status": "IN_PROGRESS",
-  "current_task": "Ajout d'une carte interactive Leaflet pour les choix d'écoles",
+  "status": "DONE",
+  "current_task": "Carte interactive Leaflet ajoutée avec marqueurs Parcoursup et synchro cartes",
   "files_touched": [
     "project/client/index.html",
     "project/client/css/base.css",
@@ -11,7 +11,7 @@
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T11:03:53Z",
+  "updated_at": "2026-12-05T11:04:31Z",
   "tokens": {
     "input": 0,
     "output": 0,
