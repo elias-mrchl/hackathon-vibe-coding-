@@ -1,6 +1,6 @@
 # 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 9 IAs
 > Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.
-> **Dernière mise à jour** : `2026-12-05 11:54:41`
+> **Dernière mise à jour** : `2026-12-05 11:55:23`
 
 ---
 
@@ -15,7 +15,7 @@
 
 | Agent | Rôle | Statut | Tokens | Tâche En Cours | Fichiers Verrouillés / Modifiés | Dépendances / Attentes |
 |---|---|---|---|---|---|---|
-| **Agent 1** | **e1 : Lead Architect & Shared Contracts** | 🟡 [EN COURS] | `0` (0x) | Épuration et mise en ordre de l'interface UniSup | `project/client/index.html`<br>`project/client/css/base.css`<br>`project/client/js/app.js` | - |
+| **Agent 1** | **e1 : Lead Architect & Shared Contracts** | 🟢 [TERMINÉ] | `0` (0x) | Interface épurée : 6 résultats max, filtres repliés, pagination Voir plus | `project/client/index.html`<br>`project/client/css/base.css`<br>`project/client/js/app.js` | - |
 | **Agent 2** | **Ar1 : Backend Core & API Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 3** | **WIWI : Frontend UI / Design System & Shell** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 4** | **Na1 : Frontend App & User Flows** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
