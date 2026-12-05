@@ -1744,9 +1744,19 @@
     const is_public = a.sector === "public" ? true : a.sector === "private" ? false : null;
 
     const prefs = [];
+    const prefIndexById = {};
     const addPref = (code, extra) => {
       const def = state.criteriaByCode[code];
-      if (def) prefs.push(Object.assign({ criterion_id: def.id }, extra));
+      if (!def) return;
+      const existingIdx = prefIndexById[def.id];
+      if (existingIdx !== undefined) {
+        const cur = prefs[existingIdx];
+        const nextWeight = Math.max(cur.weight || 0, extra.weight || 0);
+        Object.assign(cur, extra, { criterion_id: def.id, weight: nextWeight });
+        return;
+      }
+      prefIndexById[def.id] = prefs.length;
+      prefs.push(Object.assign({ criterion_id: def.id }, extra));
     };
 
     if (budget_max_eur !== null) {
