@@ -924,3 +924,14 @@ main > * {
     transform: none;
   }
 }
+
+/* Hero map: location pins in matte Ferrari red (Rosso Corsa, flat). */
+:root[data-theme] .atlas-pin-drop,
+:root[data-theme] .atlas-pin-green .atlas-pin-drop {
+  fill: #c8161d;
+}
+
+:root[data-theme] .atlas-pin-reticle,
+:root[data-theme] .atlas-pin-green .atlas-pin-reticle {
+  stroke: #c8161d;
+}
