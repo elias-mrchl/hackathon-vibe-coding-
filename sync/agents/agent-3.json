@@ -1,17 +1,17 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Expanded onboarding to 20 A-H criteria questions with I'm not sure button and enriched 219,571 DB criteria values",
+  "status": "IN_PROGRESS",
+  "current_task": "Scrape and store ALL 13 Parcoursup API datasets (~339k records) into SQLite DB",
   "files_touched": [
+    "project/server/schema.sql",
     "project/server/gov_api_service.py",
-    "project/server/seed_data.py",
-    "project/client/js/i18n.js",
-    "project/client/js/app.js"
+    "project/server/main.py",
+    "project/tests/test_gov_api.py"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T12:43:46Z",
+  "updated_at": "2026-12-05T12:53:20Z",
   "tokens": {
     "input": 0,
     "output": 0,
