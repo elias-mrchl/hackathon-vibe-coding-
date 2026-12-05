@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Restore button style from 6a707f8 redesign across pages",
+  "status": "DONE",
+  "current_task": "Restored gold/black button colours from original redesign on all pages",
   "files_touched": [
     "project/client/css/brand.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T20:50:51Z",
+  "updated_at": "2026-12-05T20:51:34Z",
   "tokens": {
     "input": 0,
     "output": 0,
