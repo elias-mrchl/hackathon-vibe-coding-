@@ -1,16 +1,16 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Added show/hide password eye toggle button to login and registration forms",
+  "status": "IN_PROGRESS",
+  "current_task": "Remove Press Enter hint text from onboarding UI",
   "files_touched": [
-    "project/client/css/base.css",
+    "project/client/js/app.js",
     "project/client/js/i18n.js",
-    "project/client/js/app.js"
+    "project/client/css/base.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T12:33:19Z",
+  "updated_at": "2026-12-05T12:34:23Z",
   "tokens": {
     "input": 0,
     "output": 0,
