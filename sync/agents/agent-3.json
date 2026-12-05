@@ -1,15 +1,15 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Suggestions page: clean rank/name/acceptance cards",
+  "status": "IN_PROGRESS",
+  "current_task": "Persist onboarding answers; edit them in Explore Advanced",
   "files_touched": [
     "project/client/js/app.js",
     "project/client/css/base.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T22:55:13Z",
+  "updated_at": "2026-12-05T22:55:37Z",
   "tokens": {
     "input": 0,
     "output": 0,
