@@ -1606,6 +1606,30 @@ a:focus-visible {
   }
 }
 
+.ob-q-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.ob-q-head-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.ob-q-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background-color: var(--blue-tint);
+  border: 1px solid var(--blue-border);
+  color: var(--blue-primary);
+}
+
 .ob-q-title {
   font-size: clamp(22px, 3vw, 28px);
   font-weight: 700;
@@ -1719,9 +1743,24 @@ a:focus-visible {
   margin-top: 22px;
 }
 
+.ob-auto-field {
+  position: relative;
+}
+
+.ob-auto-input-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-muted);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+}
+
 .ob-auto-wrap input[type="text"] {
   height: 46px;
-  padding: 0 14px;
+  padding: 0 14px 0 40px;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);

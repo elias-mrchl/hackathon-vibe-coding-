@@ -2000,7 +2000,13 @@
       }
     });
 
-    wrap.append(inp, list);
+    wrap.append(
+      el("div", { class: "ob-auto-field" }, [
+        el("span", { class: "ob-auto-input-icon" }, icon("mapPin", 18)),
+        inp,
+      ]),
+      list
+    );
     return wrap;
   }
 
@@ -2021,6 +2027,7 @@
       ob.answers.target_cities.forEach((place) => {
         tagsRow.appendChild(
           el("span", { class: "ob-tag" }, [
+            icon("mapPin", 13),
             el("span", { text: place }),
             el("button", {
               type: "button",
@@ -2107,7 +2114,14 @@
     });
 
     renderTags();
-    wrap.append(inp, list, tagsRow);
+    wrap.append(
+      el("div", { class: "ob-auto-field" }, [
+        el("span", { class: "ob-auto-input-icon" }, icon("mapPin", 18)),
+        inp,
+      ]),
+      list,
+      tagsRow
+    );
     return wrap;
   }
 
@@ -2153,6 +2167,7 @@
         const label = entry ? `${countryName(entry, lang)} (${entry.code})` : code;
         tagsRow.appendChild(
           el("span", { class: "ob-tag" }, [
+            icon("globe", 13),
             el("span", { text: label }),
             el("button", {
               type: "button",
@@ -2261,7 +2276,14 @@
     });
 
     renderTags();
-    wrap.append(inp, list, tagsRow);
+    wrap.append(
+      el("div", { class: "ob-auto-field" }, [
+        el("span", { class: "ob-auto-input-icon" }, icon("globe", 18)),
+        inp,
+      ]),
+      list,
+      tagsRow
+    );
     return wrap;
   }
 
@@ -3050,11 +3072,13 @@
               el("div", { class: "ob-progress-track" }, progressFill),
             ]),
             el("div", { class: "ob-swipe-header" }, [
-              el("div", { class: "ob-kicker-row" }, [
-                icon(QUESTION_ICONS[q.key] || "compass", 15),
-                el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
+              el("div", { class: "ob-q-head" }, [
+                el("span", { class: "ob-q-icon" }, icon(QUESTION_ICONS[q.key] || "compass", 22)),
+                el("div", { class: "ob-q-head-text" }, [
+                  el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
+                  el("h1", { class: "ob-q-title", text: q.title }),
+                ]),
               ]),
-              el("h1", { class: "ob-q-title", text: q.title }),
               el("p", { class: "ob-q-desc", text: q.desc }),
               el("div", { class: "ob-swipe-meta" }, [
                 el("span", { class: "tabular", text: optCounterText }),
@@ -3132,11 +3156,13 @@
 
     const animClass = ob.dir === "prev" ? "anim-prev" : ob.dir === "next" ? "anim-next" : "";
     const card = el("div", { class: `ob-card ${animClass}`.trim() }, [
-      el("div", { class: "ob-kicker-row" }, [
-        icon(QUESTION_ICONS[q.key] || "compass", 15),
-        el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
+      el("div", { class: "ob-q-head" }, [
+        el("span", { class: "ob-q-icon" }, icon(QUESTION_ICONS[q.key] || "compass", 22)),
+        el("div", { class: "ob-q-head-text" }, [
+          el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
+          el("h1", { class: "ob-q-title", text: q.title }),
+        ]),
       ]),
-      el("h1", { class: "ob-q-title", text: q.title }),
       el("p", { class: "ob-q-desc", text: q.desc }),
       bodyControl,
       el("div", { class: "ob-actions" }, [
