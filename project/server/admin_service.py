@@ -61,7 +61,7 @@ def list_users(
 
     rows = conn.execute(
         f"""
-        SELECT id, email, full_name, role, preferred_lang, home_country, home_city, created_at
+        SELECT id, email, full_name, role, university_id, preferred_lang, home_country, home_city, created_at
         FROM users
         WHERE {where_sql}
         ORDER BY CASE WHEN role = 'admin' THEN 0 ELSE 1 END, id DESC
@@ -100,6 +100,8 @@ def update_user_role(
 
     if target_user_id == actor_user_id and role != "admin":
         return 400, {"error": "Cannot remove your own admin role"}
+    if row["role"] == "school":
+        return 403, {"error": msg("forbidden", lang)}  # school accounts are managed from their own admin tab
 
     conn.execute("UPDATE users SET role = ? WHERE id = ?", (role, target_user_id))
     conn.commit()

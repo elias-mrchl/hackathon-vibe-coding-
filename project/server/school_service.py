@@ -88,6 +88,47 @@ def create_school_account(
     }
 
 
+def list_school_accounts(
+    conn: sqlite3.Connection,
+    query: Mapping[str, list[str]],
+    lang: str,
+) -> tuple[int, dict[str, Any]]:
+    """School accounts with their university, for the admin console (never any credential)."""
+    limit = max(1, min(as_int(query.get("limit", ["50"])[0]) or 50, MAX_PAGE_SIZE))
+    offset = max(0, as_int(query.get("offset", ["0"])[0]) or 0)
+    tokens = query_tokens(query.get("q", [""])[0])
+    rows = conn.execute(
+        """
+        SELECT u.id, u.email, u.full_name, u.created_at,
+               un.id AS university_id, un.name_en, un.name_fr, un.city, un.country_code
+        FROM users u JOIN universities un ON un.id = u.university_id
+        WHERE u.role = 'school'
+        ORDER BY u.id DESC
+        """
+    ).fetchall()
+    if tokens:
+        rows = [
+            r for r in rows
+            if all(t in fold(f"{r['email']} {r['full_name']} {r['name_en']} {r['name_fr']} {r['city']}") for t in tokens)
+        ]
+    accounts = [
+        {
+            "id": r["id"],
+            "email": r["email"],
+            "full_name": r["full_name"],
+            "created_at": r["created_at"],
+            "university": {
+                "id": r["university_id"],
+                "name": pick_localized(r, "name", lang),
+                "city": r["city"],
+                "country_code": r["country_code"],
+            },
+        }
+        for r in rows[offset : offset + limit]
+    ]
+    return 200, {"school_accounts": accounts, "total_count": len(rows), "limit": limit, "offset": offset}
+
+
 # ---- student side -------------------------------------------------------------------------------
 
 

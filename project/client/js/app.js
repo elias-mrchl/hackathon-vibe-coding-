@@ -3714,7 +3714,7 @@
               el("td", { text: u.email }),
               el("td", { text: u.full_name || "—" }),
               el("td", {}, el("strong", { text: u.role })),
-              el("td", {}, isSelf ? el("span", { class: "brand-sub", text: "Current" }) : el("button", {
+              el("td", {}, isSelf ? el("span", { class: "brand-sub", text: "Current" }) : u.role === "school" ? el("span", { class: "brand-sub", text: t("adm_school_managed") }) : el("button", {
                 type: "button",
                 class: "btn btn-secondary btn-sm",
                 text: nextRole === "admin" ? t("adm_make_admin") : t("adm_make_student"),
@@ -3778,6 +3778,7 @@
       { id: "universities", label: t("adm_tab_universities") },
       { id: "criteria", label: t("adm_tab_criteria") },
       { id: "users", label: t("adm_tab_users") },
+      { id: "schools", label: t("adm_tab_schools") },
     ];
     const body = el("div");
     const tabBar = el("div", { class: "segmented-tabs" }, tabs.map((tab) => el("button", {
@@ -3799,6 +3800,7 @@
     if (state.adminTab === "universities") renderAdminUniversities(body);
     else if (state.adminTab === "criteria") renderAdminCriteria(body);
     else if (state.adminTab === "users") renderAdminUsers(body);
+    else if (state.adminTab === "schools" && window.UniSupSchool) window.UniSupSchool.renderAdminSchools(body);
     else renderAdminOverview(body);
   }
 

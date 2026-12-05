@@ -101,13 +101,14 @@ The response has `results`, `total_matched` and `meta` (`home`, `notes`, `consid
 ## School space and messaging
 
 A **school account** belongs to one university. It is never self-service (anyone could claim to be a
-university): an admin creates it with `POST /api/admin/schools`, or from the command line, which prints a
-generated password once:
+university) and the **admin console is the only way to get one**: sign in as an admin, open `/admin`, tab
+*School accounts*, pick the university, enter the contact email and an initial password (the *Generate* button
+makes a strong one) and give the shown login to the school. There is no command-line or registration path, and
+the role cannot be granted by editing a user's role either. The first admin comes from
+`UNISUP_ADMIN_EMAIL` / `UNISUP_ADMIN_PASSWORD` or `python3 -m project.server.admin_service <email> <password>`.
 
-```bash
-python3 -m project.server.school_admin create --email admissions@univ.example --university tu-munich
-python3 -m project.server.school_admin demo --university tu-munich     # school login + 6 sample applicants
-```
+For a demo, once a school account exists for a university, `python3 -m project.server.school_demo --university tu-munich`
+adds six sample applicants and a few messages to it (it refuses to run for a university without a school account).
 
 * **Students** apply from a university's detail dialog. Applying needs an explicit consent to share their name,
   country, grade, budget and study wishes (`share_profile: true`); withdrawing takes the profile back.
@@ -125,5 +126,5 @@ python3 -m project.server.school_admin demo --university tu-munich     # school 
 | `POST /api/applications`, `GET /api/applications/mine`, `POST /api/applications/{id}/withdraw` | student |
 | `GET /api/school/overview`, `GET /api/school/students`, `GET` / `PUT /api/school/students/{application_id}` | school |
 | `GET /api/messages/threads`, `GET /api/messages/threads/{id}`, `POST /api/messages`, `POST /api/messages/threads/{id}/messages`, `GET /api/messages/unread` | student, school |
-| `POST /api/admin/schools` | admin |
+| `POST /api/admin/schools`, `GET /api/admin/schools` | admin |
 

@@ -462,3 +462,33 @@
     min-height: 72px;
   }
 }
+
+/* Admin: school account form */
+.school-password-row {
+  display: flex;
+  gap: 10px;
+}
+
+.school-password-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.school-created .key-value-list {
+  margin: 10px 0 12px;
+}
+
+.school-created p {
+  margin: 0;
+  font-weight: 700;
+}
+
+@media (max-width: 767px) {
+  .school-password-row {
+    flex-direction: column;
+  }
+
+  .school-password-row input {
+    flex: none;
+  }
+}
