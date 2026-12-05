@@ -172,65 +172,94 @@ h3, h4 {
 }
 
 /* Buttons ----------------------------------------------------------------------------------- */
+/* Buttons keep the look they had before the redesign (f7d289e): rounded 8px, sentence case,
+   blue primary. The redesign zeroes --radius-*, so radii are set explicitly here. */
 
-.btn {
-  min-height: 48px;
-  padding: 0 24px;
-  border-radius: 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+:root {
+  --btn-radius: 8px;
 }
 
-.btn-sm {
-  min-height: 40px;
+:root[data-theme="light"] {
+  --btn-primary: #1d4ed8;
+  --btn-primary-hover: #1e40af;
+  --btn-green: #15803d;
+  --btn-green-hover: #166534;
+}
+
+:root[data-theme="dark"] {
+  --btn-primary: #2563eb;
+  --btn-primary-hover: #1d4ed8;
+  --btn-green: #15803d;
+  --btn-green-hover: #166534;
+}
+
+:root[data-theme] .btn {
+  min-height: 42px;
   padding: 0 16px;
-  font-size: 11px;
+  border-radius: var(--btn-radius);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.btn svg {
-  transition: transform 0.18s ease;
+:root[data-theme] .btn-sm {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
 }
 
-.btn:hover svg {
-  transform: translateX(4px);
+:root[data-theme] .btn-primary {
+  background-color: var(--btn-primary);
+  border-color: var(--btn-primary);
+  color: #ffffff;
 }
 
-:root[data-theme] .btn-primary,
+:root[data-theme] .btn-primary:hover {
+  background-color: var(--btn-primary-hover);
+  border-color: var(--btn-primary-hover);
+  color: #ffffff;
+}
+
 :root[data-theme] .btn-green {
-  background-color: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background-color: var(--btn-green);
+  border-color: var(--btn-green);
+  color: #ffffff;
 }
 
-:root[data-theme] .btn-primary:hover,
 :root[data-theme] .btn-green:hover {
-  background-color: var(--accent-hover);
-  border-color: var(--accent-hover);
-  color: var(--on-accent);
+  background-color: var(--btn-green-hover);
+  border-color: var(--btn-green-hover);
+  color: #ffffff;
 }
 
-.btn-secondary {
+:root[data-theme] .btn-secondary {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  color: var(--ink-primary);
+}
+
+:root[data-theme] .btn-secondary:hover {
+  background-color: var(--bg-muted);
+  color: var(--ink-primary);
+}
+
+:root[data-theme] .btn-ghost {
   background-color: transparent;
-  border: 1px solid var(--ink-primary);
+  border-color: transparent;
+  color: var(--ink-secondary);
+  text-decoration: none;
+}
+
+:root[data-theme] .btn-ghost:hover {
+  background-color: var(--bg-muted);
   color: var(--ink-primary);
 }
 
-.btn-secondary:hover {
-  background-color: var(--ink-primary);
-  color: var(--bg-canvas);
-}
-
-.btn-ghost {
-  color: var(--ink-primary);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.btn-danger-outline {
-  border-radius: 0;
+:root[data-theme] .btn-danger-outline,
+:root[data-theme] .btn-danger {
+  border-radius: var(--btn-radius);
 }
 
 .btn:disabled {
@@ -248,29 +277,35 @@ textarea:focus-visible,
   outline-offset: 3px;
 }
 
-/* Hexagon controls */
-.btn-circle-next,
-.drawer-close-btn {
-  width: 56px;
-  height: 56px;
+/* Round icon buttons, as before the redesign */
+:root[data-theme] .btn-circle-next {
+  width: 48px;
+  height: 48px;
   border: none;
-  border-radius: 0;
-  clip-path: var(--hex);
-  background-color: var(--accent);
-  color: var(--on-accent);
+  border-radius: 9999px;
+  clip-path: none;
+  background-color: var(--btn-primary);
+  color: #ffffff;
 }
 
-.btn-circle-next:hover,
-.drawer-close-btn:hover {
-  background-color: var(--accent-hover);
-  color: var(--on-accent);
+:root[data-theme] .btn-circle-next:hover {
+  background-color: var(--btn-primary-hover);
+  color: #ffffff;
 }
 
-.btn-circle-next:focus-visible,
-.drawer-close-btn:focus-visible {
-  outline: none;
-  background-color: var(--ink-primary);
-  color: var(--bg-canvas);
+:root[data-theme] .drawer-close-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 9999px;
+  clip-path: none;
+  background-color: var(--bg-surface);
+  color: var(--ink-secondary);
+}
+
+:root[data-theme] .drawer-close-btn:hover {
+  background-color: var(--bg-muted);
+  color: var(--ink-primary);
 }
 
 /* Full-screen menu -------------------------------------------------------------------------- */
@@ -657,8 +692,8 @@ main {
 }
 
 .segmented-btn.active {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--btn-primary);
+  color: #ffffff;
 }
 
 .results-table th {
