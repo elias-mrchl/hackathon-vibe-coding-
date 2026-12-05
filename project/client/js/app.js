@@ -44,6 +44,7 @@
       step: 0,
       optIdx: 0,
       swipeHistory: [],
+      mode: loadOnboardingMode(),
       currentKey: "",
       revisitAll: false,
       savedKeys: {},
@@ -107,6 +108,7 @@
       step: 0,
       optIdx: 0,
       swipeHistory: [],
+      mode: loadOnboardingMode(),
       currentKey: "",
       revisitAll,
       savedKeys,
@@ -942,6 +944,26 @@
 
   function isPhoneViewport() {
     return window.matchMedia("(max-width: 767px)").matches;
+  }
+
+  function loadOnboardingMode() {
+    try {
+      const saved = localStorage.getItem("unisup_onb_mode");
+      if (saved === "swipe" || saved === "list") return saved;
+    } catch (_) {}
+    return "auto";
+  }
+
+  function saveOnboardingMode(mode) {
+    try {
+      localStorage.setItem("unisup_onb_mode", mode);
+    } catch (_) {}
+  }
+
+  function isSwipeModeActive(ob) {
+    if (ob.mode === "swipe") return true;
+    if (ob.mode === "list") return false;
+    return isPhoneViewport();
   }
 
   // All EU member states plus the EFTA countries that take part in Erasmus+.
@@ -2501,7 +2523,52 @@
       .replace("{n}", String(ob.step + 1))
       .replace("{total}", String(questions.length));
 
-    if (isPhoneViewport() && Array.isArray(q.options) && q.options.length > 0) {
+    const swipeActive = isSwipeModeActive(ob);
+    const hasSwipeOptions = Array.isArray(q.options) && q.options.length > 0;
+    const modeSwitch = hasSwipeOptions
+      ? el("div", { class: "ob-mode-switch", role: "group", "aria-label": "Onboarding mode" }, [
+          el("button", {
+            type: "button",
+            class: `ob-mode-btn${!swipeActive ? " active" : ""}`,
+            "aria-pressed": String(!swipeActive),
+            onClick: () => {
+              ob.mode = "list";
+              saveOnboardingMode("list");
+              ob.optIdx = 0;
+              renderRoute();
+            },
+          }, [
+            svgIcon([
+              ["line", { x1: "8", y1: "6", x2: "21", y2: "6" }],
+              ["line", { x1: "8", y1: "12", x2: "21", y2: "12" }],
+              ["line", { x1: "8", y1: "18", x2: "21", y2: "18" }],
+              ["line", { x1: "3", y1: "6", x2: "3.01", y2: "6" }],
+              ["line", { x1: "3", y1: "12", x2: "3.01", y2: "12" }],
+              ["line", { x1: "3", y1: "18", x2: "3.01", y2: "18" }],
+            ], 14, 2.2),
+            el("span", { text: t("onb_mode_list") }),
+          ]),
+          el("button", {
+            type: "button",
+            class: `ob-mode-btn${swipeActive ? " active" : ""}`,
+            "aria-pressed": String(swipeActive),
+            onClick: () => {
+              ob.mode = "swipe";
+              saveOnboardingMode("swipe");
+              ob.optIdx = 0;
+              renderRoute();
+            },
+          }, [
+            svgIcon([
+              ["rect", { x: "5", y: "4", width: "14", height: "16", rx: "2" }],
+              ["path", { d: "M9 2h6" }],
+            ], 14, 2.2),
+            el("span", { text: t("onb_mode_swipe") }),
+          ]),
+        ])
+      : null;
+
+    if (swipeActive && hasSwipeOptions) {
       if (ob.optIdx < 0 || ob.optIdx >= q.options.length) ob.optIdx = 0;
       const opt = q.options[ob.optIdx];
       const val = ob.answers[q.key];
@@ -2687,7 +2754,7 @@
             el("div", { class: "ob-progress-wrap" }, [
               el("div", { class: "ob-progress-meta" }, [
                 el("span", { class: "tabular", text: counterText }),
-                pctLabel,
+                el("div", { class: "ob-progress-right" }, [modeSwitch, pctLabel].filter(Boolean)),
               ]),
               el("div", { class: "ob-progress-track" }, progressFill),
             ]),
@@ -2737,8 +2804,13 @@
         ])
       );
       window._obAdvanceHandler = () => flyOutAndCommit("keep");
+      window._obSwipeLeftHandler = () => flyOutAndCommit("pass");
+      window._obSwipeRightHandler = () => flyOutAndCommit("keep");
       return;
     }
+
+    window._obSwipeLeftHandler = null;
+    window._obSwipeRightHandler = null;
 
     const actionBtn = isLast
       ? el("button", {
@@ -2805,7 +2877,7 @@
           el("div", { class: "ob-progress-wrap" }, [
             el("div", { class: "ob-progress-meta" }, [
               el("span", { class: "tabular", text: counterText }),
-              pctLabel,
+              el("div", { class: "ob-progress-right" }, [modeSwitch, pctLabel].filter(Boolean)),
             ]),
             el("div", { class: "ob-progress-track" }, progressFill),
           ]),
@@ -3516,15 +3588,29 @@
         if (modal) modal.remove();
         return;
       }
-      if (e.key === "Enter" && !e.defaultPrevented && window.location.pathname === "/onboarding" && !state.onboarding.done) {
+      if (window.location.pathname === "/onboarding" && !state.onboarding.done) {
         const drawerOpen = !document.getElementById("nav-drawer")?.hidden;
         const modalOpen = Boolean(document.getElementById("uni-detail-modal"));
         if (drawerOpen || modalOpen || activeLangDropdown) return;
         const tag = document.activeElement?.tagName;
-        if (tag === "BUTTON" || tag === "A") return;
-        if (typeof window._obAdvanceHandler === "function") {
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+        if (e.key === "ArrowLeft" && typeof window._obSwipeLeftHandler === "function") {
           e.preventDefault();
-          window._obAdvanceHandler();
+          window._obSwipeLeftHandler();
+          return;
+        }
+        if (e.key === "ArrowRight" && typeof window._obSwipeRightHandler === "function") {
+          e.preventDefault();
+          window._obSwipeRightHandler();
+          return;
+        }
+        if (e.key === "Enter" && !e.defaultPrevented) {
+          if (tag === "BUTTON" || tag === "A") return;
+          if (typeof window._obAdvanceHandler === "function") {
+            e.preventDefault();
+            window._obAdvanceHandler();
+          }
         }
       }
     });
