@@ -395,6 +395,15 @@
     return controller;
   }
 
+  function syncThemeControls(mode) {
+    const active = mode || (window.UniSupTheme ? window.UniSupTheme.getTheme() : "light");
+    document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+      const isSelected = btn.getAttribute("data-theme-choice") === active;
+      btn.classList.toggle("active", isSelected);
+      btn.setAttribute("aria-pressed", String(isSelected));
+    });
+  }
+
   function updateHeader() {
     const path = window.location.pathname || "/";
     document.querySelectorAll(".nav-link, .drawer-link").forEach((a) => {
@@ -402,15 +411,24 @@
     });
     const lang = api.getLang();
     document.documentElement.lang = lang;
-    const langSelect = document.getElementById("lang-select");
-    if (langSelect && langSelect.value !== lang) {
-      langSelect.value = lang;
+    ["lang-select", "drawer-lang-select"].forEach((id) => {
+      const sel = document.getElementById(id);
+      if (sel && sel.value !== lang) {
+        sel.value = lang;
+      }
+    });
+
+    const signedIn = Boolean(state.user);
+    const dOnb = document.getElementById("drawer-onboarding-link");
+    if (dOnb) {
+      dOnb.setAttribute("data-i18n", signedIn ? "acc_re_onboard" : "drawer_onboarding");
+      dOnb.hidden = false;
     }
+
     document.querySelectorAll("[data-i18n]").forEach((node) => {
       node.textContent = t(node.getAttribute("data-i18n"));
     });
 
-    const signedIn = Boolean(state.user);
     const navAcc = document.getElementById("nav-account-link");
     if (navAcc) navAcc.hidden = !signedIn;
     document.getElementById("header-login-btn").hidden = signedIn;
@@ -425,15 +443,17 @@
       }
     }
     const dAcc = document.getElementById("drawer-account-link");
-    const dOnb = document.getElementById("drawer-onboarding-link");
     const dLogout = document.getElementById("drawer-logout-btn");
+    const dFooter = document.getElementById("drawer-footer");
     const dLogin = document.getElementById("drawer-login-link");
     const dReg = document.getElementById("drawer-register-link");
     if (dAcc) dAcc.hidden = !signedIn;
-    if (dOnb) dOnb.hidden = !signedIn;
     if (dLogout) dLogout.hidden = !signedIn;
+    if (dFooter) dFooter.hidden = !signedIn;
     if (dLogin) dLogin.hidden = signedIn;
     if (dReg) dReg.hidden = signedIn;
+
+    syncThemeControls();
   }
 
   function openDrawer() {
@@ -448,6 +468,7 @@
   }
 
   function closeDrawer() {
+    closeOpenLangDropdown();
     const drawer = document.getElementById("nav-drawer");
     const scrim = document.getElementById("drawer-scrim");
     const btn = document.getElementById("menu-toggle-btn");
@@ -3191,6 +3212,18 @@
       }
     });
 
+    async function handleGlobalLangChange(code) {
+      api.setLang(code);
+      ["lang-select", "drawer-lang-select"].forEach((id) => {
+        const sel = document.getElementById(id);
+        if (sel && sel.value !== code) {
+          sel.value = code;
+        }
+      });
+      await loadMetadata();
+      renderRoute();
+    }
+
     const nativeLangSelect = document.getElementById("lang-select");
     if (nativeLangSelect) {
       const headerLangDd = createLangDropdown({
@@ -3198,13 +3231,38 @@
         value: api.getLang(),
         compact: true,
         ariaLabel: nativeLangSelect.getAttribute("aria-label") || "Language",
-        onChange: async (code) => {
-          api.setLang(code);
-          await loadMetadata();
-          renderRoute();
-        },
+        onChange: handleGlobalLangChange,
       });
       nativeLangSelect.replaceWith(headerLangDd.el);
+    }
+
+    const drawerLangSlot = document.getElementById("drawer-lang-slot");
+    if (drawerLangSlot) {
+      const drawerLangDd = createLangDropdown({
+        id: "drawer-lang-select",
+        value: api.getLang(),
+        compact: false,
+        ariaLabel: t("drawer_lang_label"),
+        onChange: handleGlobalLangChange,
+      });
+      drawerLangSlot.innerHTML = "";
+      drawerLangSlot.appendChild(drawerLangDd.el);
+    }
+
+    document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.getAttribute("data-theme-choice");
+        if (window.UniSupTheme) {
+          window.UniSupTheme.setTheme(mode);
+        } else {
+          document.documentElement.setAttribute("data-theme", mode);
+        }
+        syncThemeControls(mode);
+      });
+    });
+    if (window.UniSupTheme) {
+      window.UniSupTheme.onChange(syncThemeControls);
+      syncThemeControls(window.UniSupTheme.getTheme());
     }
 
     window.addEventListener("popstate", renderRoute);

@@ -2,18 +2,35 @@
   "agent": 8,
   "role": "Gemini-N1 : Frontend UX, DB & QA (branche Gemini-N1)",
   "status": "DONE",
-  "current_task": "[Gemini-N1] Fixed language dropdown UX (fluid full-click custom selector on /register and header)",
-  "files_touched": [],
+  "current_task": "[Gemini-N1] Add dark/light mode (theme.css + theme.js) and complete right drawer (all pages + Settings: theme + 24 EU languages)",
+  "files_touched": [
+    "project/client/index.html",
+    "project/client/css/base.css",
+    "project/client/css/theme.css",
+    "project/client/js/theme.js",
+    "project/client/js/i18n.js",
+    "project/client/js/app.js"
+  ],
   "exposes": [
     "Custom fluid full-click language dropdown (#reg-lang, #lang-select)"
   ],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T14:49:28Z",
+  "updated_at": "2026-12-05T15:19:31Z",
   "tokens": {
     "input": 0,
     "output": 0,
     "total": 0,
     "calls": 0,
     "estimated_cost_usd": 0.0
-  }
+  },
+  "task": "Menu déroulant droit complet (toutes les pages + paramètres Clair/Sombre + 24 langues UE) implémenté et validé par tests (46 tests Python, moteur C, Chrome E2E).",
+  "files": [
+    "project/client/index.html",
+    "project/client/css/base.css",
+    "project/client/css/theme.css",
+    "project/client/js/theme.js",
+    "project/client/js/i18n.js",
+    "project/client/js/app.js",
+    "project/tests/test_api.py"
+  ]
 }
