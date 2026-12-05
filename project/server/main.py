@@ -565,28 +565,8 @@ def create_server(
     return ThreadingHTTPServer((host, port), BoundHandler)
 
 
-def _load_dotenv(env_path: Optional[Path] = None) -> None:
-    """Load non-empty KEY=VALUE entries from .env without overriding shell env."""
-    path = env_path or (config.PROJECT_ROOT.parent / ".env")
-    if not path.is_file():
-        return
-    for raw in path.read_text(encoding="utf-8").splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        if line.startswith("export "):
-            line = line[7:].strip()
-        key, val = line.split("=", 1)
-        key = key.strip()
-        val = val.strip()
-        if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
-            val = val[1:-1]
-        if key and val:
-            os.environ.setdefault(key, val)
-
-
 def main() -> None:
-    _load_dotenv()
+    config.load_dotenv()
     server = create_server(seed_universities=True)
     admin_email = os.environ.get("UNISUP_ADMIN_EMAIL", "").strip()
     admin_password = os.environ.get("UNISUP_ADMIN_PASSWORD", "")

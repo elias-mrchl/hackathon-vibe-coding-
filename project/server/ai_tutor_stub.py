@@ -37,14 +37,15 @@ def generate_tutor_stub_advice(
     user: Optional[Mapping[str, Any]],
     payload: Mapping[str, Any],
     lang: str,
+    reason: str = "tutor_stub_msg",
 ) -> tuple[int, dict[str, Any]]:
-    """Return structured bilingual stub guidance for future AI integration."""
+    """Return sample guidance; `reason` is the i18n key telling the student why it is not a live answer."""
     prompt_text = str(payload.get("prompt", "")).strip()
     target_career = str(payload.get("target_career", "")).strip()
 
     response = {
         "status": "stub",
-        "message": msg("tutor_stub_msg", lang),
+        "message": msg(reason, lang),
         "lang": lang,
         "recommended_criteria_codes": [
             "tuition_annual_eur",
