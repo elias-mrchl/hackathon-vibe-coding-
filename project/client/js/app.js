@@ -2,39 +2,62 @@
   const api = window.UniSupApi;
   let criteriaGroups = [];
 
+  const SURPRISE_QUERIES = [
+    "informatique",
+    "architecture",
+    "cinéma",
+    "biologie",
+    "robotique",
+    "journalisme",
+    "psychologie",
+    "aéronautique",
+  ];
+
   function t(key) {
-    const dict = window.UNISUP_I18N[api.getLang()] || window.UNISUP_I18N.en;
-    return dict[key] || key;
+    const dict = window.UNISUP_I18N[api.getLang()] || window.UNISUP_I18N.fr;
+    return dict[key] ?? key;
   }
 
   function applyTranslations() {
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       el.textContent = t(el.dataset.i18n);
     });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      el.placeholder = t(el.dataset.i18nPlaceholder);
+    });
   }
 
   function renderAuth(user) {
     const status = document.getElementById("auth-status");
+    const openBtn = document.getElementById("open-auth-btn");
     const logoutBtn = document.getElementById("logout-btn");
     if (user) {
-      status.textContent = t("signed_in_as") + " " + (user.full_name || user.email);
+      status.textContent = `${t("signed_in_as")} ${user.full_name || user.email}`;
+      status.hidden = false;
+      openBtn.hidden = true;
       logoutBtn.hidden = false;
     } else {
-      status.textContent = t("guest");
+      status.textContent = "";
+      status.hidden = true;
+      openBtn.hidden = false;
       logoutBtn.hidden = true;
     }
   }
 
   async function loadCategories() {
-    const data = await api.request("/api/categories");
-    const select = document.getElementById("category-select");
-    select.innerHTML = `<option value="">${t("all_categories")}</option>`;
-    data.categories.forEach((c) => {
-      const opt = document.createElement("option");
-      opt.value = c.id;
-      opt.textContent = c.name;
-      select.appendChild(opt);
-    });
+    try {
+      const data = await api.request("/api/categories");
+      const select = document.getElementById("category-select");
+      select.innerHTML = `<option value="">${t("all_categories")}</option>`;
+      (data.categories || []).forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = c.name;
+        select.appendChild(opt);
+      });
+    } catch {
+      // Optional metadata; ignore if unavailable
+    }
   }
 
   function renderCriterionInput(c) {
@@ -50,7 +73,7 @@
     if (c.value_type === "boolean") {
       const sel = document.createElement("select");
       sel.className = "crit-target";
-      sel.innerHTML = '<option value="">--</option><option value="true">Yes</option><option value="false">No</option>';
+      sel.innerHTML = '<option value="">--</option><option value="true">Oui</option><option value="false">Non</option>';
       row.appendChild(sel);
     } else if (c.value_type === "enum") {
       const sel = document.createElement("select");
@@ -85,18 +108,22 @@
   }
 
   async function loadCriteria() {
-    const data = await api.request("/api/criteria");
-    criteriaGroups = data.groups || [];
-    const container = document.getElementById("criteria-container");
-    container.innerHTML = "";
-    criteriaGroups.forEach((g) => {
-      const fs = document.createElement("fieldset");
-      const legend = document.createElement("legend");
-      legend.textContent = `${g.code}. ${g.name} (${g.criteria.length})`;
-      fs.appendChild(legend);
-      g.criteria.forEach((c) => fs.appendChild(renderCriterionInput(c)));
-      container.appendChild(fs);
-    });
+    try {
+      const data = await api.request("/api/criteria");
+      criteriaGroups = data.groups || [];
+      const container = document.getElementById("criteria-container");
+      container.innerHTML = "";
+      criteriaGroups.forEach((g) => {
+        const fs = document.createElement("fieldset");
+        const legend = document.createElement("legend");
+        legend.textContent = `${g.name}`;
+        fs.appendChild(legend);
+        g.criteria.forEach((c) => fs.appendChild(renderCriterionInput(c)));
+        container.appendChild(fs);
+      });
+    } catch {
+      // Optional advanced criteria
+    }
   }
 
   function collectPreferences() {
@@ -122,29 +149,189 @@
     return prefs;
   }
 
-  function renderResults(data) {
+  function createMeter(labelText, percentValue) {
+    const pct = Math.max(0, Math.min(100, Math.round(Number(percentValue) || 0)));
+    const wrap = document.createElement("div");
+    wrap.className = "card-meter";
+
+    const label = document.createElement("div");
+    label.className = "meter-label";
+    const left = document.createElement("span");
+    left.textContent = labelText;
+    const right = document.createElement("span");
+    right.textContent = `${pct}%`;
+    label.append(left, right);
+
+    const track = document.createElement("div");
+    track.className = "meter-track";
+    const fill = document.createElement("div");
+    fill.className = "meter-fill";
+    fill.style.width = `${pct}%`;
+    track.appendChild(fill);
+
+    wrap.append(label, track);
+    return wrap;
+  }
+
+  function renderCards(items) {
     const container = document.getElementById("results-container");
-    if (!data.results || data.results.length === 0) {
-      container.innerHTML = `<p>${t("no_results")}</p>`;
+    const countPill = document.getElementById("results-count");
+    container.innerHTML = "";
+
+    if (!items || items.length === 0) {
+      countPill.hidden = true;
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = t("no_results");
+      container.appendChild(empty);
       return;
     }
-    container.innerHTML = "";
-    data.results.forEach((u) => {
+
+    countPill.textContent = String(items.length);
+    countPill.hidden = false;
+
+    items.forEach((item) => {
       const card = document.createElement("article");
       card.className = "result-card";
-      const title = document.createElement("strong");
-      title.textContent = u.name;
-      const meta = document.createTextNode(
-        ` (${u.city}, ${u.country_code}) — ${u.category_name}`
-      );
-      const metrics = document.createElement("div");
-      metrics.textContent =
-        `Match: ${u.match_score}% | Admission: ${u.admission_probability}% | Tuition: €${u.tuition_annual_eur}/yr`;
-      card.appendChild(title);
-      card.appendChild(meta);
-      card.appendChild(metrics);
+
+      const top = document.createElement("div");
+      top.className = "card-top";
+
+      const heading = document.createElement("div");
+      const title = document.createElement("h3");
+      title.className = "card-title";
+      title.textContent = item.title;
+
+      const place = document.createElement("p");
+      place.className = "card-place";
+      place.textContent = item.subtitle;
+      heading.append(title, place);
+      top.appendChild(heading);
+
+      if (item.badge) {
+        const badge = document.createElement("span");
+        badge.className = "card-badge";
+        badge.textContent = item.badge;
+        top.appendChild(badge);
+      }
+
+      card.appendChild(top);
+
+      if (item.meterValue !== null && item.meterValue !== undefined) {
+        card.appendChild(createMeter(item.meterLabel, item.meterValue));
+      }
+
+      const footer = document.createElement("div");
+      footer.className = "card-footer";
+      const meta = document.createElement("span");
+      meta.textContent = item.footerText || "";
+      footer.appendChild(meta);
+
+      if (item.link) {
+        const a = document.createElement("a");
+        a.className = "card-link";
+        a.href = item.link;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = t("see_sheet");
+        footer.appendChild(a);
+      }
+
+      card.appendChild(footer);
       container.appendChild(card);
     });
+  }
+
+  function mapParcoursupRecords(records) {
+    return (records || []).map((r) => {
+      const title = r.lib_for_voe_ins || r.form_lib_voe_acc || "Formation";
+      const school = r.g_ea_lib_vx || "";
+      const city = r.ville_etab || "";
+      const isPublic = (r.contrat_etab || "").toLowerCase().includes("public");
+      return {
+        title,
+        subtitle: [school, city].filter(Boolean).join(" · "),
+        badge: isPublic ? t("sector_public") : t("sector_private"),
+        meterLabel: t("access_rate"),
+        meterValue: r.taux_acces_ens ?? null,
+        footerText: r.capa_fin ? `${r.capa_fin} ${t("places")}` : (r.fili || ""),
+        link: r.lien_form_psup || null,
+      };
+    });
+  }
+
+  function mapUniSupResults(rows) {
+    return (rows || []).map((u) => ({
+      title: u.name,
+      subtitle: `${u.city}, ${u.country_code} · ${u.category_name || ""}`,
+      badge: u.is_public ? t("sector_public") : t("sector_private"),
+      meterLabel: t("match_score"),
+      meterValue: u.match_score ?? u.admission_probability ?? null,
+      footerText: u.tuition_annual_eur != null ? `${u.tuition_annual_eur} €/an` : "",
+      link: null,
+    }));
+  }
+
+  async function runSearch() {
+    const feedback = document.getElementById("search-feedback");
+    feedback.textContent = t("loading");
+
+    const source = document.getElementById("source-select").value;
+    const query = document.getElementById("query-input").value.trim();
+    const pub = document.getElementById("public-select").value;
+
+    try {
+      if (source === "parcoursup") {
+        const params = new URLSearchParams({
+          limit: "12",
+          offset: "0",
+          lang: "fr",
+        });
+        if (query) params.set("q", query);
+        if (pub === "true") params.set("where", 'contrat_etab="Public"');
+        if (pub === "false") params.set("where", 'contrat_etab!="Public"');
+
+        const data = await api.request(`/api/gov/parcoursup?${params.toString()}`);
+        const items = mapParcoursupRecords(data.results);
+        renderCards(items);
+        feedback.textContent = "";
+        return;
+      }
+
+      // EU / UniSup search (uses C engine if available, falls back to /api/universities)
+      const cat = document.getElementById("category-select").value;
+      const country = document.getElementById("country-input").value.trim();
+      const grade = document.getElementById("grade-input").value;
+      const budget = document.getElementById("budget-input").value;
+
+      try {
+        const data = await api.request("/api/search", {
+          method: "POST",
+          body: JSON.stringify({
+            category_id: cat ? Number(cat) : null,
+            is_public: pub === "" ? null : pub === "true",
+            country_code: country || null,
+            student_grade: grade ? Number(grade) : null,
+            max_budget_eur: budget ? Number(budget) : null,
+            query: query || "",
+            preferences: collectPreferences(),
+          }),
+        });
+        renderCards(mapUniSupResults(data.results));
+        feedback.textContent = "";
+      } catch {
+        const qs = new URLSearchParams();
+        if (cat) qs.set("category_id", cat);
+        if (pub !== "") qs.set("is_public", pub);
+        if (country) qs.set("country_code", country);
+        if (query) qs.set("q", query);
+        const data = await api.request(`/api/universities?${qs.toString()}`);
+        renderCards(mapUniSupResults(data.universities));
+        feedback.textContent = "";
+      }
+    } catch (err) {
+      feedback.textContent = err.message;
+    }
   }
 
   async function refreshSession() {
@@ -161,11 +348,74 @@
     }
   }
 
+  function setupAuthDialog() {
+    const dialog = document.getElementById("auth-dialog");
+    const openBtn = document.getElementById("open-auth-btn");
+    const closeBtn = document.getElementById("close-auth-btn");
+    const loginForm = document.getElementById("login-form");
+    const registerForm = document.getElementById("register-form");
+    const tabs = document.querySelectorAll(".tab-btn");
+
+    openBtn.addEventListener("click", () => dialog.showModal());
+    closeBtn.addEventListener("click", () => dialog.close());
+
+    // Fallback for browsers without <dialog closedby="any">
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      dialog.addEventListener("click", (event) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        const inside =
+          rect.top <= event.clientY &&
+          event.clientY <= rect.top + rect.height &&
+          rect.left <= event.clientX &&
+          event.clientX <= rect.left + rect.width;
+        if (!inside) dialog.close();
+      });
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        tabs.forEach((btn) => btn.classList.toggle("active", btn === tab));
+        const isLogin = tab.dataset.tab === "login";
+        loginForm.hidden = !isLogin;
+        registerForm.hidden = isLogin;
+        document.getElementById("auth-feedback").textContent = "";
+      });
+    });
+  }
+
   async function init() {
     const langSel = document.getElementById("lang-select");
+    if (!localStorage.getItem("unisup_lang")) {
+      api.setLang("fr");
+    }
     langSel.value = api.getLang();
     applyTranslations();
-    await Promise.all([loadCategories(), loadCriteria(), refreshSession()]);
+    setupAuthDialog();
+
+    const gradeRange = document.getElementById("grade-range");
+    const gradeInput = document.getElementById("grade-input");
+    const gradeDisplay = document.getElementById("grade-display");
+    gradeRange.addEventListener("input", () => {
+      gradeInput.value = gradeRange.value;
+      gradeDisplay.textContent = `${gradeRange.value} / 20`;
+    });
+
+    document.querySelectorAll(".chip[data-quick]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        document.getElementById("query-input").value = chip.dataset.quick;
+        runSearch();
+      });
+    });
+
+    document.getElementById("surprise-btn").addEventListener("click", () => {
+      const pick = SURPRISE_QUERIES[Math.floor(Math.random() * SURPRISE_QUERIES.length)];
+      document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+      document.getElementById("query-input").value = pick;
+      runSearch();
+    });
 
     langSel.addEventListener("change", async () => {
       api.setLang(langSel.value);
@@ -179,10 +429,13 @@
       const payload = Object.fromEntries(fd.entries());
       if (!payload.grade_avg) delete payload.grade_avg;
       try {
-        const res = await api.request("/api/auth/register", { method: "POST", body: JSON.stringify(payload) });
+        const res = await api.request("/api/auth/register", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
         api.setToken(res.token);
         renderAuth(res.user);
-        document.getElementById("auth-feedback").textContent = "Registered & signed in.";
+        document.getElementById("auth-dialog").close();
       } catch (err) {
         document.getElementById("auth-feedback").textContent = err.message;
       }
@@ -192,10 +445,13 @@
       e.preventDefault();
       const fd = new FormData(e.target);
       try {
-        const res = await api.request("/api/auth/login", { method: "POST", body: JSON.stringify(Object.fromEntries(fd.entries())) });
+        const res = await api.request("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify(Object.fromEntries(fd.entries())),
+        });
         api.setToken(res.token);
         renderAuth(res.user);
-        document.getElementById("auth-feedback").textContent = "Signed in.";
+        document.getElementById("auth-dialog").close();
       } catch (err) {
         document.getElementById("auth-feedback").textContent = err.message;
       }
@@ -222,37 +478,19 @@
             preferences: collectPreferences(),
           }),
         });
-        document.getElementById("search-feedback").textContent = "Preferences saved.";
+        document.getElementById("search-feedback").textContent = "Choix sauvegardés !";
       } catch (err) {
         document.getElementById("search-feedback").textContent = err.message;
       }
     });
 
-    document.getElementById("search-form").addEventListener("submit", async (e) => {
+    document.getElementById("search-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      const cat = document.getElementById("category-select").value;
-      const pub = document.getElementById("public-select").value;
-      const country = document.getElementById("country-input").value.trim();
-      const grade = document.getElementById("grade-input").value;
-      const budget = document.getElementById("budget-input").value;
-      const query = document.getElementById("query-input").value.trim();
-      const payload = {
-        category_id: cat ? Number(cat) : null,
-        is_public: pub === "" ? null : pub === "true",
-        country_code: country || null,
-        student_grade: grade ? Number(grade) : null,
-        max_budget_eur: budget ? Number(budget) : null,
-        query: query || "",
-        preferences: collectPreferences(),
-      };
-      try {
-        const data = await api.request("/api/search", { method: "POST", body: JSON.stringify(payload) });
-        renderResults(data);
-        document.getElementById("search-feedback").textContent = `C Engine returned ${data.count} result(s).`;
-      } catch (err) {
-        document.getElementById("search-feedback").textContent = err.message;
-      }
+      runSearch();
     });
+
+    await Promise.all([loadCategories(), loadCriteria(), refreshSession()]);
+    runSearch();
   }
 
   document.addEventListener("DOMContentLoaded", init);
