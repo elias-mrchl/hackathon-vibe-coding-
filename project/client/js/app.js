@@ -1050,6 +1050,8 @@
 
   const ICONS = {
     home: [["path", { d: "M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" }], ["polyline", { points: "9 22 9 12 15 12 15 22" }]],
+    more: [["circle", { cx: "5", cy: "12", r: "1.5" }], ["circle", { cx: "12", cy: "12", r: "1.5" }], ["circle", { cx: "19", cy: "12", r: "1.5" }]],
+    chevronDown: [["polyline", { points: "6 9 12 15 18 9" }]],
     compass: [["circle", { cx: "12", cy: "12", r: "10" }], ["polygon", { points: "16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" }]],
     mapPin: [["path", { d: "M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" }], ["circle", { cx: "12", cy: "10", r: "3" }]],
     navigation: [["polygon", { points: "3 11 22 2 13 21 11 13 3 11" }]],
@@ -3244,6 +3246,40 @@
       return t("acc_member_since").replace("{date}", date);
     }
 
+    function initials() {
+      const source = (u.full_name || u.email || "").trim();
+      const parts = source.split(/[\s@._-]+/).filter(Boolean);
+      return ((parts[0] || "")[0] + ((parts[1] || "")[0] || "")).toUpperCase() || "?";
+    }
+
+    // Current values shown on each closed row, recomputed after every save
+    const summaries = [];
+    function refreshSummaries() {
+      summaries.forEach(({ node, get }) => { node.textContent = get(state.user || u) || "—"; });
+    }
+
+    function money(n) {
+      return new Intl.NumberFormat(api.getLang(), { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
+    }
+
+    // One collapsible settings row: title + current values when closed, the form when open.
+    // name="account" keeps a single row open at a time where the browser supports it.
+    function accountSection({ titleId, title, desc, summary, body, danger = false }) {
+      const summaryNode = el("span", { class: "account-row-value" });
+      if (summary) summaries.push({ node: summaryNode, get: summary });
+      return el("details", { class: `account-row${danger ? " account-row-danger" : ""}`, name: "account" }, [
+        el("summary", {}, [
+          el("h2", { id: titleId, text: title }),
+          summary ? summaryNode : null,
+          el("span", { class: "account-row-chevron", "aria-hidden": "true" }, icon("chevronDown", 18)),
+        ].filter(Boolean)),
+        el("div", { class: "account-row-body" }, [
+          desc ? el("p", { class: "account-row-desc", text: desc }) : null,
+          ...body,
+        ].filter(Boolean)),
+      ]);
+    }
+
     // Personal information
     const infoResult = el("div", { "aria-live": "polite" });
     const nameInp = el("input", { id: "acc-name", type: "text", maxlength: "120", autocomplete: "name", value: u.full_name || "" });
@@ -3252,8 +3288,11 @@
     const cityInp = el("input", { id: "acc-city", type: "text", maxlength: "120", placeholder: t("q_home_placeholder"), value: u.home_city || "" });
     const langSel = createLangDropdown({ id: "acc-lang", value: u.preferred_lang || api.getLang(), ariaLabel: t("pref_lang") });
 
-    const infoPanel = el("section", { class: "panel account-panel", "aria-labelledby": "acc-personal-title" }, [
-      el("h2", { id: "acc-personal-title", text: t("acc_personal") }),
+    const infoPanel = accountSection({
+      titleId: "acc-personal-title",
+      title: t("acc_personal"),
+      summary: (x) => [x.full_name, x.email, x.home_city].filter(Boolean).join(" · "),
+      body: [
       el("form", {
         class: "form-grid",
         onSubmit: async (e) => {
@@ -3278,6 +3317,8 @@
               return;
             }
             updateHeader();
+            refreshIdentity();
+            refreshSummaries();
             showResult(infoResult, true, t("acc_saved"));
           } catch (err) {
             showResult(infoResult, false, err.message);
@@ -3298,16 +3339,22 @@
         ]),
       ]),
       infoResult,
-    ]);
+    ] });
 
     // Academic profile
     const academicResult = el("div", { "aria-live": "polite" });
     const gradeInp = el("input", { id: "acc-grade", type: "number", step: "0.1", min: "0", max: "20", value: u.grade_avg ?? "" });
     const budgetInp = el("input", { id: "acc-budget", type: "number", min: "0", step: "100", value: u.budget_max_eur ?? "" });
 
-    const academicPanel = el("section", { class: "panel account-panel", "aria-labelledby": "acc-academic-title" }, [
-      el("h2", { id: "acc-academic-title", text: t("acc_academic") }),
-      el("p", { class: "panel-desc", text: t("acc_academic_desc") }),
+    const academicPanel = accountSection({
+      titleId: "acc-academic-title",
+      title: t("acc_academic"),
+      desc: t("acc_academic_desc"),
+      summary: (x) => [
+        x.grade_avg != null && x.grade_avg !== "" ? `${x.grade_avg}/20` : "",
+        x.budget_max_eur ? money(x.budget_max_eur) : "",
+      ].filter(Boolean).join(" · "),
+      body: [
       el("form", {
         class: "form-grid",
         onSubmit: async (e) => {
@@ -3321,6 +3368,7 @@
               }),
             });
             await refreshSession();
+            refreshSummaries();
             showResult(academicResult, true, t("acc_saved"));
           } catch (err) {
             showResult(academicResult, false, err.message);
@@ -3333,27 +3381,17 @@
         ]),
         el("div", { class: "account-actions" }, [
           el("button", { type: "submit", class: "btn btn-primary", text: t("acc_save") }),
-          el("button", {
-            type: "button",
-            class: "btn btn-secondary",
-            text: t("acc_re_onboard"),
-            onClick: () => {
-              resetOnboarding({ revisitAll: true });
-              navigate("/onboarding");
-            },
-          }),
         ]),
       ]),
       academicResult,
-    ]);
+    ] });
 
     // Password
     const pwResult = el("div", { "aria-live": "polite" });
     const curPwInp = el("input", { id: "acc-cur-pw", type: "password", required: true, autocomplete: "current-password" });
     const newPwInp = el("input", { id: "acc-new-pw", type: "password", required: true, minlength: "6", autocomplete: "new-password" });
 
-    const passwordPanel = el("section", { class: "panel account-panel", "aria-labelledby": "acc-pw-title" }, [
-      el("h2", { id: "acc-pw-title", text: t("acc_security") }),
+    const passwordPanel = accountSection({ titleId: "acc-pw-title", title: t("acc_security"), summary: () => "••••••••", body: [
       el("form", {
         class: "form-grid",
         onSubmit: async (e) => {
@@ -3371,22 +3409,22 @@
           }
         },
       }, [
-        passwordField("acc-cur-pw", curPwInp, t("acc_cur_pw")),
-        passwordField("acc-new-pw", newPwInp, t("acc_new_pw")),
+        el("div", { class: "form-row-2" }, [
+          passwordField("acc-cur-pw", curPwInp, t("acc_cur_pw")),
+          passwordField("acc-new-pw", newPwInp, t("acc_new_pw")),
+        ]),
         el("div", { class: "account-actions" }, [
           el("button", { type: "submit", class: "btn btn-secondary", text: t("acc_pw_btn") }),
         ]),
       ]),
       pwResult,
-    ]);
+    ] });
 
     // Account deletion
     const deleteResult = el("div", { "aria-live": "polite" });
     const deletePwInp = el("input", { id: "acc-delete-pw", type: "password", required: true, autocomplete: "current-password" });
 
-    const deletePanel = el("section", { class: "panel account-panel panel-danger", "aria-labelledby": "acc-delete-title" }, [
-      el("h2", { id: "acc-delete-title", text: t("acc_delete_title") }),
-      el("p", { class: "panel-desc", text: t("acc_delete_desc") }),
+    const deletePanel = accountSection({ titleId: "acc-delete-title", title: t("acc_delete_title"), desc: t("acc_delete_desc"), danger: true, body: [
       el("form", {
         class: "form-grid",
         onSubmit: async (e) => {
@@ -3412,26 +3450,76 @@
         ]),
       ]),
       deleteResult,
+    ] });
+
+    // Identity row: who is signed in, with the rarely used actions tucked into a menu
+    const nameNode = el("strong");
+    const metaNode = el("span");
+    function refreshIdentity() {
+      const x = state.user || u;
+      nameNode.textContent = x.full_name || x.email;
+      metaNode.textContent = [x.full_name ? x.email : "", memberSince()].filter(Boolean).join(" · ");
+    }
+    refreshIdentity();
+
+    const menuBtn = el("button", {
+      type: "button",
+      class: "account-menu-btn",
+      "aria-label": t("settings"),
+      "aria-haspopup": "menu",
+      "aria-expanded": "false",
+      "aria-controls": "account-menu",
+    }, icon("more", 20));
+    const menu = el("div", { id: "account-menu", class: "account-menu", role: "menu", hidden: true }, [
+      el("button", {
+        type: "button",
+        role: "menuitem",
+        text: t("acc_re_onboard"),
+        onClick: () => {
+          resetOnboarding({ revisitAll: true });
+          navigate("/onboarding");
+        },
+      }),
+      el("button", { type: "button", role: "menuitem", text: t("nav_logout"), onClick: performLogout }),
     ]);
 
+    function setMenu(open, focusBtn = false) {
+      menu.hidden = !open;
+      menuBtn.setAttribute("aria-expanded", String(open));
+      if (open) menu.querySelector("button").focus();
+      else if (focusBtn) menuBtn.focus();
+    }
+    menuBtn.addEventListener("click", () => setMenu(menu.hidden));
+    menu.addEventListener("keydown", (e) => {
+      const items = Array.from(menu.querySelectorAll("button"));
+      const idx = items.indexOf(document.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); setMenu(false, true); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); items[(idx + 1) % items.length].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); items[(idx - 1 + items.length) % items.length].focus(); }
+    });
+    // Close on any click or focus outside; the listener removes itself once the page is replaced
+    function onOutside(e) {
+      if (!menu.isConnected) {
+        document.removeEventListener("pointerdown", onOutside);
+        document.removeEventListener("focusin", onOutside);
+        return;
+      }
+      if (!menu.hidden && !menu.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false);
+    }
+    document.addEventListener("pointerdown", onOutside);
+    document.addEventListener("focusin", onOutside);
+
+    refreshSummaries();
+
     root.appendChild(
-      el("section", { class: "page-section container" }, [
-        el("header", { class: "account-head" }, [
-          el("div", {}, [
-            el("div", { class: "kicker", text: t("acc_kicker") }),
-            el("h1", { text: t("acc_title") }),
-            el("p", { class: "account-sub", text: t("acc_sub") }),
-          ]),
-          el("div", { class: "account-identity" }, [
-            el("strong", { text: u.full_name || u.email }),
-            el("span", { text: memberSince() }),
-            el("button", { type: "button", class: "btn btn-secondary btn-sm", text: t("nav_logout"), onClick: performLogout }),
-          ]),
+      el("section", { class: "page-section container account-page" }, [
+        el("h1", { class: "account-title", text: t("acc_title") }),
+        el("div", { class: "account-identity" }, [
+          el("span", { class: "account-monogram", "aria-hidden": "true", text: initials() }),
+          el("div", { class: "account-identity-text" }, [nameNode, metaNode]),
+          el("div", { class: "account-menu-wrap" }, [menuBtn, menu]),
         ]),
-        el("div", { class: "account-grid" }, [
-          el("div", { class: "account-col" }, [infoPanel, academicPanel]),
-          el("div", { class: "account-col" }, [passwordPanel, deletePanel]),
-        ]),
+        el("div", { class: "account-rows" }, [infoPanel, academicPanel, passwordPanel, deletePanel]),
       ])
     );
   }
