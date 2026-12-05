@@ -1334,15 +1334,6 @@
     if (livesOnlyWithParents(a)) {
       a.total_budget = "";
     }
-    if (a.academic_extras.includes("english") || a.academic_extras.includes("bilingual")) {
-      a.academic_extras = a.academic_extras.filter((x) => x !== "local");
-    }
-    if (a.class_env.includes("small")) {
-      a.class_env = a.class_env.filter((x) => x !== "large");
-    }
-    if (a.loc_vibe.includes("major_metropolis")) {
-      a.loc_vibe = a.loc_vibe.filter((x) => x !== "rural_campus");
-    }
     if (a.diplomas.length === 1) {
       const only = a.diplomas[0];
       if (only === "PASS") {
@@ -1434,13 +1425,7 @@
       { value: "sports_labs", label: fr ? "Labos modernes & infrastructures sportives" : "Modern labs & sports facilities" },
       { value: "library", label: fr ? "Bibliothèque & espaces de travail 24/7" : "24/7 library & study spaces" },
       { value: "health_disability", label: fr ? "Santé, soutien psy & aménagements TND/handicap" : "Health, counseling & learning support" },
-    ].filter((opt) => {
-      if (a.distance_pref === "35" && ["major_metropolis", "mid_student_town", "rural_campus"].includes(opt.value)) {
-        return false;
-      }
-      if (a.loc_vibe.includes("major_metropolis") && opt.value === "rural_campus") return false;
-      return true;
-    });
+    ].filter((opt) => !(a.distance_pref === "35" && ["major_metropolis", "mid_student_town", "rural_campus"].includes(opt.value)));
 
     const singleImplicitCat = (a.study_duration === "6+" && a.fields.length === 1 && a.fields[0] === "health")
       || (a.diplomas.length === 1 && ["PASS", "Art", "Ecole d'Ingénieur", "Ecole de Commerce"].includes(a.diplomas[0]));
@@ -1655,7 +1640,7 @@
           { value: "local", label: fr ? "Langue locale uniquement" : "Local language only" },
           { value: "double_major", label: fr ? "Doubles licences & choix de modules" : "Double majors & flexible electives" },
           { value: "research", label: fr ? "Recherche dès la licence" : "Early undergrad research" },
-        ].filter((opt) => !((a.academic_extras.includes("english") || a.academic_extras.includes("bilingual")) && opt.value === "local")),
+        ],
       },
       {
         key: "intl_mobility",
@@ -1725,7 +1710,7 @@
           { value: "medium", label: fr ? "Promos moyennes (40–100)" : "Medium classes (40–100)" },
           { value: "large", label: fr ? "Grands amphis (100+)" : "Large lecture halls (100+)" },
           { value: "recorded", label: fr ? "Cours enregistrés / assiduité souple" : "Recorded lectures & flexible attendance" },
-        ].filter((opt) => !(a.class_env.includes("small") && opt.value === "large")),
+        ],
       },
       {
         key: "loc_vibe",
@@ -2764,12 +2749,6 @@
                 arr.push(opt.value);
               } else {
                 ob.answers[q.key] = arr.filter((item) => item !== opt.value);
-              }
-              if (["academic_extras", "class_env", "loc_vibe"].includes(q.key)) {
-                sanitizeDependentAnswers(ob.answers);
-                ob.dir = "";
-                renderRoute();
-                return;
               }
               optBtn.classList.toggle("checked", nextChecked);
               optBtn.setAttribute("aria-checked", String(nextChecked));
