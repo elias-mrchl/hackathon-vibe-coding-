@@ -514,8 +514,10 @@
     if (dUserBox) {
       dUserBox.hidden = !signedIn;
       if (signedIn) {
-        document.getElementById("drawer-user-name").textContent = state.user.full_name || state.user.email;
+        const who = state.user.full_name || state.user.email;
+        document.getElementById("drawer-user-name").textContent = who;
         document.getElementById("drawer-user-email").textContent = state.user.email;
+        dUserBox.dataset.initial = who.trim().charAt(0).toUpperCase();
       }
     }
     const dAcc = document.getElementById("drawer-account-link");
@@ -535,14 +537,21 @@
     syncThemeControls();
   }
 
+  let drawerTimer = 0;
+
   function openDrawer() {
     const drawer = document.getElementById("nav-drawer");
     const scrim = document.getElementById("drawer-scrim");
     const btn = document.getElementById("menu-toggle-btn");
     if (!drawer || !scrim) return;
+    window.clearTimeout(drawerTimer);
     drawer.hidden = false;
     scrim.hidden = false;
-    requestAnimationFrame(() => drawer.classList.add("open"));
+    drawer.querySelectorAll(".drawer-link:not([hidden])").forEach((a, i) => a.style.setProperty("--i", i));
+    // Reading offsetWidth commits the closed position, so the slide-in below is animated.
+    void drawer.offsetWidth;
+    drawer.classList.add("open");
+    document.getElementById("drawer-close-btn")?.focus();
     if (btn) btn.setAttribute("aria-expanded", "true");
   }
 
@@ -552,10 +561,15 @@
     const scrim = document.getElementById("drawer-scrim");
     const btn = document.getElementById("menu-toggle-btn");
     if (!drawer || !scrim) return;
+    if (drawer.contains(document.activeElement) && btn) btn.focus();
     drawer.classList.remove("open");
-    drawer.hidden = true;
     scrim.hidden = true;
     if (btn) btn.setAttribute("aria-expanded", "false");
+    // Stay displayed until the slide-out has finished.
+    window.clearTimeout(drawerTimer);
+    drawerTimer = window.setTimeout(() => {
+      drawer.hidden = true;
+    }, 600);
   }
 
   async function performLogout() {
@@ -4916,7 +4930,7 @@
         return;
       }
       if (window.location.pathname === "/onboarding" && !state.onboarding.done) {
-        const drawerOpen = !document.getElementById("nav-drawer")?.hidden;
+        const drawerOpen = document.getElementById("nav-drawer")?.classList.contains("open");
         const modalOpen = Boolean(document.getElementById("uni-detail-modal"));
         if (drawerOpen || modalOpen || activeLangDropdown) return;
         const tag = document.activeElement?.tagName;
