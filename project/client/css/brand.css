@@ -331,19 +331,19 @@ textarea:focus-visible,
 
 .drawer-link {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 18px;
-  min-height: 64px;
-  padding: 12px 0;
+  min-height: 0;
+  padding: 10px 0;
   border: none;
   border-bottom: 1px solid var(--border-hairline);
   border-radius: 0;
   background: transparent;
   font-family: var(--font-display);
   font-stretch: 112%;
-  font-size: clamp(22px, 3vw, 40px);
+  font-size: clamp(26px, 4.6vw, 52px);
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
   color: var(--ink-primary);
@@ -416,9 +416,9 @@ textarea:focus-visible,
 
 .hero h1 {
   margin: 16px 0 24px;
-  font-size: clamp(34px, 5.2vw, 76px);
+  font-size: clamp(40px, 7.6vw, 112px);
   font-weight: 800;
-  line-height: 1.04;
+  line-height: 0.98;
   letter-spacing: -0.005em;
 }
 
@@ -799,7 +799,7 @@ main > * {
   }
 
   .hero h1 {
-    font-size: clamp(30px, 9vw, 46px);
+    font-size: clamp(36px, 11vw, 56px);
   }
 
   .step-block,
@@ -832,8 +832,7 @@ main > * {
   }
 
   .drawer-link {
-    min-height: 56px;
-    font-size: clamp(20px, 6.4vw, 30px);
+    font-size: clamp(24px, 8vw, 40px);
   }
 }
 
@@ -871,56 +870,4 @@ main > * {
   border-color: var(--green-border);
   background-color: var(--green-tint);
   color: var(--ink-primary);
-}
-
-/* Hero title: words rise one after the other, then a gold rule is drawn under it. */
-.hero h1 .w {
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: top;
-  padding-bottom: 0.1em;
-}
-
-.hero h1 .w > span {
-  display: inline-block;
-  transform: translateY(110%);
-  animation: wordRise 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-  animation-delay: calc(var(--i) * 90ms + 200ms);
-}
-
-.hero h1::after {
-  content: "";
-  display: block;
-  width: 96px;
-  height: 4px;
-  margin-top: 20px;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: left;
-  animation: ruleDraw 0.9s cubic-bezier(0.7, 0, 0.2, 1) 1s forwards;
-}
-
-@keyframes wordRise {
-  to {
-    transform: none;
-  }
-}
-
-@keyframes ruleDraw {
-  to {
-    transform: scaleX(1);
-  }
-}
-
-:root[data-motion="off"] .hero h1 .w > span,
-:root[data-motion="off"] .hero h1::after {
-  transform: none !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero h1 .w > span,
-  .hero h1::after {
-    animation: none;
-    transform: none;
-  }
 }

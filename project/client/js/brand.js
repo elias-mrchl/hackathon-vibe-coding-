@@ -34,35 +34,6 @@
     settings.appendChild(button);
   }
 
-  // Split the hero title into words so they can rise one by one (see brand.css).
-  function splitTitle() {
-    const title = document.querySelector(".hero h1");
-    if (!title || title.dataset.split) return;
-    const text = title.textContent.trim();
-    title.dataset.split = "1";
-    title.setAttribute("aria-label", text);
-    title.textContent = "";
-    text.split(/\s+/).forEach((word, i) => {
-      const outer = document.createElement("span");
-      outer.className = "w";
-      outer.setAttribute("aria-hidden", "true");
-      const inner = document.createElement("span");
-      inner.style.setProperty("--i", String(i));
-      inner.textContent = word;
-      outer.appendChild(inner);
-      title.appendChild(outer);
-      title.appendChild(document.createTextNode(" "));
-    });
-  }
-
-  function mountAll() {
-    mount();
-    splitTitle();
-  }
-
-  document.addEventListener("DOMContentLoaded", () => {
-    mountAll();
-    new MutationObserver(mountAll).observe(document.body, { childList: true, subtree: true });
-  });
-  if (document.readyState !== "loading") mountAll();
+  document.addEventListener("DOMContentLoaded", mount);
+  if (document.readyState !== "loading") mount();
 })();
