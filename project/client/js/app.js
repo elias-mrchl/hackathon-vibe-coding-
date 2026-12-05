@@ -3244,6 +3244,24 @@
       return t("acc_member_since").replace("{date}", date);
     }
 
+    function initials() {
+      const source = (u.full_name || u.email || "").trim();
+      const parts = source.split(/[\s@._-]+/).filter(Boolean);
+      return ((parts[0] || "")[0] + ((parts[1] || "")[0] || "")).toUpperCase() || "?";
+    }
+
+    // One settings row: numbered heading + description on the left, the form on the right
+    function accountSection({ num, titleId, title, desc, body, danger = false }) {
+      return el("section", { class: `account-section${danger ? " account-section-danger" : ""}`, "aria-labelledby": titleId }, [
+        el("div", { class: "account-section-head" }, [
+          el("span", { class: "account-section-num tabular", "aria-hidden": "true", text: num }),
+          el("h2", { id: titleId, text: title }),
+          desc ? el("p", { class: "account-section-desc", text: desc }) : null,
+        ].filter(Boolean)),
+        el("div", { class: "account-section-body" }, body),
+      ]);
+    }
+
     // Personal information
     const infoResult = el("div", { "aria-live": "polite" });
     const nameInp = el("input", { id: "acc-name", type: "text", maxlength: "120", autocomplete: "name", value: u.full_name || "" });
@@ -3252,8 +3270,7 @@
     const cityInp = el("input", { id: "acc-city", type: "text", maxlength: "120", placeholder: t("q_home_placeholder"), value: u.home_city || "" });
     const langSel = createLangDropdown({ id: "acc-lang", value: u.preferred_lang || api.getLang(), ariaLabel: t("pref_lang") });
 
-    const infoPanel = el("section", { class: "panel account-panel", "aria-labelledby": "acc-personal-title" }, [
-      el("h2", { id: "acc-personal-title", text: t("acc_personal") }),
+    const infoPanel = accountSection({ num: "01", titleId: "acc-personal-title", title: t("acc_personal"), body: [
       el("form", {
         class: "form-grid",
         onSubmit: async (e) => {
@@ -3298,16 +3315,14 @@
         ]),
       ]),
       infoResult,
-    ]);
+    ] });
 
     // Academic profile
     const academicResult = el("div", { "aria-live": "polite" });
     const gradeInp = el("input", { id: "acc-grade", type: "number", step: "0.1", min: "0", max: "20", value: u.grade_avg ?? "" });
     const budgetInp = el("input", { id: "acc-budget", type: "number", min: "0", step: "100", value: u.budget_max_eur ?? "" });
 
-    const academicPanel = el("section", { class: "panel account-panel", "aria-labelledby": "acc-academic-title" }, [
-      el("h2", { id: "acc-academic-title", text: t("acc_academic") }),
-      el("p", { class: "panel-desc", text: t("acc_academic_desc") }),
+    const academicPanel = accountSection({ num: "02", titleId: "acc-academic-title", title: t("acc_academic"), desc: t("acc_academic_desc"), body: [
       el("form", {
         class: "form-grid",
         onSubmit: async (e) => {
@@ -3345,15 +3360,14 @@
         ]),
       ]),
       academicResult,
-    ]);
+    ] });
 
     // Password
     const pwResult = el("div", { "aria-live": "polite" });
     const curPwInp = el("input", { id: "acc-cur-pw", type: "password", required: true, autocomplete: "current-password" });
     const newPwInp = el("input", { id: "acc-new-pw", type: "password", required: true, minlength: "6", autocomplete: "new-password" });
 
-    const passwordPanel = el("section", { class: "panel account-panel", "aria-labelledby": "acc-pw-title" }, [
-      el("h2", { id: "acc-pw-title", text: t("acc_security") }),
+    const passwordPanel = accountSection({ num: "03", titleId: "acc-pw-title", title: t("acc_security"), body: [
       el("form", {
         class: "form-grid",
         onSubmit: async (e) => {
@@ -3371,22 +3385,22 @@
           }
         },
       }, [
-        passwordField("acc-cur-pw", curPwInp, t("acc_cur_pw")),
-        passwordField("acc-new-pw", newPwInp, t("acc_new_pw")),
+        el("div", { class: "form-row-2" }, [
+          passwordField("acc-cur-pw", curPwInp, t("acc_cur_pw")),
+          passwordField("acc-new-pw", newPwInp, t("acc_new_pw")),
+        ]),
         el("div", { class: "account-actions" }, [
           el("button", { type: "submit", class: "btn btn-secondary", text: t("acc_pw_btn") }),
         ]),
       ]),
       pwResult,
-    ]);
+    ] });
 
     // Account deletion
     const deleteResult = el("div", { "aria-live": "polite" });
     const deletePwInp = el("input", { id: "acc-delete-pw", type: "password", required: true, autocomplete: "current-password" });
 
-    const deletePanel = el("section", { class: "panel account-panel panel-danger", "aria-labelledby": "acc-delete-title" }, [
-      el("h2", { id: "acc-delete-title", text: t("acc_delete_title") }),
-      el("p", { class: "panel-desc", text: t("acc_delete_desc") }),
+    const deletePanel = accountSection({ num: "04", titleId: "acc-delete-title", title: t("acc_delete_title"), desc: t("acc_delete_desc"), danger: true, body: [
       el("form", {
         class: "form-grid",
         onSubmit: async (e) => {
@@ -3412,26 +3426,24 @@
         ]),
       ]),
       deleteResult,
-    ]);
+    ] });
 
     root.appendChild(
-      el("section", { class: "page-section container" }, [
+      el("section", { class: "page-section container account-page" }, [
         el("header", { class: "account-head" }, [
-          el("div", {}, [
-            el("div", { class: "kicker", text: t("acc_kicker") }),
-            el("h1", { text: t("acc_title") }),
-            el("p", { class: "account-sub", text: t("acc_sub") }),
-          ]),
-          el("div", { class: "account-identity" }, [
+          el("div", { class: "kicker", text: t("acc_kicker") }),
+          el("h1", { text: t("acc_title") }),
+          el("p", { class: "account-sub", text: t("acc_sub") }),
+        ]),
+        el("div", { class: "account-identity" }, [
+          el("span", { class: "account-monogram", "aria-hidden": "true", text: initials() }),
+          el("div", { class: "account-identity-text" }, [
             el("strong", { text: u.full_name || u.email }),
-            el("span", { text: memberSince() }),
-            el("button", { type: "button", class: "btn btn-secondary btn-sm", text: t("nav_logout"), onClick: performLogout }),
+            el("span", { text: [u.full_name ? u.email : "", memberSince()].filter(Boolean).join(" · ") }),
           ]),
+          el("button", { type: "button", class: "btn btn-secondary btn-sm", text: t("nav_logout"), onClick: performLogout }),
         ]),
-        el("div", { class: "account-grid" }, [
-          el("div", { class: "account-col" }, [infoPanel, academicPanel]),
-          el("div", { class: "account-col" }, [passwordPanel, deletePanel]),
-        ]),
+        el("div", { class: "account-sections" }, [infoPanel, academicPanel, passwordPanel, deletePanel]),
       ])
     );
   }
