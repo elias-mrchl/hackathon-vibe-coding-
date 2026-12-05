@@ -257,20 +257,11 @@
 :root[data-theme="dark"] .ob-option.checked {
   background-color: var(--blue-tint);
   border-color: var(--blue-primary);
+  box-shadow: 0 0 0 1px var(--blue-primary);
 }
 
 :root[data-theme="dark"] .ob-option.checked .ob-option-sub {
   color: #bfdbfe;
-}
-
-:root[data-theme="dark"] .ob-check-box {
-  background-color: var(--bg-subtle);
-  border-color: var(--border-strong);
-}
-
-:root[data-theme="dark"] .ob-option.checked .ob-check-box {
-  background-color: var(--blue-hover);
-  border-color: var(--blue-primary);
 }
 
 :root[data-theme="dark"] .ob-auto-list {

@@ -984,24 +984,6 @@
   }
 
   /* ---------------- ONBOARDING (/onboarding) ---------------- */
-  function svgCheck() {
-    const ns = "http://www.w3.org/2000/svg";
-    const s = document.createElementNS(ns, "svg");
-    s.setAttribute("width", "13");
-    s.setAttribute("height", "13");
-    s.setAttribute("viewBox", "0 0 24 24");
-    s.setAttribute("fill", "none");
-    s.setAttribute("stroke", "currentColor");
-    s.setAttribute("stroke-width", "3");
-    s.setAttribute("stroke-linecap", "round");
-    s.setAttribute("stroke-linejoin", "round");
-    s.setAttribute("aria-hidden", "true");
-    const p = document.createElementNS(ns, "polyline");
-    p.setAttribute("points", "20 6 9 17 4 12");
-    s.appendChild(p);
-    return s;
-  }
-
   function svgArrowRight() {
     const ns = "http://www.w3.org/2000/svg";
     const s = document.createElementNS(ns, "svg");
@@ -2520,7 +2502,6 @@
 
         const label = el("label", { class: `ob-option ${isChecked ? "checked" : ""}` }, [
           input,
-          el("span", { class: "ob-check-box" }, svgCheck()),
           el("span", { class: "ob-option-text" }, [
             el("span", { class: "ob-option-title", text: opt.label }),
             opt.sub ? el("span", { class: "ob-option-sub", text: opt.sub }) : null,
