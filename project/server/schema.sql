@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
     budget_max_eur REAL DEFAULT NULL,
     home_country TEXT DEFAULT '',
     home_city TEXT DEFAULT '',
+    onboarding_answers_json TEXT NOT NULL DEFAULT '{}',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

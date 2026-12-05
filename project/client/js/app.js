@@ -2,7 +2,12 @@
   const api = window.UniSupApi;
   function defaultOnboardingAnswers() {
     return {
+      home_city: "",
+      distance_pref: "",
       countries: [],
+      target_cities: [],
+      diplomas: [],
+      fields: [],
       tuition_range: "",
       total_budget: "",
       aid_options: [],
@@ -34,29 +39,77 @@
     preferences: null,
     onboarding: {
       step: 0,
+      currentKey: "",
+      revisitAll: false,
+      savedKeys: {},
+      hydrated: false,
       dir: "next",
       done: false,
+      relaxed: false,
+      distanceNote: "",
       loading: false,
+      lastSearchBody: null,
       suggestions: null,
       answers: defaultOnboardingAnswers(),
     },
     exploreTab: "unisup",
   };
 
-  function resetOnboarding() {
+  function hydrateOnboardingState(revisitAll = false) {
+    const answers = defaultOnboardingAnswers();
+    const savedKeys = {};
+    const u = state.user;
+    if (u && u.onboarding_answers && typeof u.onboarding_answers === "object") {
+      Object.keys(answers).forEach((k) => {
+        const v = u.onboarding_answers[k];
+        if (Array.isArray(v) && v.length > 0) {
+          answers[k] = v.slice();
+          savedKeys[k] = true;
+        } else if (typeof v === "string" && v.trim() !== "") {
+          answers[k] = v;
+          savedKeys[k] = true;
+        }
+      });
+    }
+    if (!answers.home_city && u?.home_city) {
+      answers.home_city = u.home_city;
+      savedKeys.home_city = true;
+    }
+    if (!answers.grade_range && u?.grade_avg !== null && u?.grade_avg !== undefined) {
+      const g = Number(u.grade_avg);
+      answers.grade_range = g >= 16 ? "high" : g >= 13 ? "good" : "pass";
+      savedKeys.grade_range = true;
+    }
+    if (!answers.tuition_range && u?.budget_max_eur !== null && u?.budget_max_eur !== undefined) {
+      const b = Number(u.budget_max_eur);
+      answers.tuition_range = b <= 700 ? "700" : b <= 3000 ? "3000" : b <= 10000 ? "10000" : "any";
+      savedKeys.tuition_range = true;
+    }
+    return { answers, savedKeys, revisitAll };
+  }
+
+  function resetOnboarding(options = {}) {
+    const { answers, savedKeys, revisitAll } = hydrateOnboardingState(Boolean(options.revisitAll));
     state.onboarding = {
       step: 0,
+      currentKey: "",
+      revisitAll,
+      savedKeys,
+      hydrated: Boolean(state.user),
       dir: "next",
       done: false,
+      relaxed: false,
+      distanceNote: "",
       loading: false,
+      lastSearchBody: null,
       suggestions: null,
-      answers: defaultOnboardingAnswers(),
+      answers,
     };
   }
 
   function t(key) {
     const dict = window.UNISUP_I18N[api.getLang()] || window.UNISUP_I18N.en;
-    return dict[key] || key;
+    return dict[key] || window.UNISUP_I18N.en[key] || key;
   }
 
   function el(tag, attrs = {}, children = []) {
@@ -84,9 +137,12 @@
     document.querySelectorAll(".nav-link, .drawer-link").forEach((a) => {
       a.classList.toggle("active", a.getAttribute("data-route") === path);
     });
-    document.querySelectorAll(".lang-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.getAttribute("data-lang") === api.getLang());
-    });
+    const lang = api.getLang();
+    document.documentElement.lang = lang;
+    const langSelect = document.getElementById("lang-select");
+    if (langSelect && langSelect.value !== lang) {
+      langSelect.value = lang;
+    }
     document.querySelectorAll("[data-i18n]").forEach((node) => {
       node.textContent = t(node.getAttribute("data-i18n"));
     });
@@ -400,10 +456,15 @@
     const passInp = el("input", { id: "reg-pass", type: "password", minlength: "6", required: true });
     const countryInp = el("input", { id: "reg-country", type: "text", maxlength: "3", placeholder: "FR" });
     const cityInp = el("input", { id: "reg-city", type: "text", placeholder: "Lille" });
-    const langSel = el("select", { id: "reg-lang" }, [
-      el("option", { value: "en", text: "English (EN)" }),
-      el("option", { value: "fr", text: "Français (FR)" }),
-    ]);
+    const langs = window.UNISUP_EU_LANGS || [
+      { code: "en", label: "English (EN)" },
+      { code: "fr", label: "Français (FR)" },
+    ];
+    const langSel = el(
+      "select",
+      { id: "reg-lang" },
+      langs.map((l) => el("option", { value: l.code, text: l.label }))
+    );
     langSel.value = api.getLang();
 
     const form = el("form", {
@@ -528,8 +589,73 @@
     { code: "NO", en: "Norway", fr: "Norvège" },
   ];
 
+  const EU_PLACES = [
+    { value: "Paris", label: "Paris", sub: "Île-de-France" },
+    { value: "Lille", label: "Lille", sub: "Hauts-de-France" },
+    { value: "Lyon", label: "Lyon", sub: "Auvergne-Rhône-Alpes" },
+    { value: "Marseille", label: "Marseille", sub: "Provence-Alpes-Côte d'Azur" },
+    { value: "Toulouse", label: "Toulouse", sub: "Occitanie" },
+    { value: "Bordeaux", label: "Bordeaux", sub: "Nouvelle-Aquitaine" },
+    { value: "Nantes", label: "Nantes", sub: "Pays de la Loire" },
+    { value: "Strasbourg", label: "Strasbourg", sub: "Grand-Est" },
+    { value: "Nice", label: "Nice", sub: "Provence-Alpes-Côte d'Azur" },
+    { value: "Rennes", label: "Rennes", sub: "Bretagne" },
+    { value: "Grenoble", label: "Grenoble", sub: "Auvergne-Rhône-Alpes" },
+    { value: "Montpellier", label: "Montpellier", sub: "Occitanie" },
+    { value: "Reims", label: "Reims", sub: "Grand-Est" },
+    { value: "Rouen", label: "Rouen", sub: "Normandie" },
+    { value: "Nancy", label: "Nancy", sub: "Grand-Est" },
+    { value: "Dijon", label: "Dijon", sub: "Bourgogne-Franche-Comté" },
+    { value: "Tours", label: "Tours", sub: "Centre-Val de Loire" },
+    { value: "Angers", label: "Angers", sub: "Pays de la Loire" },
+    { value: "Caen", label: "Caen", sub: "Normandie" },
+    { value: "Brest", label: "Brest", sub: "Bretagne" },
+    { value: "Poitiers", label: "Poitiers", sub: "Nouvelle-Aquitaine" },
+    { value: "Clermont-Ferrand", label: "Clermont-Ferrand", sub: "Auvergne-Rhône-Alpes" },
+    { value: "Aix-en-Provence", label: "Aix-en-Provence", sub: "Provence-Alpes-Côte d'Azur" },
+    { value: "Île-de-France", label: "Île-de-France", sub: "Région" },
+    { value: "Hauts-de-France", label: "Hauts-de-France", sub: "Région" },
+    { value: "Auvergne-Rhône-Alpes", label: "Auvergne-Rhône-Alpes", sub: "Région" },
+    { value: "Occitanie", label: "Occitanie", sub: "Région" },
+    { value: "Nouvelle-Aquitaine", label: "Nouvelle-Aquitaine", sub: "Région" },
+    { value: "Grand-Est", label: "Grand-Est", sub: "Région" },
+    { value: "Bretagne", label: "Bretagne", sub: "Région" },
+    { value: "Zürich", label: "Zürich", sub: "CH" },
+    { value: "Munich", label: "Munich", sub: "DE" },
+    { value: "Delft", label: "Delft", sub: "NL" },
+    { value: "Leuven", label: "Leuven", sub: "BE" },
+    { value: "Berlin", label: "Berlin", sub: "DE" },
+    { value: "Amsterdam", label: "Amsterdam", sub: "NL" },
+    { value: "Brussels", label: "Brussels / Bruxelles", sub: "BE" },
+    { value: "Madrid", label: "Madrid", sub: "ES" },
+    { value: "Barcelona", label: "Barcelona", sub: "ES" },
+    { value: "Milan", label: "Milan", sub: "IT" },
+    { value: "Vienna", label: "Vienna", sub: "AT" },
+    { value: "Dublin", label: "Dublin", sub: "IE" },
+    { value: "Stockholm", label: "Stockholm", sub: "SE" },
+  ];
+
+  function sanitizeDependentAnswers(a) {
+    if (a.distance_pref === "35") {
+      a.countries = [];
+      a.target_cities = [];
+    } else if (a.distance_pref === "150" || a.distance_pref === "national") {
+      a.countries = [];
+    }
+    if (a.tuition_range === "700") {
+      a.sector = "public";
+    }
+    if (a.diplomas.length === 1 && a.diplomas[0] === "PASS" && !a.fields.includes("health")) {
+      a.fields = ["health"];
+    }
+  }
+
   function getOnboardingQuestions() {
     const fr = api.getLang() === "fr";
+    const ob = state.onboarding;
+    const a = ob.answers;
+    sanitizeDependentAnswers(a);
+
     const specializedCodes = [
       "engineering_school",
       "business_school",
@@ -548,12 +674,16 @@
       "research_institute",
       "open_online",
     ];
+    const filteredSpecialized = specializedCodes.filter((code) => {
+      if (a.tuition_range === "700" && code === "business_school") return false;
+      return true;
+    });
     const catOpts = [
       {
         value: "general_university",
         label: fr ? "Université généraliste (Licence / Bachelor / Master)" : "General University (Bachelor / Master)",
       },
-      ...specializedCodes
+      ...filteredSpecialized
         .map((code) => {
           const cat = state.categories.find((c) => c.code === code);
           return cat ? { value: code, label: cat.name } : null;
@@ -564,13 +694,95 @@
         .map((c) => ({ value: c.code, label: c.name })),
     ];
 
-    return [
+    const locVibeOpts = [
+      { value: "major_metropolis", label: fr ? "Grande ville (Paris, Lyon, Munich...)" : "Big city (Paris, Lyon, Munich...)" },
+      { value: "mid_student_town", label: fr ? "Ville étudiante (Lille, Louvain...)" : "Student town (Lille, Leuven...)" },
+      { value: "rural_campus", label: fr ? "Campus calme" : "Quiet campus town" },
+      { value: "rail", label: fr ? "Liaisons TGV & aéroport" : "High-speed rail & airport links" },
+      { value: "transit", label: fr ? "Transports en commun efficaces" : "Strong local public transit" },
+      { value: "safe", label: fr ? "Quartiers sûrs & pistes cyclables" : "Safe & bikeable neighborhoods" },
+    ].filter((opt) => {
+      if (a.distance_pref === "35" && (opt.value === "major_metropolis" || opt.value === "mid_student_town" || opt.value === "rural_campus")) {
+        return false;
+      }
+      return true;
+    });
+
+    const allQuestions = [
+      {
+        key: "home_city",
+        type: "city_single",
+        kicker: fr ? "Votre point de départ" : "Your Location",
+        title: t("q_home_title"),
+        desc: t("q_home_desc"),
+        when: (_ans, u, stateOb) => stateOb.revisitAll || !(u?.home_city || "").trim(),
+      },
+      {
+        key: "distance_pref",
+        multi: false,
+        cols: 2,
+        kicker: fr ? "Distance & Mobilité" : "Distance",
+        title: t("q_distance_title"),
+        desc: t("q_distance_desc"),
+        options: [
+          { value: "35", label: fr ? "Même ville / trajet quotidien (< 35 km)" : "Same city / daily commute (< 35 km)" },
+          { value: "150", label: fr ? "Même région (< 150 km)" : "Same region (< 150 km)" },
+          { value: "national", label: fr ? "Partout dans mon pays" : "Anywhere in my country" },
+          { value: "europe", label: fr ? "Partout en Europe" : "Anywhere in Europe" },
+        ],
+      },
       {
         key: "countries",
         type: "country_autofill",
         kicker: fr ? "Localisation" : "Location & Distance",
         title: t("q_country_title"),
         desc: t("q_country_desc"),
+        when: (ans) => !["35", "150", "national"].includes(ans.distance_pref),
+      },
+      {
+        key: "target_cities",
+        type: "city_multi",
+        kicker: fr ? "Localisation" : "Target Cities",
+        title: t("q_target_cities_title"),
+        desc: t("q_target_cities_desc"),
+        when: (ans) => ans.distance_pref !== "35",
+      },
+      {
+        key: "diplomas",
+        multi: true,
+        cols: 2,
+        kicker: fr ? "Diplôme & Niveau" : "Diploma & Level",
+        title: t("q_diploma_title"),
+        desc: t("q_diploma_desc"),
+        options: [
+          { value: "Licence", label: fr ? "Licence / Bachelor (3 ans)" : "Licence / Bachelor (3 yrs)" },
+          { value: "BUT", label: "BUT (3 ans · IUT)" },
+          { value: "BTS", label: "BTS (2 ans)" },
+          { value: "CPGE", label: fr ? "CPGE / Classe Prépa (2 ans)" : "CPGE / Prep Class (2 yrs)" },
+          { value: "Ecole d'Ingénieur", label: fr ? "Diplôme d'Ingénieur (Bac+5)" : "Engineering Degree (5 yrs)" },
+          { value: "Ecole de Commerce", label: fr ? "École de Commerce / Master (Bac+5)" : "Business / Master (5 yrs)" },
+          { value: "PASS", label: fr ? "PASS / LAS / Santé / IFSI" : "Medicine, Health & Nursing (PASS/IFSI)" },
+          { value: "Art", label: fr ? "Art / Architecture / Design (DN MADE)" : "Art, Design & Architecture" },
+        ],
+      },
+      {
+        key: "fields",
+        multi: true,
+        cols: 2,
+        kicker: fr ? "Domaine d'études" : "Field of Study",
+        title: t("q_field_title"),
+        desc: t("q_field_desc"),
+        when: (ans) => !(ans.diplomas.length === 1 && ans.diplomas[0] === "PASS"),
+        options: [
+          { value: "cs_ai", label: fr ? "Informatique, Data & IA" : "Computer Science, Data & AI" },
+          { value: "engineering", label: fr ? "Ingénierie & Industrie" : "Engineering & Industry" },
+          { value: "business", label: fr ? "Commerce, Finance & Gestion" : "Business, Finance & Management" },
+          { value: "health", label: fr ? "Médecine, Santé & Biologie" : "Medicine, Health & Biology" },
+          { value: "law", label: fr ? "Droit & Sciences Politiques" : "Law & Political Science" },
+          { value: "arts", label: fr ? "Arts, Design & Architecture" : "Arts, Design & Architecture" },
+          { value: "humanities", label: fr ? "Lettres, Langues & Sciences Humaines" : "Humanities, Languages & Education" },
+          { value: "sciences", label: fr ? "Maths, Physique, Chimie & STAPS" : "Math, Physics, Chemistry & Sports" },
+        ],
       },
       {
         key: "tuition_range",
@@ -579,11 +791,28 @@
         kicker: fr ? "Financement & Aides" : "Finances & Aid",
         title: t("q_tuition_title"),
         desc: t("q_tuition_desc"),
+        when: (_ans, u, stateOb) => stateOb.revisitAll || u?.budget_max_eur === null || u?.budget_max_eur === undefined,
         options: [
-          { value: "500", label: fr ? "Moins de 500 € / an" : "Under €500 / yr", sub: fr ? "Public / gratuit" : "Public / free" },
-          { value: "3000", label: fr ? "500 € – 3 000 € / an" : "€500 – €3,000 / yr", sub: fr ? "Frais modérés" : "Low tuition" },
+          { value: "700", label: fr ? "Moins de 700 € / an" : "Under €700 / yr", sub: fr ? "Public / gratuit (incl. ingé 601 €)" : "Public / free (incl. €601 eng.)" },
+          { value: "3000", label: fr ? "700 € – 3 000 € / an" : "€700 – €3,000 / yr", sub: fr ? "Frais modérés" : "Low tuition" },
           { value: "10000", label: fr ? "3 000 € – 10 000 € / an" : "€3,000 – €10,000 / yr", sub: fr ? "Écoles privées" : "Mid-range private" },
           { value: "any", label: fr ? "10 000 €+ / Tout budget" : "€10,000+ / Any", sub: fr ? "Toutes écoles" : "All schools" },
+        ],
+      },
+      {
+        key: "housing_prefs",
+        multi: true,
+        cols: 2,
+        kicker: fr ? "Logement & Quotidien" : "Housing & Daily Logistics",
+        title: t("q_housing_title"),
+        desc: t("q_housing_desc"),
+        options: [
+          { value: "with_parents", label: fr ? "Chez mes parents (trajet quotidien)" : "Living with parents (commuting)" },
+          { value: "dorms", label: fr ? "Logement sur campus / CROUS" : "On-campus dorms / CROUS" },
+          { value: "rental_ease", label: fr ? "Loyers privés faciles à trouver" : "Easy off-campus rentals" },
+          { value: "meals", label: fr ? "Restauration universitaire" : "Campus meal plans" },
+          { value: "walkable", label: fr ? "Proche à pied des amphis" : "Walking distance to classes" },
+          { value: "essentials", label: fr ? "Commerces & gare à proximité" : "Close to shops & trains" },
         ],
       },
       {
@@ -593,6 +822,7 @@
         kicker: fr ? "Financement & Aides" : "Finances & Aid",
         title: t("q_total_budget_title"),
         desc: t("q_total_budget_desc"),
+        when: (ans) => !(ans.housing_prefs.length === 1 && ans.housing_prefs[0] === "with_parents"),
         options: [
           { value: "8000", label: fr ? "Moins de 8 000 € / an" : "Under €8,000 / yr", sub: fr ? "Ville abordable" : "Affordable city" },
           { value: "13000", label: fr ? "8 000 € – 13 000 € / an" : "€8,000 – €13,000 / yr", sub: fr ? "Budget standard" : "Standard budget" },
@@ -665,6 +895,7 @@
         kicker: fr ? "Statut de l'établissement" : "Institution Sector",
         title: t("q_sector_title"),
         desc: t("q_sector_desc"),
+        when: (ans) => ans.tuition_range !== "700",
         options: [
           { value: "public", label: fr ? "Public (financé par l'État)" : "Public (state-funded)" },
           { value: "private", label: fr ? "Privé" : "Private" },
@@ -679,6 +910,7 @@
         kicker: fr ? "Études & Pédagogie" : "Academics & Structure",
         title: t("q_cat_title"),
         desc: t("q_cat_desc"),
+        when: (ans) => !(ans.diplomas.length === 1 && (ans.diplomas[0] === "PASS" || ans.diplomas[0] === "Art")),
         options: catOpts,
       },
       {
@@ -744,6 +976,7 @@
         kicker: fr ? "International & Mobilité" : "International & Mobility",
         title: t("q_intl_ratio_title"),
         desc: t("q_intl_ratio_desc"),
+        when: (ans) => ans.distance_pref !== "35" || ans.academic_extras.includes("english") || ans.academic_extras.includes("bilingual"),
         options: [
           { value: "30", label: fr ? "Très international (25%+ d'étrangers)" : "Very international (25%+)" },
           { value: "15", label: fr ? "Modérément ouvert (10–25%)" : "Moderately diverse (10–25%)" },
@@ -757,6 +990,7 @@
         kicker: fr ? "Admissions" : "Admissions",
         title: t("q_grade_title"),
         desc: t("q_grade_desc"),
+        when: (_ans, u, stateOb) => stateOb.revisitAll || u?.grade_avg === null || u?.grade_avg === undefined,
         options: [
           { value: "high", label: "16 – 20 / 20", sub: fr ? "Mention Très Bien" : "Top honors" },
           { value: "good", label: "13 – 15.9 / 20", sub: fr ? "Mention Assez Bien / Bien" : "Above average" },
@@ -798,30 +1032,7 @@
         kicker: fr ? "Localisation & Transports" : "Location & Distance",
         title: t("q_loc_vibe_title"),
         desc: t("q_loc_vibe_desc"),
-        options: [
-          { value: "major_metropolis", label: fr ? "Grande ville (Paris, Lyon, Munich...)" : "Big city (Paris, Lyon, Munich...)" },
-          { value: "mid_student_town", label: fr ? "Ville étudiante (Lille, Louvain...)" : "Student town (Lille, Leuven...)" },
-          { value: "rural_campus", label: fr ? "Campus calme" : "Quiet campus town" },
-          { value: "rail", label: fr ? "Liaisons TGV & aéroport" : "High-speed rail & airport links" },
-          { value: "transit", label: fr ? "Transports en commun efficaces" : "Strong local public transit" },
-          { value: "safe", label: fr ? "Quartiers sûrs & pistes cyclables" : "Safe & bikeable neighborhoods" },
-        ],
-      },
-      {
-        key: "housing_prefs",
-        multi: true,
-        cols: 2,
-        kicker: fr ? "Logement & Quotidien" : "Housing & Daily Logistics",
-        title: t("q_housing_title"),
-        desc: t("q_housing_desc"),
-        options: [
-          { value: "with_parents", label: fr ? "Chez mes parents (trajet quotidien)" : "Living with parents (commuting)" },
-          { value: "dorms", label: fr ? "Logement sur campus / CROUS" : "On-campus dorms / CROUS" },
-          { value: "rental_ease", label: fr ? "Loyers privés faciles à trouver" : "Easy off-campus rentals" },
-          { value: "meals", label: fr ? "Restauration universitaire" : "Campus meal plans" },
-          { value: "walkable", label: fr ? "Proche à pied des amphis" : "Walking distance to classes" },
-          { value: "essentials", label: fr ? "Commerces & gare à proximité" : "Close to shops & trains" },
-        ],
+        options: locVibeOpts,
       },
       {
         key: "campus_facilities",
@@ -854,6 +1065,11 @@
         ],
       },
     ];
+
+    const branchVisible = allQuestions.filter((q) => !q.when || q.when(a, state.user, ob));
+    if (ob.revisitAll) return branchVisible;
+    const unanswered = branchVisible.filter((q) => !ob.savedKeys[q.key]);
+    return unanswered.length > 0 ? unanswered : branchVisible;
   }
 
   function mapAnswersToQuery() {
@@ -974,19 +1190,245 @@
     if (a.student_life.includes("health")) addPref("health_mental_services_score", { weight: 1.6 });
     if (a.student_life.includes("disability")) addPref("disability_neurodiversity_support", { target_bool: true, weight: 2.2 });
 
+    const max_distance_km = (a.distance_pref === "35" || a.distance_pref === "150")
+      ? Number(a.distance_pref)
+      : null;
+
+    const homeCity = (a.home_city || state.user?.home_city || a.target_cities[0] || "").trim();
+    const matchedHome = EU_CITIES.find(
+      (c) => c.value.toLowerCase() === homeCity.toLowerCase() || c.label.toLowerCase() === homeCity.toLowerCase()
+    );
+    const inferredCountry = (state.user?.home_country || matchedHome?.sub || "").toUpperCase();
+
+    let country_codes = a.countries.slice();
+    if (country_codes.length === 0 && a.distance_pref === "national" && inferredCountry) {
+      country_codes = [inferredCountry];
+    }
+
+    const diplomas = [];
+    a.diplomas.forEach((d) => {
+      if (d === "PASS") {
+        diplomas.push("PASS", "Licence_Las", "IFSI");
+      } else {
+        diplomas.push(d);
+      }
+    });
+
+    const preferCity = (a.housing_prefs.includes("with_parents") || a.distance_pref === "35" || a.distance_pref === "150")
+      ? homeCity
+      : "";
+
     return {
       grade_avg,
       budget_max_eur,
       is_public,
       category_ids,
-      country_codes: a.countries.slice(),
-      prefer_city: a.housing_prefs.includes("with_parents") ? (state.user?.home_city || "") : "",
+      country_codes,
+      target_cities: a.target_cities.slice(),
+      diplomas,
+      fields: a.fields.slice(),
+      home_city: homeCity,
+      max_distance_km,
+      prefer_city: preferCity,
       preferences: prefs,
     };
   }
 
+  function buildCitySingleAutocomplete(ob, refreshProgressBar) {
+    const wrap = el("div", { class: "ob-auto-wrap" });
+    const inp = el("input", {
+      type: "text",
+      placeholder: t("q_home_placeholder"),
+      value: ob.answers.home_city || "",
+      autocomplete: "off",
+    });
+    const list = el("div", { class: "ob-auto-list", role: "listbox", hidden: true });
+    let activeIdx = -1;
+    let matches = [];
+
+    function renderList() {
+      const q = inp.value.trim().toLowerCase();
+      matches = EU_PLACES.filter((p) => p.sub !== "Région" && (!q || p.label.toLowerCase().includes(q)));
+      list.innerHTML = "";
+      if (matches.length === 0) {
+        list.hidden = true;
+        return;
+      }
+      if (activeIdx >= matches.length) activeIdx = matches.length - 1;
+      matches.slice(0, 8).forEach((p, idx) => {
+        const btn = el("button", {
+          type: "button",
+          class: `ob-auto-item ${idx === activeIdx ? "active" : ""}`,
+          role: "option",
+          onMouseDown: (e) => {
+            e.preventDefault();
+            inp.value = p.value;
+            ob.answers.home_city = p.value;
+            list.hidden = true;
+            refreshProgressBar();
+          },
+        }, [
+          el("span", { text: p.label }),
+          el("span", { class: "brand-sub", text: p.sub }),
+        ]);
+        list.appendChild(btn);
+      });
+      list.hidden = false;
+    }
+
+    inp.addEventListener("focus", () => { activeIdx = 0; renderList(); });
+    inp.addEventListener("input", () => {
+      ob.answers.home_city = inp.value.trim();
+      activeIdx = 0;
+      renderList();
+      refreshProgressBar();
+    });
+    inp.addEventListener("blur", () => { setTimeout(() => { list.hidden = true; }, 120); });
+    inp.addEventListener("keydown", (e) => {
+      const visibleCount = Math.min(matches.length, 8);
+      if (e.key === "ArrowDown" && visibleCount > 0) {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % visibleCount;
+        renderList();
+      } else if (e.key === "ArrowUp" && visibleCount > 0) {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + visibleCount) % visibleCount;
+        renderList();
+      } else if (e.key === "Enter" && !list.hidden && visibleCount > 0 && activeIdx >= 0 && inp.value.trim() !== "") {
+        const picked = matches[activeIdx];
+        if (picked && picked.value.toLowerCase() !== inp.value.trim().toLowerCase()) {
+          e.preventDefault();
+          inp.value = picked.value;
+          ob.answers.home_city = picked.value;
+          list.hidden = true;
+          refreshProgressBar();
+        }
+      } else if (e.key === "Escape") {
+        list.hidden = true;
+      }
+    });
+
+    wrap.append(inp, list);
+    return wrap;
+  }
+
+  function buildCityMultiAutocomplete(ob, refreshProgressBar) {
+    const wrap = el("div", { class: "ob-auto-wrap" });
+    const inp = el("input", {
+      type: "text",
+      placeholder: t("q_target_cities_placeholder"),
+      autocomplete: "off",
+    });
+    const list = el("div", { class: "ob-auto-list", role: "listbox", hidden: true });
+    const tagsRow = el("div", { class: "ob-tag-row" });
+    let activeIdx = -1;
+    let matches = [];
+
+    function renderTags() {
+      tagsRow.innerHTML = "";
+      ob.answers.target_cities.forEach((place) => {
+        tagsRow.appendChild(
+          el("span", { class: "ob-tag" }, [
+            el("span", { text: place }),
+            el("button", {
+              type: "button",
+              class: "ob-tag-remove",
+              "aria-label": `Remove ${place}`,
+              text: "×",
+              onClick: () => {
+                ob.answers.target_cities = ob.answers.target_cities.filter((c) => c !== place);
+                renderTags();
+                renderList();
+                refreshProgressBar();
+              },
+            }),
+          ])
+        );
+      });
+    }
+
+    function addPlace(place) {
+      if (place && !ob.answers.target_cities.includes(place)) {
+        ob.answers.target_cities.push(place);
+      }
+      inp.value = "";
+      activeIdx = -1;
+      list.hidden = true;
+      renderTags();
+      refreshProgressBar();
+    }
+
+    function renderList() {
+      const q = inp.value.trim().toLowerCase();
+      matches = EU_PLACES.filter(
+        (p) => !ob.answers.target_cities.includes(p.value) && (!q || p.label.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q))
+      );
+      list.innerHTML = "";
+      if (matches.length === 0) {
+        list.hidden = true;
+        return;
+      }
+      if (activeIdx >= matches.length) activeIdx = matches.length - 1;
+      matches.slice(0, 8).forEach((p, idx) => {
+        const btn = el("button", {
+          type: "button",
+          class: `ob-auto-item ${idx === activeIdx ? "active" : ""}`,
+          role: "option",
+          onMouseDown: (e) => {
+            e.preventDefault();
+            addPlace(p.value);
+          },
+        }, [
+          el("span", { text: p.label }),
+          el("span", { class: "brand-sub", text: p.sub }),
+        ]);
+        list.appendChild(btn);
+      });
+      list.hidden = false;
+    }
+
+    inp.addEventListener("focus", () => { activeIdx = 0; renderList(); });
+    inp.addEventListener("input", () => { activeIdx = 0; renderList(); });
+    inp.addEventListener("blur", () => { setTimeout(() => { list.hidden = true; }, 120); });
+    inp.addEventListener("keydown", (e) => {
+      const visibleCount = Math.min(matches.length, 8);
+      if (e.key === "ArrowDown" && visibleCount > 0) {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % visibleCount;
+        renderList();
+      } else if (e.key === "ArrowUp" && visibleCount > 0) {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + visibleCount) % visibleCount;
+        renderList();
+      } else if (e.key === "Enter" && inp.value.trim() !== "") {
+        e.preventDefault();
+        if (!list.hidden && visibleCount > 0) {
+          addPlace(matches[Math.max(0, activeIdx)].value);
+        } else {
+          addPlace(inp.value.trim());
+        }
+      } else if (e.key === "Escape") {
+        list.hidden = true;
+      }
+    });
+
+    renderTags();
+    wrap.append(inp, list, tagsRow);
+    return wrap;
+  }
+
+  function countryName(entry, lang) {
+    if (!entry) return "";
+    try {
+      const dn = new Intl.DisplayNames([lang], { type: "region" });
+      return dn.of(entry.code) || (lang === "fr" ? entry.fr : entry.en);
+    } catch (_) {
+      return lang === "fr" ? entry.fr : entry.en;
+    }
+  }
+
   function buildCountryAutocomplete(ob, refreshProgressBar) {
-    const lang = api.getLang() === "fr" ? "fr" : "en";
+    const lang = api.getLang();
     const wrap = el("div", { class: "ob-auto-wrap" });
     const inp = el("input", {
       type: "text",
@@ -1005,7 +1447,7 @@
       tagsRow.innerHTML = "";
       ob.answers.countries.forEach((code) => {
         const entry = EU_COUNTRIES.find((c) => c.code === code);
-        const label = entry ? `${entry[lang]} (${entry.code})` : code;
+        const label = entry ? `${countryName(entry, lang)} (${entry.code})` : code;
         tagsRow.appendChild(
           el("span", { class: "ob-tag" }, [
             el("span", { text: label }),
@@ -1043,6 +1485,7 @@
         if (ob.answers.countries.includes(c.code)) return false;
         if (!q) return true;
         return (
+          countryName(c, lang).toLowerCase().includes(q) ||
           c.en.toLowerCase().includes(q) ||
           c.fr.toLowerCase().includes(q) ||
           c.code.toLowerCase().includes(q)
@@ -1064,7 +1507,7 @@
             addCountry(c.code);
           },
         }, [
-          el("span", { text: c[lang] }),
+          el("span", { text: countryName(c, lang) }),
           el("span", { class: "brand-sub tabular", text: c.code }),
         ]);
         list.appendChild(btn);
@@ -1188,33 +1631,106 @@
     }
   }
 
+  async function runOnboardingSearch(baseSearch) {
+    const runQuery = (body) =>
+      api.request("/api/search", { method: "POST", body: JSON.stringify(body) });
+
+    let searchRes = await runQuery(baseSearch);
+    let relaxed = false;
+    let distanceNote = "";
+    if ((searchRes.results || []).length === 0) {
+      relaxed = true;
+      // Never drop location constraints (max_distance_km, home_city, target_cities, country_codes) automatically.
+      const fallbacks = [
+        Object.assign({}, baseSearch, { max_budget_eur: null }),
+        Object.assign({}, baseSearch, { max_budget_eur: null, category_ids: [], is_public: null }),
+        Object.assign({}, baseSearch, { max_budget_eur: null, category_ids: [], is_public: null, diplomas: [], fields: [] }),
+      ];
+      for (const fb of fallbacks) {
+        searchRes = await runQuery(fb);
+        if ((searchRes.results || []).length > 0) break;
+      }
+    }
+    if ((searchRes.results || []).length === 0 && baseSearch.max_distance_km && baseSearch.home_city) {
+      const fr = api.getLang() === "fr";
+      distanceNote = fr
+        ? `Aucun établissement trouvé à moins de ${baseSearch.max_distance_km} km de ${baseSearch.home_city} dans la base active.`
+        : `No institution found within ${baseSearch.max_distance_km} km of ${baseSearch.home_city} in the active database.`;
+    }
+    return { results: searchRes.results || [], relaxed, distanceNote };
+  }
+
   function renderSuggestions(root) {
     const ob = state.onboarding;
     const rows = ob.suggestions || [];
     const subText = t("sug_sub").replace("{count}", String(rows.length));
+    const lastBody = ob.lastSearchBody;
+    const fr = api.getLang() === "fr";
+
+    const emptyActions = [
+      el("button", {
+        type: "button",
+        class: "btn btn-primary",
+        text: t("sug_edit"),
+        onClick: () => {
+          ob.done = false;
+          ob.revisitAll = true;
+          ob.step = 0;
+          ob.currentKey = "";
+          ob.dir = "prev";
+          renderRoute();
+        },
+      }),
+    ];
+    if (lastBody && lastBody.max_distance_km && lastBody.max_distance_km < 150) {
+      emptyActions.push(
+        el("button", {
+          type: "button",
+          class: "btn btn-secondary",
+          text: fr ? "Élargir à 150 km" : "Expand radius to 150 km",
+          onClick: async () => {
+            const expanded = Object.assign({}, lastBody, { max_distance_km: 150 });
+            const out = await runOnboardingSearch(expanded);
+            ob.lastSearchBody = expanded;
+            ob.suggestions = out.results;
+            ob.relaxed = out.relaxed;
+            ob.distanceNote = out.distanceNote;
+            renderRoute();
+          },
+        })
+      );
+    }
+    if (lastBody && lastBody.max_distance_km) {
+      emptyActions.push(
+        el("button", {
+          type: "button",
+          class: "btn btn-secondary",
+          text: fr ? "Chercher partout dans le pays" : "Search anywhere in country",
+          onClick: async () => {
+            const expanded = Object.assign({}, lastBody, { max_distance_km: null });
+            const out = await runOnboardingSearch(expanded);
+            ob.lastSearchBody = expanded;
+            ob.suggestions = out.results;
+            ob.relaxed = out.relaxed;
+            ob.distanceNote = out.distanceNote;
+            renderRoute();
+          },
+        })
+      );
+    }
+    emptyActions.push(
+      el("button", {
+        type: "button",
+        class: "btn btn-secondary",
+        text: t("sug_explore"),
+        onClick: () => navigate("/explore"),
+      })
+    );
 
     const content = rows.length === 0
       ? el("div", { class: "panel" }, [
-          el("p", { text: t("sug_empty") }),
-          el("div", { style: "margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;" }, [
-            el("button", {
-              type: "button",
-              class: "btn btn-primary",
-              text: t("sug_edit"),
-              onClick: () => {
-                ob.done = false;
-                ob.step = 0;
-                ob.dir = "prev";
-                renderRoute();
-              },
-            }),
-            el("button", {
-              type: "button",
-              class: "btn btn-secondary",
-              text: t("sug_explore"),
-              onClick: () => navigate("/explore"),
-            }),
-          ]),
+          el("p", { text: ob.distanceNote || t("sug_empty") }),
+          el("div", { style: "margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;" }, emptyActions),
         ])
       : el("div", { class: "results-table-wrap" }, [
           el("table", { class: "results-table" }, [
@@ -1231,7 +1747,12 @@
                 el("td", { class: "tabular", text: String(idx + 1) }),
                 el("td", {}, [
                   el("strong", { style: "display:block;", text: u.name }),
-                  el("span", { class: "brand-sub", text: `${u.city}, ${u.country_code}` }),
+                  el("span", {
+                    class: "brand-sub",
+                    text: u.distance_km !== undefined
+                      ? `${u.city}, ${u.country_code} · ${u.distance_km} km`
+                      : `${u.city}, ${u.country_code}`,
+                  }),
                 ]),
                 el("td", { text: u.category_name }),
                 el("td", { class: "tabular", text: `€${u.tuition_annual_eur}` }),
@@ -1258,7 +1779,9 @@
                 text: t("sug_edit"),
                 onClick: () => {
                   ob.done = false;
+                  ob.revisitAll = true;
                   ob.step = 0;
+                  ob.currentKey = "";
                   ob.dir = "prev";
                   renderRoute();
                 },
@@ -1271,6 +1794,11 @@
               }),
             ]),
           ]),
+          ob.relaxed && rows.length > 0 ? el("div", {
+            class: "alert alert-info",
+            style: "margin-bottom:16px;",
+            text: ob.distanceNote || t("sug_relaxed"),
+          }) : null,
           content,
         ]),
       ])
@@ -1282,17 +1810,26 @@
       navigate("/register");
       return;
     }
+    if (!state.onboarding.hydrated) {
+      resetOnboarding();
+    }
     const ob = state.onboarding;
+    if (!ob.answers.home_city && state.user.home_city) {
+      ob.answers.home_city = state.user.home_city;
+    }
     if (ob.done) {
       renderSuggestions(root);
       return;
     }
 
     const questions = getOnboardingQuestions();
-    if (ob.step >= questions.length) ob.step = questions.length - 1;
-    if (ob.step < 0) ob.step = 0;
-    const q = questions[ob.step];
-    const isLast = ob.step === questions.length - 1;
+    let idx = ob.currentKey ? questions.findIndex((item) => item.key === ob.currentKey) : ob.step;
+    if (idx < 0) idx = Math.min(ob.step, questions.length - 1);
+    if (idx < 0) idx = 0;
+    ob.step = idx;
+    const q = questions[idx];
+    ob.currentKey = q.key;
+    const isLast = idx === questions.length - 1;
 
     const feedback = el("div", { "aria-live": "polite" });
     const pct = computeOnboardingProgress(questions);
@@ -1308,6 +1845,10 @@
     let bodyControl;
     if (q.type === "country_autofill") {
       bodyControl = buildCountryAutocomplete(ob, refreshProgressBar);
+    } else if (q.type === "city_single") {
+      bodyControl = buildCitySingleAutocomplete(ob, refreshProgressBar);
+    } else if (q.type === "city_multi") {
+      bodyControl = buildCityMultiAutocomplete(ob, refreshProgressBar);
     } else {
       const optionsWrap = el("div", { class: `ob-options ${q.cols === 2 ? "cols-2" : ""} ${q.scrollable ? "scrollable" : ""}` });
       q.options.forEach((opt) => {
@@ -1356,9 +1897,13 @@
     }
 
     async function handleAdvance() {
-      if (!isLast) {
+      const nextQuestions = getOnboardingQuestions();
+      const curIdx = nextQuestions.findIndex((item) => item.key === q.key);
+      const effectiveIdx = curIdx >= 0 ? curIdx : ob.step;
+      if (effectiveIdx < nextQuestions.length - 1) {
         ob.dir = "next";
-        ob.step += 1;
+        ob.step = effectiveIdx + 1;
+        ob.currentKey = nextQuestions[ob.step].key;
         renderRoute();
         return;
       }
@@ -1372,24 +1917,32 @@
           body: JSON.stringify({
             grade_avg: mapped.grade_avg,
             budget_max_eur: mapped.budget_max_eur,
+            home_city: mapped.home_city || undefined,
+            onboarding_answers: ob.answers,
             preferences: mapped.preferences,
           }),
         });
         await refreshSession();
-        const searchRes = await api.request("/api/search", {
-          method: "POST",
-          body: JSON.stringify({
-            is_public: mapped.is_public,
-            category_ids: mapped.category_ids,
-            country_codes: mapped.country_codes,
-            prefer_city: mapped.prefer_city || undefined,
-            student_grade: mapped.grade_avg,
-            max_budget_eur: mapped.budget_max_eur,
-            preferences: mapped.preferences,
-            limit: 25,
-          }),
-        });
-        ob.suggestions = searchRes.results || [];
+        const baseSearch = {
+          is_public: mapped.is_public,
+          category_ids: mapped.category_ids,
+          country_codes: mapped.country_codes,
+          target_cities: mapped.target_cities,
+          diplomas: mapped.diplomas,
+          fields: mapped.fields,
+          home_city: mapped.home_city || undefined,
+          max_distance_km: mapped.max_distance_km,
+          prefer_city: mapped.prefer_city || undefined,
+          student_grade: mapped.grade_avg,
+          max_budget_eur: mapped.budget_max_eur,
+          preferences: mapped.preferences,
+          limit: 25,
+        };
+        ob.lastSearchBody = baseSearch;
+        const out = await runOnboardingSearch(baseSearch);
+        ob.relaxed = out.relaxed;
+        ob.distanceNote = out.distanceNote;
+        ob.suggestions = out.results;
         ob.done = true;
         renderRoute();
       } catch (err) {
@@ -1437,7 +1990,8 @@
                 text: t("onb_back"),
                 onClick: () => {
                   ob.dir = "prev";
-                  ob.step -= 1;
+                  ob.step = Math.max(0, ob.step - 1);
+                  ob.currentKey = questions[ob.step]?.key || "";
                   renderRoute();
                 },
               })
@@ -1524,7 +2078,7 @@
         el("div", { class: "field" }, [el("label", { for: "acc-budget", text: t("onb_budget") }), budgetInp]),
         el("div", { style: "display:flex; gap:10px; flex-wrap:wrap;" }, [
           el("button", { type: "submit", class: "btn btn-primary", text: t("acc_save") }),
-          el("button", { type: "button", class: "btn btn-secondary", text: t("acc_re_onboard"), onClick: () => { resetOnboarding(); navigate("/onboarding"); } }),
+          el("button", { type: "button", class: "btn btn-secondary", text: t("acc_re_onboard"), onClick: () => { resetOnboarding({ revisitAll: true }); navigate("/onboarding"); } }),
         ]),
       ]),
       feedback,
@@ -2055,15 +2609,6 @@
         if (route === "/onboarding") {
           resetOnboarding();
         }
-        if (route === "/tutor") {
-          const panel = document.getElementById("tutor-float");
-          const fab = document.getElementById("tutor-fab");
-          if (panel && fab) {
-            panel.hidden = !panel.hidden;
-            fab.setAttribute("aria-expanded", String(!panel.hidden));
-            return;
-          }
-        }
         navigate(route);
       });
     });
@@ -2097,18 +2642,19 @@
       }
     });
 
-    document.querySelectorAll(".lang-btn").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        api.setLang(btn.getAttribute("data-lang"));
+    const langSelect = document.getElementById("lang-select");
+    if (langSelect) {
+      langSelect.value = api.getLang();
+      langSelect.addEventListener("change", async () => {
+        api.setLang(langSelect.value);
         await loadMetadata();
         renderRoute();
       });
-    });
+    }
 
     window.addEventListener("popstate", renderRoute);
     await Promise.all([loadMetadata(), refreshSession()]);
     renderRoute();
-    initFloatingTutor();
   }
 
   document.addEventListener("DOMContentLoaded", init);

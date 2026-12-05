@@ -132,9 +132,15 @@ def create_criterion(
 def get_user_preferences(conn: sqlite3.Connection, user_id: int) -> dict[str, Any]:
     """Fetch user's profile search settings and saved dynamic criterion preferences."""
     user = conn.execute(
-        "SELECT grade_avg, budget_max_eur, home_country, home_city FROM users WHERE id = ?",
+        "SELECT grade_avg, budget_max_eur, home_country, home_city, onboarding_answers_json FROM users WHERE id = ?",
         (user_id,),
     ).fetchone()
+    try:
+        ob_answers = json.loads((user["onboarding_answers_json"] if user else "") or "{}")
+        if not isinstance(ob_answers, dict):
+            ob_answers = {}
+    except ValueError:
+        ob_answers = {}
     rows = conn.execute(
         """
         SELECT p.*, d.code, d.value_type
@@ -150,6 +156,7 @@ def get_user_preferences(conn: sqlite3.Connection, user_id: int) -> dict[str, An
         "budget_max_eur": user["budget_max_eur"] if user else None,
         "home_country": user["home_country"] if user else "",
         "home_city": user["home_city"] if user else "",
+        "onboarding_answers": ob_answers,
         "preferences": [
             {
                 "criterion_id": r["criterion_id"],
@@ -174,17 +181,33 @@ def save_user_preferences(
     lang: str,
 ) -> tuple[int, dict[str, Any]]:
     """Save user profile thresholds and dynamic criteria weights/targets."""
-    if "grade_avg" in payload or "budget_max_eur" in payload:
+    if (
+        "grade_avg" in payload
+        or "budget_max_eur" in payload
+        or "home_city" in payload
+        or "home_country" in payload
+        or "onboarding_answers" in payload
+    ):
+        home_city = payload.get("home_city")
+        home_country = payload.get("home_country")
+        ob_raw = payload.get("onboarding_answers")
+        ob_json = json.dumps(ob_raw) if isinstance(ob_raw, dict) else None
         conn.execute(
             """
             UPDATE users
             SET grade_avg = COALESCE(?, grade_avg),
-                budget_max_eur = COALESCE(?, budget_max_eur)
+                budget_max_eur = COALESCE(?, budget_max_eur),
+                home_city = COALESCE(?, home_city),
+                home_country = COALESCE(?, home_country),
+                onboarding_answers_json = COALESCE(?, onboarding_answers_json)
             WHERE id = ?
             """,
             (
                 float(payload["grade_avg"]) if payload.get("grade_avg") is not None else None,
                 float(payload["budget_max_eur"]) if payload.get("budget_max_eur") is not None else None,
+                str(home_city).strip() if home_city is not None else None,
+                str(home_country).strip().upper()[:3] if home_country is not None else None,
+                ob_json,
                 user_id,
             ),
         )

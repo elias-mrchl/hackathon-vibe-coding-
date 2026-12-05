@@ -249,6 +249,18 @@ class GovApiServiceTest(unittest.TestCase):
                     gov_api_service.query_local_parcoursup(conn, session="all", q="Sorbonne")["total_count"], 2
                 )
 
+                broad_uni_records = [
+                    {"g_ea_lib_vx": "Université de Lille", "fili": "Licence", "lib_for_voe_ins": "Cinéma et audiovisuel", "fil_lib_voe_acc": "Arts"},
+                    {"g_ea_lib_vx": "Université de Lille", "fili": "Licence", "lib_for_voe_ins": "Informatique", "fil_lib_voe_acc": "Informatique"},
+                    {"g_ea_lib_vx": "Université de Lille", "fili": "Licence", "lib_for_voe_ins": "Mathématiques", "fil_lib_voe_acc": "Mathématiques"},
+                    {"g_ea_lib_vx": "Université de Lille", "fili": "Licence", "lib_for_voe_ins": "Droit", "fil_lib_voe_acc": "Droit"},
+                    {"g_ea_lib_vx": "Université de Lille", "fili": "Licence", "lib_for_voe_ins": "Physique", "fil_lib_voe_acc": "Physique"},
+                ]
+                self.assertEqual(
+                    gov_api_service._pick_category_code(broad_uni_records, True),
+                    "public_university",
+                )
+
                 # Sorbonne matches seeded entry and keeps full raw fields
                 sorbonne_rows = conn.execute(
                     "SELECT id, slug, acceptance_rate FROM universities WHERE slug = 'sorbonne-universite'"

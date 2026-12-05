@@ -200,10 +200,35 @@ def _formation_code(rec: dict[str, Any], idx: int) -> str:
 def _pick_category_code(records: list[dict[str, Any]], is_public: bool) -> str:
     fili_counts = Counter((r.get("fili") or "").strip() for r in records)
     dominant = fili_counts.most_common(1)[0][0] if fili_counts else ""
+    inst_name = " ".join(str(r.get("g_ea_lib_vx") or "").lower() for r in records[:3])
     joined = " ".join(
         f"{r.get('g_ea_lib_vx', '')} {r.get('lib_for_voe_ins', '')} {r.get('fil_lib_voe_acc', '')}".lower()
         for r in records[:10]
     )
+
+    if any(kw in inst_name for kw in ("sciences po", "institut d'études politiques", "institut d'etudes politiques")):
+        return "law_political"
+    if any(kw in inst_name for kw in ("agronom", "vétérinaire", "veterinaire", "lycée agricole", "lycee agricole")):
+        return "agricultural_vet"
+    if any(kw in inst_name for kw in ("hôtelier", "hotelier", "hôtellerie", "hotellerie", "gastronomie", "tourisme")):
+        return "hospitality_tourism"
+    if any(kw in inst_name for kw in ("journalisme", "audiovisuel", "cinéma", "cinema")):
+        return "journalism_media"
+    if "staps" in inst_name:
+        return "sports_staps"
+    if "inspe" in inst_name or "inspé" in inst_name:
+        return "teacher_education"
+
+    is_broad_uni = (
+        (dominant in ("Licence", "Licence_Las", "PASS") and len(records) >= 5)
+        or (
+            ("universit" in inst_name or "institut catholique" in inst_name)
+            and not any(k in inst_name for k in ("iut", "i.u.t", "inspe", "inspé", "polytech", "antenne"))
+        )
+    )
+    if is_broad_uni:
+        return "public_university" if is_public else "private_university"
+
     if any(kw in joined for kw in ("sciences po", "institut d'études politiques", "institut d'etudes politiques")):
         return "law_political"
     if any(kw in joined for kw in ("agronom", "vétérinaire", "veterinaire", "lycée agricole", "lycee agricole")):

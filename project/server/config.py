@@ -20,5 +20,9 @@ HOST = os.environ.get("UNISUP_HOST", "0.0.0.0")
 PORT = int(os.environ.get("UNISUP_PORT", "8000"))
 TOKEN_TTL_SECONDS = int(os.environ.get("UNISUP_TOKEN_TTL", str(7 * 24 * 3600)))
 DEFAULT_LANG = "en"
-SUPPORTED_LANGS = ("en", "fr")
+SUPPORTED_LANGS = (
+    "bg", "cs", "da", "de", "el", "en", "es", "et",
+    "fi", "fr", "ga", "hr", "hu", "it", "lt", "lv",
+    "mt", "nl", "pl", "pt", "ro", "sk", "sl", "sv",
+)
 

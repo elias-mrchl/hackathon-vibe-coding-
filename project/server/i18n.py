@@ -71,7 +71,8 @@ def resolve_lang(
 def msg(key: str, lang: str) -> str:
     """Fetch a localized status or error message."""
     safe_lang = normalize_lang(lang)
-    return MESSAGES[safe_lang].get(key, MESSAGES["en"].get(key, key))
+    bucket = MESSAGES.get(safe_lang, MESSAGES["en"])
+    return bucket.get(key, MESSAGES["en"].get(key, key))
 
 
 def pick_localized(row: Mapping[str, Any], field_base: str, lang: str) -> Any:

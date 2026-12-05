@@ -212,28 +212,17 @@ p {
   flex-shrink: 0;
 }
 
-.lang-switch {
-  display: inline-flex;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: var(--bg-surface);
-}
-
-.lang-btn {
-  min-height: 36px;
+.lang-select {
+  width: auto !important;
+  height: 38px;
   padding: 0 10px;
-  border: none;
-  background: var(--bg-surface);
-  color: var(--ink-secondary);
-  font-size: 12px;
-  font-weight: 700;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-}
-
-.lang-btn.active {
-  background: var(--ink-primary);
-  color: #ffffff;
 }
 
 /* Buttons */

@@ -318,6 +318,7 @@ def seed_demo_universities(conn: sqlite3.Connection) -> None:
     """Seed sample European universities when the universities table is empty."""
     count = conn.execute("SELECT COUNT(*) FROM universities").fetchone()[0]
     if count > 0:
+        seed_demo_university_criteria(conn)
         return
     cat_map = {
         row["code"]: row["id"]
@@ -441,6 +442,20 @@ def seed_demo_university_criteria(conn: sqlite3.Connection) -> None:
             "city_size_vibe": "major_metropolis", "transport_links_score": 10, "local_transit_quality_score": 10,
             "on_campus_housing_guaranteed": False, "library_study_24_7": True, "department_facilities_score": 8,
             "sports_facilities_score": 7, "student_clubs_score": 9, "social_scene_intensity": 9,
+            "health_mental_services_score": 8, "disability_neurodiversity_support": True, "student_satisfaction_score": 8,
+        },
+        "universite-claude-bernard-lyon-1": {
+            "tuition_annual_eur": 170, "total_annual_budget_eur": 9200, "local_cost_of_living_eur": 780,
+            "merit_scholarships_available": True, "alternance_available": True, "part_time_work_availability": 8,
+            "wanted_salary_start_eur": 34000, "graduate_employment_rate_pct": 87, "mandatory_internships_score": 7,
+            "alumni_network_score": 7, "on_campus_recruiting_score": 7, "further_study_pathway_pct": 84,
+            "teaching_style": "theoretical_lecture", "assessment_method": "mixed", "instruction_language": "local_only",
+            "undergrad_research_opportunities": True, "erasmus_bilateral_partners_count": 190,
+            "double_degree_international": True, "international_student_ratio_pct": 16, "language_learning_support": True,
+            "acceptance_rate_pct": 48, "typical_class_size": 160, "faculty_student_ratio_score": 6,
+            "city_size_vibe": "major_metropolis", "transport_links_score": 9, "local_transit_quality_score": 9,
+            "on_campus_housing_guaranteed": True, "library_study_24_7": True, "department_facilities_score": 8,
+            "sports_facilities_score": 9, "student_clubs_score": 8, "social_scene_intensity": 8,
             "health_mental_services_score": 8, "disability_neurodiversity_support": True, "student_satisfaction_score": 8,
         },
         "insa-lyon": {

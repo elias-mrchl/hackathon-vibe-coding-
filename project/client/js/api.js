@@ -1,6 +1,11 @@
 window.UniSupApi = (function () {
   const TOKEN_KEY = "unisup_token";
   const LANG_KEY = "unisup_lang";
+  const EU_LANGS = new Set([
+    "bg", "cs", "da", "de", "el", "en", "es", "et",
+    "fi", "fr", "ga", "hr", "hu", "it", "lt", "lv",
+    "mt", "nl", "pl", "pt", "ro", "sk", "sl", "sv",
+  ]);
 
   function getToken() {
     return localStorage.getItem(TOKEN_KEY) || "";
@@ -15,11 +20,17 @@ window.UniSupApi = (function () {
   }
 
   function getLang() {
-    return localStorage.getItem(LANG_KEY) || "en";
+    const saved = localStorage.getItem(LANG_KEY) || "en";
+    return EU_LANGS.has(saved) ? saved : "en";
   }
 
   function setLang(lang) {
-    localStorage.setItem(LANG_KEY, lang === "fr" ? "fr" : "en");
+    const code = String(lang || "en").toLowerCase().slice(0, 2);
+    const safe = EU_LANGS.has(code) ? code : "en";
+    localStorage.setItem(LANG_KEY, safe);
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = safe;
+    }
   }
 
   async function request(path, options = {}) {

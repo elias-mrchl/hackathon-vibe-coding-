@@ -2,9 +2,11 @@
 
 import ctypes
 import json
+import math
 from pathlib import Path
 import sqlite3
 from typing import Any, Mapping, Optional
+import unicodedata
 
 from . import config
 from .i18n import pick_localized
@@ -119,6 +121,224 @@ def _load_criteria_meta(conn: sqlite3.Connection) -> tuple[dict[int, Any], dict[
     by_code = {r["code"]: r for r in rows}
     enums = {int(r["id"]): json.loads(r["enum_options_json"] or "[]") for r in rows}
     return by_id, by_code, enums
+
+
+EU_CITY_COORDS: dict[str, tuple[float, float]] = {
+    "paris": (48.8566, 2.3522),
+    "gif-sur-yvette": (48.7018, 2.1342),
+    "palaiseau": (48.7145, 2.2457),
+    "lille": (50.6292, 3.0573),
+    "lyon": (45.7640, 4.8357),
+    "marseille": (43.2965, 5.3698),
+    "toulouse": (43.6047, 1.4442),
+    "bordeaux": (44.8378, -0.5792),
+    "nantes": (47.2184, -1.5536),
+    "strasbourg": (48.5734, 7.7521),
+    "nice": (43.7102, 7.2620),
+    "rennes": (48.1173, -1.6778),
+    "grenoble": (45.1885, 5.7245),
+    "montpellier": (43.6108, 3.8767),
+    "reims": (49.2583, 4.0317),
+    "rouen": (49.4432, 1.0999),
+    "nancy": (48.6921, 6.1844),
+    "dijon": (47.3220, 5.0415),
+    "zurich": (47.3769, 8.5417),
+    "munich": (48.1351, 11.5820),
+    "delft": (52.0116, 4.3571),
+    "leuven": (50.8798, 4.7005),
+    "berlin": (52.5200, 13.4050),
+    "amsterdam": (52.3676, 4.9041),
+    "brussels": (50.8503, 4.3517),
+    "bruxelles": (50.8503, 4.3517),
+    "madrid": (40.4168, -3.7038),
+    "barcelona": (41.3874, 2.1686),
+    "milan": (45.4642, 9.1900),
+    "rome": (41.9028, 12.4964),
+    "vienna": (48.2082, 16.3738),
+    "dublin": (53.3498, -6.2603),
+    "stockholm": (59.3293, 18.0686),
+    "copenhagen": (55.6761, 12.5683),
+    "helsinki": (60.1699, 24.9384),
+    "lisbon": (38.7223, -9.1393),
+    "warsaw": (52.2297, 21.0122),
+    "prague": (50.0755, 14.4378),
+    "oslo": (59.9139, 10.7522),
+}
+
+FIELD_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "cs_ai": ("informatique", "computer", "numérique", "numerique", "data", "logiciel", "cybersécurité", "réseaux"),
+    "engineering": ("ingénieur", "ingenieur", "engineering", "génie", "mécanique", "électronique", "industriel", "aéronautique"),
+    "business": ("commerce", "management", "gestion", "économie", "finance", "marketing", "comptabilité"),
+    "health": ("santé", "médecine", "medecine", "infirmier", "ifsi", "pass", "las", "pharmacie", "kiné", "biologie"),
+    "law": ("droit", "juridique", "science politique", "politique", "administration", "sciences po"),
+    "arts": ("art", "design", "architecture", "audiovisuel", "cinéma", "musique", "mode", "dn made"),
+    "humanities": ("lettres", "langues", "histoire", "géographie", "psychologie", "sociologie", "philosophie", "éducation"),
+    "sciences": ("mathématiques", "mathematiques", "physique", "chimie", "sciences de la vie", "terre", "staps"),
+}
+
+DIPLOMA_CAT_FALLBACK: dict[str, tuple[str, ...]] = {
+    "Licence": ("public_university", "private_university"),
+    "BUT": ("applied_sciences",),
+    "BTS": ("vocational_alternance", "applied_sciences"),
+    "CPGE": ("grande_ecole",),
+    "Ecole d'Ingénieur": ("engineering_school", "public_university"),
+    "Ecole de Commerce": ("business_school",),
+    "PASS": ("medical_health",),
+    "Licence_Las": ("medical_health",),
+    "IFSI": ("medical_health",),
+    "Art": ("art_conservatory",),
+}
+
+
+def _norm_place(val: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", val or "")
+    ascii_only = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return " ".join(ascii_only.lower().strip().split())
+
+
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return round(2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a)), 1)
+
+
+def _resolve_city_coords(conn: sqlite3.Connection, city_name: str) -> Optional[tuple[float, float]]:
+    norm = _norm_place(city_name)
+    if not norm:
+        return None
+    if norm in EU_CITY_COORDS:
+        return EU_CITY_COORDS[norm]
+    row = conn.execute(
+        """
+        SELECT AVG(lat) AS lat, AVG(lon) AS lon
+        FROM parcoursup_formations
+        WHERE LOWER(city) = ? AND lat IS NOT NULL AND lon IS NOT NULL
+        """,
+        (city_name.strip().lower(),),
+    ).fetchone()
+    if row and row["lat"] is not None and row["lon"] is not None:
+        return float(row["lat"]), float(row["lon"])
+    like_row = conn.execute(
+        """
+        SELECT AVG(lat) AS lat, AVG(lon) AS lon
+        FROM parcoursup_formations
+        WHERE LOWER(city) LIKE ? AND lat IS NOT NULL AND lon IS NOT NULL
+        """,
+        (f"%{city_name.strip().lower()}%",),
+    ).fetchone()
+    if like_row and like_row["lat"] is not None and like_row["lon"] is not None:
+        return float(like_row["lat"]), float(like_row["lon"])
+    return None
+
+
+def _load_uni_coords(conn: sqlite3.Connection, uni_rows: list[sqlite3.Row]) -> dict[int, tuple[float, float]]:
+    coords: dict[int, tuple[float, float]] = {}
+    has_psup = conn.execute("SELECT 1 FROM parcoursup_formations LIMIT 1").fetchone() is not None
+    if has_psup:
+        for r in conn.execute(
+            """
+            SELECT university_id, AVG(lat) AS lat, AVG(lon) AS lon
+            FROM parcoursup_formations
+            WHERE university_id IS NOT NULL AND lat IS NOT NULL AND lon IS NOT NULL
+            GROUP BY university_id
+            """
+        ).fetchall():
+            coords[int(r["university_id"])] = (float(r["lat"]), float(r["lon"]))
+    for u in uni_rows:
+        uid = int(u["id"])
+        if uid in coords:
+            continue
+        c_norm = _norm_place(u["city"] or "")
+        if c_norm in EU_CITY_COORDS:
+            coords[uid] = EU_CITY_COORDS[c_norm]
+    return coords
+
+
+def _matching_uni_ids_from_formations(
+    conn: sqlite3.Connection,
+    uni_rows: list[sqlite3.Row],
+    diplomas: list[str],
+    fields: list[str],
+    target_cities: list[str],
+) -> tuple[Optional[set[int]], dict[int, int]]:
+    """Filter or score universities using Parcoursup formations + EU metadata."""
+    has_psup = conn.execute(
+        "SELECT 1 FROM parcoursup_formations WHERE session = COALESCE((SELECT MAX(session) FROM parcoursup_formations), '') LIMIT 1"
+    ).fetchone() is not None
+
+    latest_sess_sql = "session = COALESCE((SELECT MAX(session) FROM parcoursup_formations), '')"
+    allowed_ids: Optional[set[int]] = None
+    bonus_hits: dict[int, int] = {}
+
+    if target_cities:
+        norm_targets = [_norm_place(tc) for tc in target_cities if tc.strip()]
+        city_matched: set[int] = set()
+        for u in uni_rows:
+            ucity = _norm_place(u["city"] or "")
+            if any(nt in ucity or ucity in nt for nt in norm_targets):
+                city_matched.add(int(u["id"]))
+        if has_psup:
+            like_clauses = " OR ".join("LOWER(city) LIKE ? OR LOWER(region) LIKE ? OR LOWER(department_name) LIKE ?" for _ in norm_targets)
+            params = []
+            for nt in norm_targets:
+                like = f"%{nt}%"
+                params.extend([like, like, like])
+            for r in conn.execute(
+                f"SELECT DISTINCT university_id FROM parcoursup_formations WHERE university_id IS NOT NULL AND {latest_sess_sql} AND ({like_clauses})",
+                params,
+            ).fetchall():
+                city_matched.add(int(r["university_id"]))
+        allowed_ids = city_matched
+
+    if diplomas:
+        dip_matched: set[int] = set()
+        fallback_cats = {cat for d in diplomas for cat in DIPLOMA_CAT_FALLBACK.get(d, ())}
+        for u in uni_rows:
+            if (u["country_code"] or "").upper() != "FR" and u["category_code"] in fallback_cats:
+                dip_matched.add(int(u["id"]))
+        if has_psup:
+            placeholders = ",".join("?" for _ in diplomas)
+            for r in conn.execute(
+                f"SELECT DISTINCT university_id FROM parcoursup_formations WHERE university_id IS NOT NULL AND {latest_sess_sql} AND fili IN ({placeholders})",
+                tuple(diplomas),
+            ).fetchall():
+                dip_matched.add(int(r["university_id"]))
+        else:
+            for u in uni_rows:
+                if u["category_code"] in fallback_cats:
+                    dip_matched.add(int(u["id"]))
+        allowed_ids = dip_matched if allowed_ids is None else (allowed_ids & dip_matched)
+
+    if fields:
+        kws = [kw for f in fields for kw in FIELD_KEYWORDS.get(f, (f.lower(),))]
+        field_matched: set[int] = set()
+        for u in uni_rows:
+            blob = f"{u['name_en']} {u['name_fr']} {u['summary_en']} {u['summary_fr']}".lower()
+            if any(kw in blob for kw in kws):
+                field_matched.add(int(u["id"]))
+                bonus_hits[int(u["id"])] = bonus_hits.get(int(u["id"]), 0) + 1
+        if has_psup and kws:
+            like_clauses = " OR ".join(
+                "LOWER(program_name) LIKE ? OR LOWER(form_label) LIKE ? OR LOWER(detail_label) LIKE ?"
+                for _ in kws
+            )
+            params = []
+            for kw in kws:
+                like = f"%{kw}%"
+                params.extend([like, like, like])
+            for r in conn.execute(
+                f"SELECT DISTINCT university_id FROM parcoursup_formations WHERE university_id IS NOT NULL AND {latest_sess_sql} AND ({like_clauses})",
+                params,
+            ).fetchall():
+                uid = int(r["university_id"])
+                field_matched.add(uid)
+                bonus_hits[uid] = bonus_hits.get(uid, 0) + 1
+        allowed_ids = field_matched if allowed_ids is None else (allowed_ids & field_matched)
+
+    return allowed_ids, bonus_hits
 
 
 def _fetch_filtered_universities(
@@ -304,7 +524,7 @@ def _format_search_results(
                 "city": u["city"],
                 "category_id": u["category_id"],
                 "category_code": u["category_code"],
-                "category_name": u[f"cat_{lang}"] if u[f"cat_{lang}"] else u["cat_en"],
+                "category_name": u[f"cat_{lang}"] if f"cat_{lang}" in u.keys() and u[f"cat_{lang}"] else u["cat_en"],
                 "is_public": bool(u["is_public"]),
                 "acceptance_rate": u["acceptance_rate"],
                 "min_grade": u["min_grade"],
@@ -341,6 +561,49 @@ def run_c_search(
     if not uni_rows:
         return 200, {"engine": "c", "count": 0, "results": []}
 
+    diplomas = [str(x) for x in (payload.get("diplomas") or []) if str(x).strip()]
+    fields = [str(x) for x in (payload.get("fields") or []) if str(x).strip()]
+    target_cities = [str(x) for x in (payload.get("target_cities") or []) if str(x).strip()]
+    if diplomas or fields or target_cities:
+        allowed_ids, _ = _matching_uni_ids_from_formations(conn, uni_rows, diplomas, fields, target_cities)
+        if allowed_ids is not None:
+            uni_rows = [u for u in uni_rows if int(u["id"]) in allowed_ids]
+            if not uni_rows:
+                return 200, {"engine": "c", "count": 0, "results": []}
+
+    home_city = str(payload.get("home_city") or (user.get("home_city") if user else "") or "").strip()
+    home_norm = _norm_place(home_city)
+    max_distance_km = payload.get("max_distance_km")
+    home_coords = _resolve_city_coords(conn, home_city) if home_city else None
+    uni_coords = _load_uni_coords(conn, uni_rows) if home_coords else {}
+    distances_km: dict[int, float] = {}
+    if home_coords:
+        hlat, hlon = home_coords
+        for u in uni_rows:
+            uid = int(u["id"])
+            if uid in uni_coords:
+                distances_km[uid] = _haversine_km(hlat, hlon, uni_coords[uid][0], uni_coords[uid][1])
+        if max_distance_km is not None:
+            max_d = float(max_distance_km)
+            uni_rows = [
+                u for u in uni_rows
+                if (int(u["id"]) in distances_km and distances_km[int(u["id"])] <= max_d)
+                or (
+                    int(u["id"]) not in distances_km
+                    and bool(home_norm)
+                    and home_norm in _norm_place(u["city"] or "")
+                )
+            ]
+            if not uni_rows:
+                return 200, {"engine": "c", "count": 0, "results": []}
+    elif max_distance_km is not None:
+        if home_norm:
+            uni_rows = [u for u in uni_rows if home_norm in _norm_place(u["city"] or "")]
+        elif not target_cities:
+            uni_rows = []
+        if not uni_rows:
+            return 200, {"engine": "c", "count": 0, "results": []}
+
     defs_by_id, defs_by_code, enum_cache = _load_criteria_meta(conn)
     c_prefs, num_prefs = _build_c_prefs(
         conn, payload, user, defs_by_id, defs_by_code, enum_cache
@@ -375,10 +638,21 @@ def run_c_search(
     matched = lib.search_universities(c_unis, len(uni_rows), ctypes.byref(c_query), c_results)
     uni_map = {int(u["id"]): u for u in uni_rows}
     formatted = _format_search_results(c_results, matched, uni_map, lang)
+    for item in formatted:
+        if item["id"] in distances_km:
+            item["distance_km"] = distances_km[item["id"]]
     if prefer_city:
         for item in formatted:
-            if prefer_city in (item["city"] or "").lower():
-                item["match_score"] = round(min(100.0, item["match_score"] + 15.0), 2)
-        formatted.sort(key=lambda r: (-r["match_score"], r["id"]))
+            dist = item.get("distance_km")
+            if prefer_city in (item["city"] or "").lower() or (dist is not None and dist <= 35.0):
+                item["match_score"] = round(min(100.0, item["match_score"] + 25.0), 2)
+            elif dist is not None and dist <= 100.0:
+                item["match_score"] = round(min(100.0, item["match_score"] + 6.0), 2)
+            elif dist is not None and dist > 150.0:
+                penalty = min(45.0, (dist - 150.0) / 8.0)
+                item["match_score"] = round(max(0.0, item["match_score"] - penalty), 2)
+        formatted.sort(key=lambda r: (-r["match_score"], r.get("distance_km", 1e9), r["id"]))
         formatted = formatted[:limit]
+    elif distances_km:
+        formatted.sort(key=lambda r: (-r["match_score"], r.get("distance_km", 1e9), r["id"]))
     return 200, {"engine": "c", "count": len(formatted), "results": formatted}

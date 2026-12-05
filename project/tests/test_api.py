@@ -66,6 +66,8 @@ class UniSupApiTest(unittest.TestCase):
         status, html = self._req("/")
         self.assertEqual(status, 200)
         self.assertIn("UNISUP", html)
+        self.assertIn('id="lang-select"', html)
+        self.assertNotIn("nav_tutor", html)
 
         for route in ("/login", "/register", "/onboarding", "/account", "/explore", "/tutor"):
             r_status, r_html = self._req(route)
@@ -98,6 +100,18 @@ class UniSupApiTest(unittest.TestCase):
         self.assertEqual(status, 200)
         fr_names = {c["code"]: c["name"] for c in cats_fr["categories"]}
         self.assertEqual(fr_names["public_university"], "Université publique")
+
+        status, cats_de = self._req("/api/categories?lang=de")
+        self.assertEqual(status, 200)
+        self.assertGreaterEqual(len(cats_de["categories"]), 11)
+
+        status, unis_de = self._req("/api/universities?lang=de&limit=3")
+        self.assertEqual(status, 200)
+        self.assertIn("universities", unis_de)
+
+        status, crit_de = self._req("/api/criteria?lang=de")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(crit_de["groups"]), 8)
 
         status, crit_fr = self._req("/api/criteria?lang=fr")
         self.assertEqual(status, 200)
@@ -278,6 +292,36 @@ class UniSupApiTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(multi["count"], 1)
         self.assertEqual(multi["results"][0]["slug"], "munich-private-biz")
+
+        # Save home_city via preferences & filter by distance/target_cities
+        status, saved_home = self._req(
+            "/api/preferences",
+            method="PUT",
+            token=token,
+            body={"home_city": "Lille"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(saved_home["data"]["home_city"], "Lille")
+
+        status, dist_res = self._req(
+            "/api/search",
+            method="POST",
+            token=token,
+            body={"home_city": "Lille", "max_distance_km": 50},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(dist_res["count"], 1)
+        self.assertEqual(dist_res["results"][0]["slug"], "lille-tech")
+        self.assertEqual(dist_res["results"][0]["distance_km"], 0.0)
+
+        status, pref_city_res = self._req(
+            "/api/search",
+            method="POST",
+            token=token,
+            body={"home_city": "Lille", "prefer_city": "Lille"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(pref_city_res["results"][0]["slug"], "lille-tech")
 
         # Detail endpoint
         uni_id = u1["university"]["id"]

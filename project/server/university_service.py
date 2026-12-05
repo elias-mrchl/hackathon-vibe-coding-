@@ -69,7 +69,7 @@ def list_universities(
             "city": r["city"],
             "category_id": r["category_id"],
             "category_code": r["category_code"],
-            "category_name": r[f"cat_{lang}"] if r[f"cat_{lang}"] else r["cat_en"],
+            "category_name": r[f"cat_{lang}"] if f"cat_{lang}" in r.keys() and r[f"cat_{lang}"] else r["cat_en"],
             "is_public": bool(r["is_public"]),
             "acceptance_rate": r["acceptance_rate"],
             "min_grade": r["min_grade"],

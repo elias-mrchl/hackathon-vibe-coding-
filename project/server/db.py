@@ -31,5 +31,10 @@ def init_db(db_path: Optional[str] = None) -> None:
     schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
     with get_connection(db_path) as conn:
         conn.executescript(schema_sql)
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+        if "onboarding_answers_json" not in cols:
+            conn.execute(
+                "ALTER TABLE users ADD COLUMN onboarding_answers_json TEXT NOT NULL DEFAULT '{}'"
+            )
         seed_initial_metadata(conn)
         conn.commit()

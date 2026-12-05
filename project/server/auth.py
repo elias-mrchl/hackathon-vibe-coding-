@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
+import json
 import secrets
 import sqlite3
 from typing import Any, Mapping, Optional
@@ -43,6 +44,13 @@ def _issue_token(conn: sqlite3.Connection, user_id: int) -> tuple[str, str]:
 
 
 def _serialize_user(row: sqlite3.Row) -> dict[str, Any]:
+    raw_ob = row["onboarding_answers_json"] if "onboarding_answers_json" in row.keys() else "{}"
+    try:
+        ob_answers = json.loads(raw_ob or "{}")
+        if not isinstance(ob_answers, dict):
+            ob_answers = {}
+    except ValueError:
+        ob_answers = {}
     return {
         "id": row["id"],
         "email": row["email"],
@@ -53,6 +61,7 @@ def _serialize_user(row: sqlite3.Row) -> dict[str, Any]:
         "budget_max_eur": row["budget_max_eur"],
         "home_country": row["home_country"],
         "home_city": row["home_city"],
+        "onboarding_answers": ob_answers,
         "created_at": row["created_at"],
     }
 
