@@ -1,17 +1,18 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Scraped ALL 13 Parcoursup API datasets (339,399 records total across 2018-2026) into local SQLite unisup.db",
+  "status": "IN_PROGRESS",
+  "current_task": "Separate Public/Private sector question and expand university/school types across EU & Parcoursup",
   "files_touched": [
-    "project/server/schema.sql",
+    "project/server/seed_data.py",
     "project/server/gov_api_service.py",
-    "project/server/main.py",
-    "project/tests/test_gov_api.py"
+    "project/client/css/base.css",
+    "project/client/js/i18n.js",
+    "project/client/js/app.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T12:57:01Z",
+  "updated_at": "2026-12-05T12:59:22Z",
   "tokens": {
     "input": 0,
     "output": 0,
