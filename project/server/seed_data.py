@@ -264,3 +264,69 @@ def seed_initial_metadata(conn: sqlite3.Connection) -> None:
             ),
         )
 
+
+def seed_demo_universities(conn: sqlite3.Connection) -> None:
+    """Seed sample European universities when the universities table is empty."""
+    count = conn.execute("SELECT COUNT(*) FROM universities").fetchone()[0]
+    if count > 0:
+        return
+    cat_map = {
+        row["code"]: row["id"]
+        for row in conn.execute("SELECT id, code FROM university_categories").fetchall()
+    }
+    seed_universities = [
+        ("sorbonne-universite", "Sorbonne University", "Sorbonne Université", "FR", "Paris", "public_university", 1, 35.0, 14.0, 170.0, "https://www.sorbonne-universite.fr", "Leading French research university in sciences, medicine, and humanities.", "Université de recherche majeure en sciences, médecine et humanités."),
+        ("paris-saclay", "Université Paris-Saclay", "Université Paris-Saclay", "FR", "Gif-sur-Yvette", "public_university", 1, 28.0, 15.0, 170.0, "https://www.universite-paris-saclay.fr", "Top-ranked French science and engineering research university.", "Université d'excellence en sciences, ingénierie et mathématiques."),
+        ("ecole-polytechnique", "École Polytechnique", "École Polytechnique", "FR", "Palaiseau", "grande_ecole", 1, 8.0, 17.5, 12000.0, "https://www.polytechnique.edu", "Premier French engineering Grande École.", "Grande École d'ingénieurs française de premier plan."),
+        ("sciences-po-paris", "Sciences Po Paris", "Sciences Po Paris", "FR", "Paris", "grande_ecole", 1, 12.0, 16.0, 14500.0, "https://www.sciencespo.fr", "Selective university for political science, law, and economics.", "Institut d'études politiques sélectif en sciences sociales et droit."),
+        ("universite-claude-bernard-lyon-1", "Claude Bernard University Lyon 1", "Université Claude Bernard Lyon 1", "FR", "Lyon", "public_university", 1, 48.0, 12.5, 170.0, "https://www.univ-lyon1.fr", "Public university specializing in science, health, and sports.", "Université publique spécialisée en sciences, santé et STAPS."),
+        ("insa-lyon", "INSA Lyon", "INSA Lyon", "FR", "Lyon", "grande_ecole", 1, 18.0, 15.5, 601.0, "https://www.insa-lyon.fr", "Leading five-year public engineering school in France.", "Grande École publique d'ingénieurs en 5 ans."),
+        ("eth-zurich", "ETH Zürich", "ETH Zürich", "CH", "Zürich", "public_university", 1, 27.0, 16.5, 1500.0, "https://ethz.ch", "World-leading science and technology university in Switzerland.", "Université suisse de référence mondiale en sciences et technologies."),
+        ("tu-munich", "Technical University of Munich", "Université Technique de Munich", "DE", "Munich", "public_university", 1, 32.0, 14.5, 300.0, "https://www.tum.de", "Top German technical university with strong industry ties.", "Grande université technique allemande reconnue en ingénierie."),
+        ("tu-delft", "Delft University of Technology", "Université de Technologie de Delft", "NL", "Delft", "public_university", 1, 38.0, 14.0, 2530.0, "https://www.tudelft.nl", "Leading Dutch engineering and design university.", "Université néerlandaise majeure en ingénierie et architecture."),
+        ("ku-leuven", "KU Leuven", "KU Leuven", "BE", "Leuven", "public_university", 1, 45.0, 13.5, 1116.0, "https://www.kuleuven.be", "Historic Belgian research university with broad English programs.", "Université belge historique proposant de nombreux cursus en anglais."),
+    ]
+    for (
+        slug,
+        name_en,
+        name_fr,
+        country_code,
+        city,
+        cat_code,
+        is_public,
+        acceptance_rate,
+        min_grade,
+        tuition_annual_eur,
+        website,
+        summary_en,
+        summary_fr,
+    ) in seed_universities:
+        cat_id = cat_map.get(cat_code)
+        if not cat_id:
+            continue
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO universities
+                (slug, name_en, name_fr, country_code, city, category_id,
+                 is_public, acceptance_rate, min_grade, tuition_annual_eur,
+                 website, summary_en, summary_fr)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                slug,
+                name_en,
+                name_fr,
+                country_code,
+                city,
+                cat_id,
+                is_public,
+                acceptance_rate,
+                min_grade,
+                tuition_annual_eur,
+                website,
+                summary_en,
+                summary_fr,
+            ),
+        )
+
+
