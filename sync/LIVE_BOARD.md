@@ -1,6 +1,6 @@
 # 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 9 IAs
 > Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.
-> **Dernière mise à jour** : `2026-12-05 13:38:31`
+> **Dernière mise à jour** : `2026-12-05 13:41:47`
 
 ---
 
@@ -17,7 +17,7 @@
 |---|---|---|---|---|---|---|
 | **Agent 1** | **e1 : Lead Architect & Shared Contracts** | 🟢 [TERMINÉ] | `0` (0x) | Carte interactive Leaflet ajoutée avec marqueurs Parcoursup et synchro cartes | `project/client/index.html`<br>`project/client/css/base.css`<br>`project/client/js/app.js`<br>`project/client/js/i18n.js` | - |
 | **Agent 2** | **Ar1 : Backend Core & API Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
-| **Agent 3** | **WIWI : Frontend UI / Design System & Shell** | 🟢 [TERMINÉ] | `0` (0x) | Added country autofill input, expanded onboarding to cover A-H criteria, and populated 170,688 university criteria values | `project/server/search_bridge.py`<br>`project/server/seed_data.py`<br>`project/server/gov_api_service.py`<br>`project/client/css/base.css`<br>`project/client/js/i18n.js`<br>`project/client/js/app.js` | - |
+| **Agent 3** | **WIWI : Frontend UI / Design System & Shell** | 🟡 [EN COURS] | `0` (0x) | Expand onboarding to 20 criteria-backed questions with I'm not sure button | `project/server/gov_api_service.py`<br>`project/server/seed_data.py`<br>`project/client/js/i18n.js`<br>`project/client/js/app.js` | - |
 | **Agent 4** | **Na1 : Frontend App & User Flows** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 5** | **NA2 : AI Features & Prompt Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 6** | **al1 : DevOps, QA, Seed & Demo** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |

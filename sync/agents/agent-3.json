@@ -1,19 +1,17 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Added country autofill input, expanded onboarding to cover A-H criteria, and populated 170,688 university criteria values",
+  "status": "IN_PROGRESS",
+  "current_task": "Expand onboarding to 20 criteria-backed questions with I'm not sure button",
   "files_touched": [
-    "project/server/search_bridge.py",
-    "project/server/seed_data.py",
     "project/server/gov_api_service.py",
-    "project/client/css/base.css",
+    "project/server/seed_data.py",
     "project/client/js/i18n.js",
     "project/client/js/app.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T12:38:31Z",
+  "updated_at": "2026-12-05T12:41:47Z",
   "tokens": {
     "input": 0,
     "output": 0,
