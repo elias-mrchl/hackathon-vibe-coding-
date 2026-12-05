@@ -1136,6 +1136,19 @@
     if (a.tuition_range === "700") {
       a.sector = "public";
     }
+    if (a.housing_prefs.includes("with_parents")) {
+      a.housing_prefs = a.housing_prefs.filter((x) => x !== "dorms" && x !== "rental_ease");
+      a.total_budget = "";
+    }
+    if (a.academic_extras.includes("english") || a.academic_extras.includes("bilingual")) {
+      a.academic_extras = a.academic_extras.filter((x) => x !== "local");
+    }
+    if (a.class_env.includes("small")) {
+      a.class_env = a.class_env.filter((x) => x !== "large");
+    }
+    if (a.loc_vibe.includes("major_metropolis")) {
+      a.loc_vibe = a.loc_vibe.filter((x) => x !== "rural_campus");
+    }
     if (a.diplomas.length === 1) {
       const only = a.diplomas[0];
       if (only === "PASS") {
@@ -1212,7 +1225,11 @@
       { value: "rental_ease", label: fr ? "Logements privés abordables" : "Affordable off-campus rentals" },
       { value: "meals", label: fr ? "Restauration & commerces proches" : "Campus dining & shops nearby" },
       { value: "transit", label: fr ? "Transports efficaces & pistes cyclables" : "Strong transit & bikeable streets" },
-    ].filter((opt) => !(a.distance_pref === "europe" && opt.value === "with_parents"));
+    ].filter((opt) => {
+      if (a.distance_pref === "europe" && opt.value === "with_parents") return false;
+      if (a.housing_prefs.includes("with_parents") && (opt.value === "dorms" || opt.value === "rental_ease")) return false;
+      return true;
+    });
 
     const locVibeOpts = [
       { value: "major_metropolis", label: fr ? "Grande métropole (Paris, Lyon, Munich...)" : "Big city energy (Paris, Munich...)" },
@@ -1226,6 +1243,7 @@
       if (a.distance_pref === "35" && ["major_metropolis", "mid_student_town", "rural_campus"].includes(opt.value)) {
         return false;
       }
+      if (a.loc_vibe.includes("major_metropolis") && opt.value === "rural_campus") return false;
       return true;
     });
 
@@ -1281,6 +1299,7 @@
       {
         key: "grade_range",
         multi: false,
+        autoDeduceLast: true,
         cols: 2,
         kicker: fr ? "Profil scolaire" : "Academic Profile",
         title: t("q_grade_title"),
@@ -1362,6 +1381,7 @@
       {
         key: "sector",
         multi: false,
+        autoDeduceLast: true,
         cols: 1,
         kicker: fr ? "Statut de l'école" : "School Sector",
         title: t("q_sector_title"),
@@ -1370,7 +1390,7 @@
         options: [
           { value: "public", label: fr ? "Public (financé par l'État)" : "Public (state-funded)" },
           { value: "private", label: fr ? "Privé" : "Private" },
-          { value: "any", label: fr ? "Peu importe" : "Either" },
+          { value: "any", label: fr ? "Peu importe" : "Either", skipInSwipe: true },
         ],
       },
       {
@@ -1414,6 +1434,7 @@
       {
         key: "teaching_style",
         multi: false,
+        autoDeduceLast: true,
         cols: 1,
         kicker: fr ? "Pédagogie & Rythme" : "Learning & Grading",
         title: t("q_teach_title"),
@@ -1437,7 +1458,7 @@
           { value: "local", label: fr ? "Langue locale uniquement" : "Local language only" },
           { value: "double_major", label: fr ? "Doubles licences & choix de modules" : "Double majors & flexible electives" },
           { value: "research", label: fr ? "Recherche dès la licence" : "Early undergrad research" },
-        ],
+        ].filter((opt) => !((a.academic_extras.includes("english") || a.academic_extras.includes("bilingual")) && opt.value === "local")),
       },
       {
         key: "intl_mobility",
@@ -1507,7 +1528,7 @@
           { value: "medium", label: fr ? "Promos moyennes (40–100)" : "Medium classes (40–100)" },
           { value: "large", label: fr ? "Grands amphis (100+)" : "Large lecture halls (100+)" },
           { value: "recorded", label: fr ? "Cours enregistrés / assiduité souple" : "Recorded lectures & flexible attendance" },
-        ],
+        ].filter((opt) => !(a.class_env.includes("small") && opt.value === "large")),
       },
       {
         key: "loc_vibe",
@@ -2514,6 +2535,12 @@
             } else {
               ob.answers[q.key] = arr.filter((item) => item !== opt.value);
             }
+            if (["housing_prefs", "academic_extras", "class_env", "loc_vibe"].includes(q.key)) {
+              sanitizeDependentAnswers(ob.answers);
+              ob.dir = "";
+              renderRoute();
+              return;
+            }
             label.classList.toggle("checked", input.checked);
           } else {
             ob.answers[q.key] = input.checked ? opt.value : "";
@@ -2645,8 +2672,11 @@
       : null;
 
     if (swipeActive && hasSwipeOptions) {
-      if (ob.optIdx < 0 || ob.optIdx >= q.options.length) ob.optIdx = 0;
-      const opt = q.options[ob.optIdx];
+      const swipeOpts = q.options.filter((o) => !o.skipInSwipe);
+      const activeOpts = swipeOpts.length > 0 ? swipeOpts : q.options;
+      const skipOpt = q.options.find((o) => o.skipInSwipe);
+      if (ob.optIdx < 0 || ob.optIdx >= activeOpts.length) ob.optIdx = 0;
+      const opt = activeOpts[ob.optIdx];
       const val = ob.answers[q.key];
       const isAlreadySelected = q.multi ? val.includes(opt.value) : val === opt.value;
       const selectedCount = q.multi ? val.length : (val ? 1 : 0);
@@ -2669,6 +2699,22 @@
       ]);
 
       let busy = false;
+      function advanceSwipeMulti() {
+        sanitizeDependentAnswers(ob.answers);
+        const nextQuestions = getOnboardingQuestions();
+        const nextQ = nextQuestions.find((item) => item.key === q.key);
+        const nextOpts = nextQ ? nextQ.options.filter((o) => !o.skipInSwipe) : [];
+        const remainingVals = activeOpts.slice(ob.optIdx + 1).map((o) => o.value);
+        const nextIdx = nextOpts.findIndex((o) => remainingVals.includes(o.value));
+        if (nextIdx >= 0) {
+          ob.optIdx = nextIdx;
+          renderRoute();
+        } else {
+          ob.optIdx = 0;
+          handleAdvance();
+        }
+      }
+
       function commitSwipe(dir) {
         if (busy) return;
         busy = true;
@@ -2678,15 +2724,8 @@
         if (dir === "keep") {
           if (q.multi) {
             if (!ob.answers[q.key].includes(opt.value)) ob.answers[q.key].push(opt.value);
-            if (ob.optIdx < q.options.length - 1) {
-              ob.optIdx += 1;
-              renderRoute();
-            } else {
-              ob.optIdx = 0;
-              handleAdvance();
-            }
+            advanceSwipeMulti();
           } else {
-            // Single-select answer is now known: skip all remaining options in this question.
             ob.answers[q.key] = opt.value;
             ob.optIdx = 0;
             handleAdvance();
@@ -2696,11 +2735,20 @@
 
         if (q.multi) {
           ob.answers[q.key] = ob.answers[q.key].filter((item) => item !== opt.value);
+          advanceSwipeMulti();
+          return;
         } else if (ob.answers[q.key] === opt.value) {
           ob.answers[q.key] = "";
         }
 
-        if (ob.optIdx < q.options.length - 1) {
+        if (!q.multi && q.autoDeduceLast && ob.optIdx === activeOpts.length - 2) {
+          ob.answers[q.key] = activeOpts[activeOpts.length - 1].value;
+          ob.optIdx = 0;
+          handleAdvance();
+          return;
+        }
+
+        if (ob.optIdx < activeOpts.length - 1) {
           ob.optIdx += 1;
           renderRoute();
         } else {
@@ -2776,7 +2824,8 @@
       swipeCard.addEventListener("pointercancel", endDrag);
 
       const deckChildren = [];
-      if (ob.optIdx < q.options.length - 1) {
+      const hasMoreAfterThis = ob.optIdx < activeOpts.length - 1 && !(q.autoDeduceLast && ob.optIdx >= activeOpts.length - 2);
+      if (hasMoreAfterThis) {
         deckChildren.push(el("div", { class: "ob-swipe-under", "aria-hidden": "true" }));
       }
       deckChildren.push(swipeCard);
@@ -2822,7 +2871,7 @@
 
       const optCounterText = t("onb_swipe_opt_of")
         .replace("{n}", String(ob.optIdx + 1))
-        .replace("{total}", String(q.options.length));
+        .replace("{total}", String(q.autoDeduceLast ? Math.max(1, activeOpts.length - 1) : activeOpts.length));
 
       root.appendChild(
         el("section", { class: "page-section container" }, [
@@ -2867,9 +2916,9 @@
                 : el("button", {
                     type: "button",
                     class: "btn btn-secondary btn-sm",
-                    text: t("onb_not_sure"),
+                    text: skipOpt ? skipOpt.label : t("onb_not_sure"),
                     onClick: () => {
-                      ob.answers[q.key] = Array.isArray(ob.answers[q.key]) ? [] : "";
+                      ob.answers[q.key] = skipOpt ? skipOpt.value : (Array.isArray(ob.answers[q.key]) ? [] : "");
                       ob.optIdx = 0;
                       handleAdvance();
                     },
@@ -2912,7 +2961,8 @@
       },
     });
 
-    const card = el("div", { class: `ob-card ${ob.dir === "prev" ? "anim-prev" : "anim-next"}` }, [
+    const animClass = ob.dir === "prev" ? "anim-prev" : ob.dir === "next" ? "anim-next" : "";
+    const card = el("div", { class: `ob-card ${animClass}`.trim() }, [
       el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
       el("h1", { class: "ob-q-title", text: q.title }),
       el("p", { class: "ob-q-desc", text: q.desc }),
