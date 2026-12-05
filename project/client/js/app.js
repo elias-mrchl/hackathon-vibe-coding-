@@ -42,6 +42,9 @@
     preferences: null,
     onboarding: {
       step: 0,
+      optIdx: 0,
+      swipeHistory: [],
+      mode: loadOnboardingMode(),
       currentKey: "",
       revisitAll: false,
       savedKeys: {},
@@ -57,6 +60,7 @@
       answers: defaultOnboardingAnswers(),
     },
     exploreTab: "unisup",
+    adminTab: "overview",
   };
 
   function hydrateOnboardingState(revisitAll = false) {
@@ -103,6 +107,9 @@
     const { answers, savedKeys, revisitAll } = hydrateOnboardingState(Boolean(options.revisitAll));
     state.onboarding = {
       step: 0,
+      optIdx: 0,
+      swipeHistory: [],
+      mode: loadOnboardingMode(),
       currentKey: "",
       revisitAll,
       savedKeys,
@@ -172,6 +179,45 @@
     return s;
   }
 
+  const LANG_FLAG_SVG = {
+    en: '<rect width="20" height="14" fill="#012169"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#fff" stroke-width="2.6"/><path d="M0,0 L20,14 M20,0 L0,14" stroke="#C8102E" stroke-width="1.4"/><path d="M10,0 V14 M0,7 H20" stroke="#fff" stroke-width="4.2"/><path d="M10,0 V14 M0,7 H20" stroke="#C8102E" stroke-width="2.4"/>',
+    fr: '<rect width="6.7" height="14" fill="#0055A4"/><rect x="6.7" width="6.7" height="14" fill="#fff"/><rect x="13.3" width="6.7" height="14" fill="#EF4135"/>',
+    de: '<rect width="20" height="4.7" fill="#000"/><rect y="4.7" width="20" height="4.7" fill="#D00"/><rect y="9.3" width="20" height="4.7" fill="#FFCE00"/>',
+    es: '<rect width="20" height="14" fill="#AA151B"/><rect y="3.5" width="20" height="7" fill="#F1BF00"/><rect x="4" y="5" width="2.5" height="4" rx="0.5" fill="#AA151B"/>',
+    it: '<rect width="6.7" height="14" fill="#009246"/><rect x="6.7" width="6.7" height="14" fill="#fff"/><rect x="13.3" width="6.7" height="14" fill="#CE2B37"/>',
+    pt: '<rect width="8" height="14" fill="#006600"/><rect x="8" width="12" height="14" fill="#FF0000"/><circle cx="8" cy="7" r="2.6" fill="#FF0"/>',
+    nl: '<rect width="20" height="4.7" fill="#AE1C28"/><rect y="4.7" width="20" height="4.7" fill="#fff"/><rect y="9.3" width="20" height="4.7" fill="#21468B"/>',
+    pl: '<rect width="20" height="7" fill="#fff"/><rect y="7" width="20" height="7" fill="#DC143C"/>',
+    ro: '<rect width="6.7" height="14" fill="#002B7F"/><rect x="6.7" width="6.7" height="14" fill="#FCD116"/><rect x="13.3" width="6.7" height="14" fill="#CE1126"/>',
+    el: '<rect width="20" height="14" fill="#0D5EAF"/><path d="M0,2.3 H20 M0,5.4 H20 M0,8.6 H20 M0,11.7 H20" stroke="#fff" stroke-width="1.5"/><rect width="8" height="7.8" fill="#0D5EAF"/><path d="M4,0 V7.8 M0,3.9 H8" stroke="#fff" stroke-width="1.6"/>',
+    cs: '<rect width="20" height="7" fill="#fff"/><rect y="7" width="20" height="7" fill="#D7141A"/><polygon points="0,0 10,7 0,14" fill="#11457E"/>',
+    hu: '<rect width="20" height="4.7" fill="#CE2939"/><rect y="4.7" width="20" height="4.7" fill="#fff"/><rect y="9.3" width="20" height="4.7" fill="#477050"/>',
+    sv: '<rect width="20" height="14" fill="#006AA7"/><path d="M7,0 V14 M0,7 H20" stroke="#FECC00" stroke-width="2.6"/>',
+    bg: '<rect width="20" height="4.7" fill="#fff"/><rect y="4.7" width="20" height="4.7" fill="#00966E"/><rect y="9.3" width="20" height="4.7" fill="#D62612"/>',
+    da: '<rect width="20" height="14" fill="#C60C30"/><path d="M7,0 V14 M0,7 H20" stroke="#fff" stroke-width="2.4"/>',
+    fi: '<rect width="20" height="14" fill="#fff"/><path d="M7,0 V14 M0,7 H20" stroke="#003580" stroke-width="2.8"/>',
+    sk: '<rect width="20" height="4.7" fill="#fff"/><rect y="4.7" width="20" height="4.7" fill="#0B4EA2"/><rect y="9.3" width="20" height="4.7" fill="#EE1C25"/><rect x="4.2" y="4.3" width="3.4" height="5" rx="1" fill="#EE1C25" stroke="#fff" stroke-width="0.6"/>',
+    hr: '<rect width="20" height="4.7" fill="#FF0000"/><rect y="4.7" width="20" height="4.7" fill="#fff"/><rect y="9.3" width="20" height="4.7" fill="#171796"/><rect x="8.2" y="4.4" width="3.6" height="4.6" fill="#FF0000"/>',
+    lt: '<rect width="20" height="4.7" fill="#FDB913"/><rect y="4.7" width="20" height="4.7" fill="#006A44"/><rect y="9.3" width="20" height="4.7" fill="#C1272D"/>',
+    sl: '<rect width="20" height="4.7" fill="#fff"/><rect y="4.7" width="20" height="4.7" fill="#005DA4"/><rect y="9.3" width="20" height="4.7" fill="#ED1C24"/><rect x="4" y="3.5" width="2.8" height="3.2" fill="#005DA4"/>',
+    lv: '<rect width="20" height="14" fill="#9E3039"/><rect y="5.6" width="20" height="2.8" fill="#fff"/>',
+    et: '<rect width="20" height="4.7" fill="#0072CE"/><rect y="4.7" width="20" height="4.7" fill="#000"/><rect y="9.3" width="20" height="4.7" fill="#fff"/>',
+    ga: '<rect width="6.7" height="14" fill="#169B62"/><rect x="6.7" width="6.7" height="14" fill="#fff"/><rect x="13.3" width="6.7" height="14" fill="#FF883E"/>',
+    mt: '<rect width="10" height="14" fill="#fff"/><rect x="10" width="10" height="14" fill="#CF142B"/><path d="M3,2 V5 M1.5,3.5 H4.5" stroke="#94A3B8" stroke-width="1.2"/>',
+  };
+
+  function svgLangFlag(code) {
+    const ns = "http://www.w3.org/2000/svg";
+    const s = document.createElementNS(ns, "svg");
+    s.setAttribute("width", "20");
+    s.setAttribute("height", "14");
+    s.setAttribute("viewBox", "0 0 20 14");
+    s.setAttribute("aria-hidden", "true");
+    s.setAttribute("class", "lang-dd-flag");
+    s.innerHTML = LANG_FLAG_SVG[code] || '<rect width="20" height="14" fill="#cbd5e1"/>';
+    return s;
+  }
+
   function createLangDropdown({ id, value, compact = false, ariaLabel = "", onChange = null }) {
     const langs = window.UNISUP_EU_LANGS || [
       { code: "en", label: "EN · English" },
@@ -185,6 +231,7 @@
     const findLabel = (code) => (langs.find((l) => l.code === code) || langs[0]).label;
 
     const wrap = el("div", { class: `lang-dd${compact ? " lang-dd-compact" : ""}` });
+    const flagSlot = el("span", { class: "lang-dd-flag-wrap" }, svgLangFlag(selectedCode));
     const labelSpan = el("span", { class: "lang-dd-label", text: findLabel(selectedCode) });
     const trigger = el(
       "button",
@@ -196,7 +243,7 @@
         "aria-expanded": "false",
         "aria-label": ariaLabel || null,
       },
-      [labelSpan, svgChevronDown()]
+      [el("span", { class: "lang-dd-trigger-main" }, [flagSlot, labelSpan]), svgChevronDown()]
     );
 
     const searchInp = el("input", {
@@ -219,6 +266,8 @@
       if (!langs.some((l) => l.code === code)) return;
       const changed = code !== selectedCode;
       selectedCode = code;
+      flagSlot.innerHTML = "";
+      flagSlot.appendChild(svgLangFlag(code));
       labelSpan.textContent = findLabel(code);
       if (notify && changed && typeof onChange === "function") {
         onChange(selectedCode);
@@ -260,7 +309,12 @@
               trigger.focus({ preventScroll: true });
             },
           },
-          [el("span", { text: item.label })]
+          [
+            el("span", { class: "lang-dd-opt-main" }, [
+              svgLangFlag(item.code),
+              el("span", { text: item.label }),
+            ]),
+          ]
         );
         listEl.appendChild(optBtn);
       });
@@ -411,26 +465,31 @@
     });
     const lang = api.getLang();
     document.documentElement.lang = lang;
-    ["lang-select", "drawer-lang-select"].forEach((id) => {
-      const sel = document.getElementById(id);
-      if (sel && sel.value !== lang) {
-        sel.value = lang;
-      }
-    });
+    const drawerLang = document.getElementById("drawer-lang-select");
+    if (drawerLang && drawerLang.value !== lang) {
+      drawerLang.value = lang;
+    }
 
     const signedIn = Boolean(state.user);
     const dOnb = document.getElementById("drawer-onboarding-link");
-    if (dOnb) {
-      dOnb.setAttribute("data-i18n", signedIn ? "acc_re_onboard" : "drawer_onboarding");
+    const dOnbLbl = document.getElementById("drawer-onboarding-label");
+    if (dOnb && dOnbLbl) {
+      dOnbLbl.setAttribute("data-i18n", signedIn ? "acc_re_onboard" : "drawer_onboarding");
       dOnb.hidden = false;
     }
 
     document.querySelectorAll("[data-i18n]").forEach((node) => {
       node.textContent = t(node.getAttribute("data-i18n"));
     });
+    if (dOnbLbl) {
+      dOnbLbl.textContent = `${dOnbLbl.textContent} (dev)`;
+    }
 
+    const isAdmin = Boolean(state.user && state.user.role === "admin");
     const navAcc = document.getElementById("nav-account-link");
+    const navAdmin = document.getElementById("nav-admin-link");
     if (navAcc) navAcc.hidden = !signedIn;
+    if (navAdmin) navAdmin.hidden = !isAdmin;
     document.getElementById("header-login-btn").hidden = signedIn;
     document.getElementById("header-register-btn").hidden = signedIn;
 
@@ -443,11 +502,13 @@
       }
     }
     const dAcc = document.getElementById("drawer-account-link");
+    const dAdmin = document.getElementById("drawer-admin-link");
     const dLogout = document.getElementById("drawer-logout-btn");
     const dFooter = document.getElementById("drawer-footer");
     const dLogin = document.getElementById("drawer-login-link");
     const dReg = document.getElementById("drawer-register-link");
     if (dAcc) dAcc.hidden = !signedIn;
+    if (dAdmin) dAdmin.hidden = !isAdmin;
     if (dLogout) dLogout.hidden = !signedIn;
     if (dFooter) dFooter.hidden = !signedIn;
     if (dLogin) dLogin.hidden = signedIn;
@@ -539,53 +600,79 @@
       el("img", { src: "/assets/hero-grid.svg", alt: "", "aria-hidden": "true", class: "hero-bg" }),
       el("div", { class: "hero-vignette", "aria-hidden": "true" }),
       el("div", { class: "container hero-content" }, [
-        el("div", { class: "kicker", text: t("hero_kicker") }),
-        el("h1", { text: t("hero_title") }),
-        el("p", { class: "hero-lead measure", text: t("hero_lead") }),
+        el("div", { class: "kicker", text: t("land_kicker") }),
+        el("h1", { text: t("land_title") }),
+        el("p", { class: "hero-lead measure", text: t("land_lead") }),
         el("div", { class: "hero-cta-row" }, [
           el("a", {
             href: state.user ? "/onboarding" : "/register",
             class: "btn btn-primary",
-            text: state.user ? t("acc_re_onboard") : t("hero_cta_primary"),
             onClick: (e) => {
               e.preventDefault();
               navigate(state.user ? "/onboarding" : "/register");
             },
-          }),
+          }, [
+            el("span", { text: state.user ? t("acc_re_onboard") : t("hero_cta_primary") }),
+            icon("arrowRight", 16),
+          ]),
           el("a", {
             href: "/explore",
             class: "btn btn-secondary",
-            text: t("hero_cta_secondary"),
             onClick: (e) => {
               e.preventDefault();
               navigate("/explore");
             },
-          }),
+          }, [
+            icon("compass", 16),
+            el("span", { text: t("hero_cta_secondary") }),
+          ]),
         ]),
         el("div", { class: "hero-metrics" }, [
           el("div", {}, [
-            el("span", { class: "metric-value tabular", text: t("metric_1_val") }),
-            el("span", { class: "metric-label", text: t("metric_1_lbl") }),
+            el("div", { class: "metric-head" }, [
+              icon("building", 20),
+              el("span", { class: "metric-value tabular", text: t("land_m1_val") }),
+            ]),
+            el("span", { class: "metric-label", text: t("land_m1_lbl") }),
           ]),
           el("div", {}, [
-            el("span", { class: "metric-value green tabular", text: t("metric_2_val") }),
-            el("span", { class: "metric-label", text: t("metric_2_lbl") }),
+            el("div", { class: "metric-head green" }, [
+              icon("globe", 20),
+              el("span", { class: "metric-value green tabular", text: t("land_m2_val") }),
+            ]),
+            el("span", { class: "metric-label", text: t("land_m2_lbl") }),
           ]),
           el("div", {}, [
-            el("span", { class: "metric-value tabular", text: t("metric_3_val") }),
-            el("span", { class: "metric-label", text: t("metric_3_lbl") }),
+            el("div", { class: "metric-head" }, [
+              icon("mapPin", 20),
+              el("span", { class: "metric-value tabular", text: t("land_m3_val") }),
+            ]),
+            el("span", { class: "metric-label", text: t("land_m3_lbl") }),
           ]),
         ]),
       ]),
     ]);
 
-    const catList = el(
+    const featureItems = [
+      ["layers", t("land_f1_title"), t("land_f1_desc")],
+      ["award", t("land_f2_title"), t("land_f2_desc")],
+      ["mapPin", t("land_f3_title"), t("land_f3_desc")],
+      ["wallet", t("land_f4_title"), t("land_f4_desc")],
+      ["chat", t("land_f5_title"), t("land_f5_desc")],
+      ["globe", t("land_f6_title"), t("land_f6_desc")],
+    ];
+    const featList = el(
       "ul",
       { class: "key-value-list" },
-      state.categories.map((c) =>
+      featureItems.map(([iconName, title, desc]) =>
         el("li", {}, [
-          el("strong", { text: c.name }),
-          el("span", { class: "brand-sub", text: c.code }),
+          el("div", { class: "feat-item-row" }, [
+            el("span", { class: "icon-box" }, icon(iconName, 16)),
+            el("div", {}, [
+              el("strong", { text: title }),
+              el("span", { class: "brand-sub", text: desc }),
+            ]),
+          ]),
         ])
       )
     );
@@ -593,33 +680,135 @@
     const howBand = el("section", { class: "band" }, [
       el("div", { class: "container band-split" }, [
         el("div", {}, [
-          el("div", { class: "kicker kicker-green", text: t("how_kicker") }),
-          el("h2", { style: "margin-top:8px; font-size:26px;", text: t("how_title") }),
+          el("div", { class: "kicker kicker-green", text: t("land_how_kicker") }),
+          el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_how_title") }),
           el("ol", { class: "step-list" }, [
             el("li", { class: "step-item" }, [
               el("span", { class: "step-num tabular", text: "01" }),
-              el("div", {}, [el("h3", { text: t("step_1_title") }), el("p", { text: t("step_1_desc") })]),
+              el("div", {}, [el("h3", { text: t("land_s1_title") }), el("p", { text: t("land_s1_desc") })]),
             ]),
             el("li", { class: "step-item" }, [
               el("span", { class: "step-num tabular", text: "02" }),
-              el("div", {}, [el("h3", { text: t("step_2_title") }), el("p", { text: t("step_2_desc") })]),
+              el("div", {}, [el("h3", { text: t("land_s2_title") }), el("p", { text: t("land_s2_desc") })]),
             ]),
             el("li", { class: "step-item" }, [
               el("span", { class: "step-num tabular", text: "03" }),
-              el("div", {}, [el("h3", { text: t("step_3_title") }), el("p", { text: t("step_3_desc") })]),
+              el("div", {}, [el("h3", { text: t("land_s3_title") }), el("p", { text: t("land_s3_desc") })]),
             ]),
           ]),
         ]),
         el("aside", { class: "panel" }, [
-          el("div", { class: "kicker", text: t("cat_panel_sub") }),
-          el("h3", { style: "margin-top:6px; font-size:19px;", text: t("cat_panel_title") }),
-          catList,
+          el("div", { class: "kicker", text: t("land_feat_sub") }),
+          el("h3", { style: "margin-top:6px; font-size:19px;", text: t("land_feat_title") }),
+          featList,
+        ]),
+      ]),
+    ]);
+
+    const whyBand = el("section", { class: "band" }, [
+      el("div", { class: "container band-split" }, [
+        el("div", { class: "why-copy" }, [
+          el("div", { class: "kicker", text: t("land_why_kicker") }),
+          el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_why_title") }),
+          el("p", { text: t("land_why_p1") }),
+          el("p", { text: t("land_why_p2") }),
+        ]),
+        el("ul", { class: "fact-list" }, [
+          ["building", t("land_do_1_t"), t("land_do_1_d")],
+          ["navigation", t("land_do_2_t"), t("land_do_2_d")],
+          ["award", t("land_do_3_t"), t("land_do_3_d")],
+          ["wallet", t("land_do_4_t"), t("land_do_4_d")],
+        ].map(([iconName, title, desc]) =>
+          el("li", { class: "fact-item" }, [
+            el("span", { class: "icon-box green" }, icon(iconName, 16)),
+            el("div", {}, [
+              el("strong", { text: title }),
+              el("span", { text: desc }),
+            ]),
+          ])
+        )),
+      ]),
+    ]);
+
+    const helpCards = [
+      {
+        title: t("land_h1_t"),
+        desc: t("land_h1_d"),
+        icon: svgIcon([
+          ["rect", { x: "5", y: "4", width: "14", height: "16", rx: "2" }],
+          ["path", { d: "M9 2h6" }],
+        ], 20, 2),
+      },
+      {
+        title: t("land_h2_t"),
+        desc: t("land_h2_d"),
+        icon: svgIcon([
+          ["circle", { cx: "11", cy: "11", r: "8" }],
+          ["line", { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }],
+        ], 20, 2),
+      },
+      {
+        title: t("land_h3_t"),
+        desc: t("land_h3_d"),
+        icon: svgIcon([
+          ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" }],
+        ], 20, 2),
+      },
+    ];
+
+    const helpBand = el("section", { class: "band" }, [
+      el("div", { class: "container" }, [
+        el("div", { class: "kicker kicker-green", text: t("land_help_kicker") }),
+        el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_help_title") }),
+        el("div", { class: "help-grid" }, helpCards.map((item) =>
+          el("div", { class: "help-col" }, [
+            el("div", { class: "help-col-head" }, [item.icon, el("h3", { text: item.title })]),
+            el("p", { text: item.desc }),
+          ])
+        )),
+      ]),
+    ]);
+
+    const ctaBand = el("section", { class: "band" }, [
+      el("div", { class: "container" }, [
+        el("div", { class: "band-cta-box" }, [
+          el("div", {}, [
+            el("h2", { style: "font-size:24px;", text: t("land_cta_title") }),
+            el("p", { text: t("land_cta_desc") }),
+          ]),
+          el("div", { style: "display:flex; gap:12px; flex-wrap:wrap;" }, [
+            el("a", {
+              href: state.user ? "/onboarding" : "/register",
+              class: "btn btn-primary",
+              onClick: (e) => {
+                e.preventDefault();
+                navigate(state.user ? "/onboarding" : "/register");
+              },
+            }, [
+              el("span", { text: state.user ? t("acc_re_onboard") : t("hero_cta_primary") }),
+              icon("arrowRight", 16),
+            ]),
+            el("a", {
+              href: "/explore",
+              class: "btn btn-secondary",
+              onClick: (e) => {
+                e.preventDefault();
+                navigate("/explore");
+              },
+            }, [
+              icon("compass", 16),
+              el("span", { text: t("hero_cta_secondary") }),
+            ]),
+          ]),
         ]),
       ]),
     ]);
 
     root.appendChild(hero);
     root.appendChild(howBand);
+    root.appendChild(whyBand);
+    root.appendChild(helpBand);
+    root.appendChild(ctaBand);
   }
 
   /* ---------------- LOGIN PAGE (/login) ---------------- */
@@ -658,7 +847,7 @@
     return s;
   }
 
-  function passwordField(id, passInp) {
+  function passwordField(id, passInp, label = t("password")) {
     const toggleBtn = el("button", {
       type: "button",
       class: "password-toggle",
@@ -676,7 +865,7 @@
     });
 
     return el("div", { class: "field" }, [
-      el("label", { for: id, text: t("password") }),
+      el("label", { for: id, text: label }),
       el("div", { class: "password-wrap" }, [passInp, toggleBtn]),
     ]);
   }
@@ -828,24 +1017,6 @@
   }
 
   /* ---------------- ONBOARDING (/onboarding) ---------------- */
-  function svgCheck() {
-    const ns = "http://www.w3.org/2000/svg";
-    const s = document.createElementNS(ns, "svg");
-    s.setAttribute("width", "13");
-    s.setAttribute("height", "13");
-    s.setAttribute("viewBox", "0 0 24 24");
-    s.setAttribute("fill", "none");
-    s.setAttribute("stroke", "currentColor");
-    s.setAttribute("stroke-width", "3");
-    s.setAttribute("stroke-linecap", "round");
-    s.setAttribute("stroke-linejoin", "round");
-    s.setAttribute("aria-hidden", "true");
-    const p = document.createElementNS(ns, "polyline");
-    p.setAttribute("points", "20 6 9 17 4 12");
-    s.appendChild(p);
-    return s;
-  }
-
   function svgArrowRight() {
     const ns = "http://www.w3.org/2000/svg";
     const s = document.createElementNS(ns, "svg");
@@ -867,6 +1038,198 @@
     p.setAttribute("points", "12 5 19 12 12 19");
     s.append(l, p);
     return s;
+  }
+
+  function svgIcon(paths, size = 22, strokeWidth = 2.2) {
+    const ns = "http://www.w3.org/2000/svg";
+    const s = document.createElementNS(ns, "svg");
+    s.setAttribute("width", String(size));
+    s.setAttribute("height", String(size));
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("fill", "none");
+    s.setAttribute("stroke", "currentColor");
+    s.setAttribute("stroke-width", String(strokeWidth));
+    s.setAttribute("stroke-linecap", "round");
+    s.setAttribute("stroke-linejoin", "round");
+    s.setAttribute("aria-hidden", "true");
+    paths.forEach(([tag, attrs]) => {
+      const node = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+      s.appendChild(node);
+    });
+    return s;
+  }
+
+  const ICONS = {
+    home: [["path", { d: "M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" }], ["polyline", { points: "9 22 9 12 15 12 15 22" }]],
+    compass: [["circle", { cx: "12", cy: "12", r: "10" }], ["polygon", { points: "16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" }]],
+    mapPin: [["path", { d: "M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" }], ["circle", { cx: "12", cy: "10", r: "3" }]],
+    navigation: [["polygon", { points: "3 11 22 2 13 21 11 13 3 11" }]],
+    globe: [["circle", { cx: "12", cy: "12", r: "10" }], ["line", { x1: "2", y1: "12", x2: "22", y2: "12" }], ["path", { d: "M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" }]],
+    building: [["rect", { x: "4", y: "2", width: "16", height: "20", rx: "2" }], ["line", { x1: "9", y1: "22", x2: "9", y2: "18" }], ["line", { x1: "15", y1: "22", x2: "15", y2: "18" }], ["line", { x1: "8", y1: "6", x2: "10", y2: "6" }], ["line", { x1: "14", y1: "6", x2: "16", y2: "6" }], ["line", { x1: "8", y1: "10", x2: "10", y2: "10" }], ["line", { x1: "14", y1: "10", x2: "16", y2: "10" }], ["line", { x1: "8", y1: "14", x2: "10", y2: "14" }], ["line", { x1: "14", y1: "14", x2: "16", y2: "14" }]],
+    book: [["path", { d: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20" }], ["path", { d: "M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" }]],
+    award: [["circle", { cx: "12", cy: "8", r: "7" }], ["polyline", { points: "8.21 13.89 7 23 12 20 17 23 15.79 13.88" }]],
+    wallet: [["path", { d: "M21 12V7H5a2 2 0 0 1 0-4h14v4" }], ["path", { d: "M3 5v14a2 2 0 0 0 2 2h16v-5" }], ["path", { d: "M18 12a2 2 0 0 0 0 4h4v-4z" }]],
+    briefcase: [["rect", { x: "2", y: "7", width: "20", height: "14", rx: "2" }], ["path", { d: "M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" }]],
+    trendingUp: [["polyline", { points: "23 6 13.5 15.5 8.5 10.5 1 18" }], ["polyline", { points: "17 6 23 6 23 12" }]],
+    layers: [["polygon", { points: "12 2 2 7 12 12 22 7 12 2" }], ["polyline", { points: "2 17 12 22 22 17" }], ["polyline", { points: "2 12 12 17 22 12" }]],
+    users: [["path", { d: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" }], ["circle", { cx: "9", cy: "7", r: "4" }], ["path", { d: "M23 21v-2a4 4 0 0 0-3-3.87" }], ["path", { d: "M16 3.13a4 4 0 0 1 0 7.75" }]],
+    chat: [["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" }]],
+    search: [["circle", { cx: "11", cy: "11", r: "8" }], ["line", { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }]],
+    rotateCcw: [["polyline", { points: "1 4 1 10 7 10" }], ["path", { d: "M3.51 15a9 9 0 1 0 2.13-9.36L1 10" }]],
+    arrowRight: [["line", { x1: "5", y1: "12", x2: "19", y2: "12" }], ["polyline", { points: "12 5 19 12 12 19" }]],
+    arrowLeft: [["line", { x1: "19", y1: "12", x2: "5", y2: "12" }], ["polyline", { points: "12 19 5 12 12 5" }]],
+    code: [["polyline", { points: "16 18 22 12 16 6" }], ["polyline", { points: "8 6 2 12 8 18" }]],
+    cpu: [["rect", { x: "4", y: "4", width: "16", height: "16", rx: "2" }], ["rect", { x: "9", y: "9", width: "6", height: "6" }], ["line", { x1: "9", y1: "1", x2: "9", y2: "4" }], ["line", { x1: "15", y1: "1", x2: "15", y2: "4" }], ["line", { x1: "9", y1: "20", x2: "9", y2: "23" }], ["line", { x1: "15", y1: "20", x2: "15", y2: "23" }], ["line", { x1: "20", y1: "9", x2: "23", y2: "9" }], ["line", { x1: "20", y1: "14", x2: "23", y2: "14" }], ["line", { x1: "1", y1: "9", x2: "4", y2: "9" }], ["line", { x1: "1", y1: "14", x2: "4", y2: "14" }]],
+    heart: [["path", { d: "M22 12h-4l-3 9L9 3l-3 9H2" }]],
+    scale: [["path", { d: "M12 3v18" }], ["path", { d: "M3 7h18" }], ["path", { d: "M5 7l-2 7h4l-2-7z" }], ["path", { d: "M19 7l-2 7h4l-2-7z" }]],
+    palette: [["path", { d: "M12 19l7-7 3 3-7 7-3-3z" }], ["path", { d: "M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" }], ["path", { d: "M2 2l7.586 7.586" }]],
+    checkSquare: [["polyline", { points: "9 11 12 14 22 4" }], ["path", { d: "M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" }]],
+    coffee: [["path", { d: "M18 8h1a4 4 0 0 1 0 8h-1" }], ["path", { d: "M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" }], ["line", { x1: "6", y1: "1", x2: "6", y2: "4" }], ["line", { x1: "10", y1: "1", x2: "10", y2: "4" }], ["line", { x1: "14", y1: "1", x2: "14", y2: "4" }]],
+    train: [["rect", { x: "4", y: "3", width: "16", height: "16", rx: "2" }], ["path", { d: "M4 11h16" }], ["path", { d: "M12 3v8" }], ["path", { d: "M8 19l-2 3" }], ["path", { d: "M18 22l-2-3" }]],
+    plane: [["path", { d: "M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" }]],
+    save: [["path", { d: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" }], ["polyline", { points: "17 21 17 13 7 13 7 21" }], ["polyline", { points: "7 3 7 8 15 8" }]],
+    database: [["ellipse", { cx: "12", cy: "5", rx: "9", ry: "3" }], ["path", { d: "M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" }], ["path", { d: "M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" }]],
+  };
+
+  function icon(name, size = 16, strokeWidth = 2) {
+    return svgIcon(ICONS[name] || ICONS.compass, size, strokeWidth);
+  }
+
+  const QUESTION_ICONS = {
+    home_country: "globe",
+    home_city: "mapPin",
+    distance_pref: "navigation",
+    countries: "globe",
+    target_cities: "mapPin",
+    grade_range: "award",
+    diplomas: "book",
+    fields: "layers",
+    category_codes: "building",
+    tuition_range: "wallet",
+    sector: "building",
+    housing_prefs: "home",
+    total_budget: "wallet",
+    aid_options: "briefcase",
+    teaching_style: "book",
+    academic_extras: "globe",
+    intl_mobility: "plane",
+    career_support: "briefcase",
+    salary_range: "trendingUp",
+    entry_style: "checkSquare",
+    class_env: "users",
+    loc_vibe: "compass",
+  };
+
+  const OPTION_ICONS = {
+    "35": "home",
+    "150": "navigation",
+    national: "mapPin",
+    europe: "globe",
+    high: "award",
+    good: "trendingUp",
+    pass: "checkSquare",
+    Licence: "book",
+    BUT: "cpu",
+    BTS: "briefcase",
+    CPGE: "award",
+    "Ecole d'Ingénieur": "cpu",
+    "Ecole de Commerce": "trendingUp",
+    PASS: "heart",
+    Art: "palette",
+    cs_ai: "code",
+    engineering: "cpu",
+    business: "trendingUp",
+    health: "heart",
+    law: "scale",
+    arts: "palette",
+    humanities: "book",
+    sciences: "compass",
+    general_university: "building",
+    engineering_school: "cpu",
+    business_school: "trendingUp",
+    applied_sciences: "layers",
+    grande_ecole: "award",
+    medical_health: "heart",
+    law_political: "scale",
+    vocational_alternance: "briefcase",
+    art_conservatory: "palette",
+    "700": "wallet",
+    "3000": "wallet",
+    "10000": "wallet",
+    any: "globe",
+    "8000": "wallet",
+    "13000": "wallet",
+    "20000": "wallet",
+    public: "building",
+    private: "briefcase",
+    with_parents: "home",
+    dorms: "building",
+    rental_ease: "home",
+    meals: "coffee",
+    transit: "train",
+    need_aid: "wallet",
+    merit: "award",
+    alternance: "briefcase",
+    part_time: "coffee",
+    hands_on_project: "cpu",
+    theoretical_lecture: "book",
+    flipped_hybrid: "layers",
+    english: "globe",
+    bilingual: "globe",
+    local: "mapPin",
+    double_major: "layers",
+    research: "search",
+    erasmus: "plane",
+    double_degree: "award",
+    mandatory_abroad: "globe",
+    fast_job: "trendingUp",
+    internships: "briefcase",
+    alumni: "users",
+    startups: "cpu",
+    "28000": "trendingUp",
+    "35000": "trendingUp",
+    "45000": "trendingUp",
+    "60000": "trendingUp",
+    open_admission: "checkSquare",
+    grades_only: "award",
+    exam_required: "book",
+    interview_portfolio: "chat",
+    small: "users",
+    medium: "users",
+    large: "building",
+    recorded: "layers",
+    major_metropolis: "building",
+    mid_student_town: "compass",
+    rural_campus: "home",
+    clubs_social: "users",
+    sports_labs: "cpu",
+    library: "book",
+    health_disability: "heart",
+  };
+
+  function isPhoneViewport() {
+    return window.matchMedia("(max-width: 767px)").matches;
+  }
+
+  function loadOnboardingMode() {
+    try {
+      const saved = localStorage.getItem("unisup_onb_mode");
+      if (saved === "swipe" || saved === "list") return saved;
+    } catch (_) {}
+    return "auto";
+  }
+
+  function saveOnboardingMode(mode) {
+    try {
+      localStorage.setItem("unisup_onb_mode", mode);
+    } catch (_) {}
+  }
+
+  function isSwipeModeActive(ob) {
+    if (ob.mode === "swipe") return true;
+    if (ob.mode === "list") return false;
+    return isPhoneViewport();
   }
 
   // All EU member states plus the EFTA countries that take part in Erasmus+.
@@ -936,8 +1299,31 @@
     if (a.tuition_range === "700") {
       a.sector = "public";
     }
-    if (a.diplomas.length === 1 && a.diplomas[0] === "PASS" && !a.fields.includes("health")) {
-      a.fields = ["health"];
+    if (a.housing_prefs.includes("with_parents")) {
+      a.housing_prefs = a.housing_prefs.filter((x) => x !== "dorms" && x !== "rental_ease");
+      a.total_budget = "";
+    }
+    if (a.academic_extras.includes("english") || a.academic_extras.includes("bilingual")) {
+      a.academic_extras = a.academic_extras.filter((x) => x !== "local");
+    }
+    if (a.class_env.includes("small")) {
+      a.class_env = a.class_env.filter((x) => x !== "large");
+    }
+    if (a.loc_vibe.includes("major_metropolis")) {
+      a.loc_vibe = a.loc_vibe.filter((x) => x !== "rural_campus");
+    }
+    if (a.diplomas.length === 1) {
+      const only = a.diplomas[0];
+      if (only === "PASS") {
+        if (!a.fields.includes("health")) a.fields = ["health"];
+        if (a.category_codes.length === 0) a.category_codes = ["medical_health"];
+      } else if (only === "Art" && a.category_codes.length === 0) {
+        a.category_codes = ["art_conservatory"];
+      } else if (only === "Ecole d'Ingénieur" && a.category_codes.length === 0) {
+        a.category_codes = ["engineering_school"];
+      } else if (only === "Ecole de Commerce" && a.category_codes.length === 0) {
+        a.category_codes = ["business_school"];
+      }
     }
   }
 
@@ -947,6 +1333,16 @@
     const a = ob.answers;
     sanitizeDependentAnswers(a);
 
+    const fieldCatMap = {
+      cs_ai: ["engineering_school", "applied_sciences", "grande_ecole", "vocational_alternance", "research_institute"],
+      engineering: ["engineering_school", "applied_sciences", "grande_ecole", "vocational_alternance", "research_institute"],
+      business: ["business_school", "grande_ecole", "applied_sciences", "vocational_alternance"],
+      health: ["medical_health", "research_institute"],
+      law: ["law_political", "grande_ecole"],
+      arts: ["art_conservatory", "applied_sciences"],
+      humanities: ["teacher_education", "journalism_media", "social_work", "grande_ecole"],
+      sciences: ["research_institute", "sports_staps", "agricultural_vet", "applied_sciences"],
+    };
     const specializedCodes = [
       "engineering_school",
       "business_school",
@@ -963,10 +1359,14 @@
       "social_work",
       "sports_staps",
       "research_institute",
-      "open_online",
     ];
+    const allowedFromFields = a.fields.length > 0
+      ? new Set(a.fields.flatMap((f) => fieldCatMap[f] || []))
+      : null;
+
     const filteredSpecialized = specializedCodes.filter((code) => {
       if (a.tuition_range === "700" && code === "business_school") return false;
+      if (allowedFromFields && !allowedFromFields.has(code)) return false;
       return true;
     });
     const catOpts = [
@@ -980,24 +1380,37 @@
           return cat ? { value: code, label: cat.name } : null;
         })
         .filter(Boolean),
-      ...state.categories
-        .filter((c) => !specializedCodes.includes(c.code) && c.code !== "public_university" && c.code !== "private_university" && c.code !== "general_university")
-        .map((c) => ({ value: c.code, label: c.name })),
     ];
 
-    const locVibeOpts = [
-      { value: "major_metropolis", label: fr ? "Grande ville (Paris, Lyon, Munich...)" : "Big city (Paris, Lyon, Munich...)" },
-      { value: "mid_student_town", label: fr ? "Ville étudiante (Lille, Louvain...)" : "Student town (Lille, Leuven...)" },
-      { value: "rural_campus", label: fr ? "Campus calme" : "Quiet campus town" },
-      { value: "rail", label: fr ? "Liaisons TGV & aéroport" : "High-speed rail & airport links" },
-      { value: "transit", label: fr ? "Transports en commun efficaces" : "Strong local public transit" },
-      { value: "safe", label: fr ? "Quartiers sûrs & pistes cyclables" : "Safe & bikeable neighborhoods" },
+    const housingOpts = [
+      { value: "with_parents", label: fr ? "Chez mes parents (trajet quotidien)" : "Living with parents (commuting)" },
+      { value: "dorms", label: fr ? "Résidence universitaire / CROUS" : "University dorms / CROUS" },
+      { value: "rental_ease", label: fr ? "Logements privés abordables" : "Affordable off-campus rentals" },
+      { value: "meals", label: fr ? "Restauration & commerces proches" : "Campus dining & shops nearby" },
+      { value: "transit", label: fr ? "Transports efficaces & pistes cyclables" : "Strong transit & bikeable streets" },
     ].filter((opt) => {
-      if (a.distance_pref === "35" && (opt.value === "major_metropolis" || opt.value === "mid_student_town" || opt.value === "rural_campus")) {
-        return false;
-      }
+      if (a.distance_pref === "europe" && opt.value === "with_parents") return false;
+      if (a.housing_prefs.includes("with_parents") && (opt.value === "dorms" || opt.value === "rental_ease")) return false;
       return true;
     });
+
+    const locVibeOpts = [
+      { value: "major_metropolis", label: fr ? "Grande métropole (Paris, Lyon, Munich...)" : "Big city energy (Paris, Munich...)" },
+      { value: "mid_student_town", label: fr ? "Ville étudiante (Lille, Louvain...)" : "Lively student town (Lille, Leuven...)" },
+      { value: "rural_campus", label: fr ? "Campus calme & vert" : "Quiet, green campus" },
+      { value: "clubs_social", label: fr ? "Associations actives & vie sociale" : "Active student clubs & social life" },
+      { value: "sports_labs", label: fr ? "Labos modernes & infrastructures sportives" : "Modern labs & sports facilities" },
+      { value: "library", label: fr ? "Bibliothèque & espaces de travail 24/7" : "24/7 library & study spaces" },
+      { value: "health_disability", label: fr ? "Santé, soutien psy & aménagements TND/handicap" : "Health, counseling & learning support" },
+    ].filter((opt) => {
+      if (a.distance_pref === "35" && ["major_metropolis", "mid_student_town", "rural_campus"].includes(opt.value)) {
+        return false;
+      }
+      if (a.loc_vibe.includes("major_metropolis") && opt.value === "rural_campus") return false;
+      return true;
+    });
+
+    const singleImplicitCat = a.diplomas.length === 1 && ["PASS", "Art", "Ecole d'Ingénieur", "Ecole de Commerce"].includes(a.diplomas[0]);
 
     const allQuestions = [
       {
@@ -1026,14 +1439,14 @@
         options: [
           { value: "35", label: fr ? "Même ville / trajet quotidien (< 35 km)" : "Same city / daily commute (< 35 km)" },
           { value: "150", label: fr ? "Même région (< 150 km)" : "Same region (< 150 km)" },
-          { value: "national", label: fr ? "Partout dans mon pays de résidence" : "Anywhere in my home country" },
+          { value: "national", label: fr ? "Partout dans mon pays" : "Anywhere in my home country" },
           { value: "europe", label: fr ? "Partout en Europe" : "Anywhere in Europe" },
         ],
       },
       {
         key: "countries",
         type: "country_autofill",
-        kicker: fr ? "Localisation" : "Location & Distance",
+        kicker: fr ? "Localisation" : "Target Countries",
         title: t("q_country_title"),
         desc: t("q_country_desc"),
         when: (ans) => !["35", "150", "national"].includes(ans.distance_pref),
@@ -1047,6 +1460,21 @@
         when: (ans) => ans.distance_pref !== "35",
       },
       {
+        key: "grade_range",
+        multi: false,
+        autoDeduceLast: true,
+        cols: 2,
+        kicker: fr ? "Profil scolaire" : "Academic Profile",
+        title: t("q_grade_title"),
+        desc: t("q_grade_desc"),
+        when: (_ans, u, stateOb) => stateOb.revisitAll || u?.grade_avg === null || u?.grade_avg === undefined,
+        options: [
+          { value: "high", label: fr ? "Excellent (≈ 16–20 / 20)" : "Excellent (≈ 16–20 / 20)", sub: fr ? "DE 1,0–1,5 · ES 9–10 · IT 28–30 · PL 4,5–5" : "DE 1.0–1.5 · ES 9–10 · IT 28–30 · PL 4.5–5" },
+          { value: "good", label: fr ? "Bon (≈ 13–15,9 / 20)" : "Good (≈ 13–15.9 / 20)", sub: fr ? "DE 1,6–2,5 · ES 7–8,9 · IT 24–27 · PL 3,5–4,4" : "DE 1.6–2.5 · ES 7–8.9 · IT 24–27 · PL 3.5–4.4" },
+          { value: "pass", label: fr ? "Moyen (≈ 10–12,9 / 20)" : "Average (≈ 10–12.9 / 20)", sub: fr ? "DE 2,6–4,0 · ES 5–6,9 · IT 18–23 · PL 3–3,4" : "DE 2.6–4.0 · ES 5–6.9 · IT 18–23 · PL 3–3.4" },
+        ],
+      },
+      {
         key: "diplomas",
         multi: true,
         cols: 2,
@@ -1055,15 +1483,14 @@
         desc: t("q_diploma_desc"),
         options: [
           { value: "Licence", label: fr ? "Licence / Bachelor (3 ans)" : "Bachelor's degree (3 yrs)" },
-          { value: "BUT", label: fr ? "Université de sciences appliquées / BUT / IUT" : "Applied sciences degree (University of Applied Sciences, BUT)" },
-          { value: "BTS", label: fr ? "Cycle court professionnel (BTS, 2 ans)" : "Short vocational cycle (BTS / HND, 2 yrs)" },
-          { value: "CPGE", label: fr ? "Classe préparatoire / grande école" : "Preparatory classes / grande école (France)" },
-          { value: "Ecole d'Ingénieur", label: fr ? "Diplôme d'ingénieur (Bac+5)" : "Engineering degree (5 yrs)" },
+          { value: "BUT", label: fr ? "BUT / IUT / Sciences appliquées" : "Applied sciences degree (BUT / UAS)" },
+          { value: "BTS", label: fr ? "BTS / Cycle court pro (2 ans)" : "Short vocational cycle (BTS / HND, 2 yrs)" },
+          { value: "CPGE", label: fr ? "Classe prépa / Grande École" : "Preparatory classes / Grande École (FR)" },
+          { value: "Ecole d'Ingénieur", label: fr ? "École d'ingénieurs (Bac+5)" : "Engineering degree (5 yrs)" },
           { value: "Ecole de Commerce", label: fr ? "École de commerce / Master (Bac+5)" : "Business school / Master (5 yrs)" },
-          { value: "PASS", label: fr ? "Santé : médecine, pharmacie, soins infirmiers" : "Health: medicine, pharmacy, nursing" },
+          { value: "PASS", label: fr ? "Santé : médecine, pharmacie, infirmier" : "Health: medicine, pharmacy, nursing" },
           { value: "Art", label: fr ? "Art / Architecture / Design" : "Art, Design & Architecture" },
         ].filter((opt) => {
-          // Prep classes and BTS/BUT are French diplomas: only offer them to students who could use them.
           const country = (a.home_country || state.user?.home_country || "").toUpperCase();
           if (["CPGE", "BTS"].includes(opt.value)) return country === "FR" || a.countries.includes("FR");
           return true;
@@ -1089,44 +1516,63 @@
         ],
       },
       {
+        key: "category_codes",
+        multi: true,
+        cols: 2,
+        scrollable: true,
+        kicker: fr ? "Type d'établissement" : "School Format",
+        title: t("q_cat_title"),
+        desc: t("q_cat_desc"),
+        when: () => !singleImplicitCat && catOpts.length > 1,
+        options: catOpts,
+      },
+      {
         key: "tuition_range",
         multi: false,
         cols: 2,
-        kicker: fr ? "Financement & Aides" : "Finances & Aid",
+        kicker: fr ? "Budget & Aides" : "Budget & Aid",
         title: t("q_tuition_title"),
         desc: t("q_tuition_desc"),
         when: (_ans, u, stateOb) => stateOb.revisitAll || u?.budget_max_eur === null || u?.budget_max_eur === undefined,
         options: [
-          { value: "700", label: fr ? "Moins de 700 € / an" : "Under €700 / yr", sub: fr ? "Public / gratuit dans une grande partie de l'Europe" : "Public / free in much of Europe" },
-          { value: "3000", label: fr ? "700 € – 3 000 € / an" : "€700 – €3,000 / yr", sub: fr ? "Frais modérés" : "Low tuition" },
-          { value: "10000", label: fr ? "3 000 € – 10 000 € / an" : "€3,000 – €10,000 / yr", sub: fr ? "Écoles privées" : "Mid-range private" },
+          { value: "700", label: fr ? "Moins de 700 € / an" : "Under €700 / yr", sub: fr ? "Public / quasi gratuit en Europe" : "Public / near-free in most of Europe" },
+          { value: "3000", label: fr ? "700 € – 3 000 € / an" : "€700 – €3,000 / yr", sub: fr ? "Frais modérés" : "Moderate tuition" },
+          { value: "10000", label: fr ? "3 000 € – 10 000 € / an" : "€3,000 – €10,000 / yr", sub: fr ? "Écoles privées" : "Private schools" },
           { value: "any", label: fr ? "10 000 €+ / Tout budget" : "€10,000+ / Any", sub: fr ? "Toutes écoles" : "All schools" },
+        ],
+      },
+      {
+        key: "sector",
+        multi: false,
+        autoDeduceLast: true,
+        cols: 1,
+        kicker: fr ? "Statut de l'école" : "School Sector",
+        title: t("q_sector_title"),
+        desc: t("q_sector_desc"),
+        when: (ans) => ans.tuition_range !== "700",
+        options: [
+          { value: "public", label: fr ? "Public (financé par l'État)" : "Public (state-funded)" },
+          { value: "private", label: fr ? "Privé" : "Private" },
+          { value: "any", label: fr ? "Peu importe" : "Either", skipInSwipe: true },
         ],
       },
       {
         key: "housing_prefs",
         multi: true,
         cols: 2,
-        kicker: fr ? "Logement & Quotidien" : "Housing & Daily Logistics",
+        kicker: fr ? "Logement & Quotidien" : "Housing & Daily Life",
         title: t("q_housing_title"),
         desc: t("q_housing_desc"),
-        options: [
-          { value: "with_parents", label: fr ? "Chez mes parents (trajet quotidien)" : "Living with parents (commuting)" },
-          { value: "dorms", label: fr ? "Logement universitaire (CROUS en France)" : "University dorms (CROUS in France)" },
-          { value: "rental_ease", label: fr ? "Loyers privés faciles à trouver" : "Easy off-campus rentals" },
-          { value: "meals", label: fr ? "Restauration universitaire" : "Campus meal plans" },
-          { value: "walkable", label: fr ? "Proche à pied des amphis" : "Walking distance to classes" },
-          { value: "essentials", label: fr ? "Commerces & gare à proximité" : "Close to shops & trains" },
-        ],
+        options: housingOpts,
       },
       {
         key: "total_budget",
         multi: false,
         cols: 2,
-        kicker: fr ? "Financement & Aides" : "Finances & Aid",
+        kicker: fr ? "Budget & Aides" : "Budget & Aid",
         title: t("q_total_budget_title"),
         desc: t("q_total_budget_desc"),
-        when: (ans) => !(ans.housing_prefs.length === 1 && ans.housing_prefs[0] === "with_parents"),
+        when: (ans) => !ans.housing_prefs.includes("with_parents") && ans.distance_pref !== "35",
         options: [
           { value: "8000", label: fr ? "Moins de 8 000 € / an" : "Under €8,000 / yr", sub: fr ? "Ville abordable" : "Affordable city" },
           { value: "13000", label: fr ? "8 000 € – 13 000 € / an" : "€8,000 – €13,000 / yr", sub: fr ? "Budget standard" : "Standard budget" },
@@ -1138,7 +1584,7 @@
         key: "aid_options",
         multi: true,
         cols: 2,
-        kicker: fr ? "Financement & Aides" : "Finances & Aid",
+        kicker: fr ? "Budget & Aides" : "Budget & Aid",
         title: t("q_aid_title"),
         desc: t("q_aid_desc"),
         options: [
@@ -1146,14 +1592,70 @@
           { value: "merit", label: fr ? "Bourses au mérite" : "Merit scholarships" },
           { value: "alternance", label: fr ? "Alternance (salaire + frais payés)" : "Work-study (alternance)" },
           { value: "part_time", label: fr ? "Jobs étudiants sur place" : "Part-time student jobs" },
-          { value: "hardship", label: fr ? "Fonds d'aide d'urgence" : "Emergency hardship funds" },
+        ],
+      },
+      {
+        key: "teaching_style",
+        multi: false,
+        autoDeduceLast: true,
+        cols: 1,
+        kicker: fr ? "Pédagogie & Rythme" : "Learning & Grading",
+        title: t("q_teach_title"),
+        desc: t("q_teach_desc"),
+        options: [
+          { value: "hands_on_project", label: fr ? "Projets concrets, TP & contrôle continu" : "Hands-on projects & continuous grading" },
+          { value: "theoretical_lecture", label: fr ? "Cours magistraux, théorie & examens finaux" : "Lectures, deep theory & final exams" },
+          { value: "flipped_hybrid", label: fr ? "Un équilibre entre projets et examens" : "Balanced mix of projects & exams" },
+        ],
+      },
+      {
+        key: "academic_extras",
+        multi: true,
+        cols: 2,
+        kicker: fr ? "Langues & Cursus" : "Language & Curriculum",
+        title: t("q_acad_extra_title"),
+        desc: t("q_acad_extra_desc"),
+        options: [
+          { value: "english", label: fr ? "Cours en anglais" : "English-taught courses" },
+          { value: "bilingual", label: fr ? "Campus bilingue / très international" : "Bilingual / international campus" },
+          { value: "local", label: fr ? "Langue locale uniquement" : "Local language only" },
+          { value: "double_major", label: fr ? "Doubles licences & choix de modules" : "Double majors & flexible electives" },
+          { value: "research", label: fr ? "Recherche dès la licence" : "Early undergrad research" },
+        ].filter((opt) => !((a.academic_extras.includes("english") || a.academic_extras.includes("bilingual")) && opt.value === "local")),
+      },
+      {
+        key: "intl_mobility",
+        multi: true,
+        cols: 2,
+        kicker: fr ? "International" : "Study Abroad",
+        title: t("q_intl_mob_title"),
+        desc: t("q_intl_mob_desc"),
+        when: (ans) => ans.distance_pref !== "35" || ans.academic_extras.includes("english") || ans.academic_extras.includes("bilingual"),
+        options: [
+          { value: "erasmus", label: fr ? "Échanges Erasmus+ étendus" : "Strong Erasmus+ exchanges" },
+          { value: "double_degree", label: fr ? "Doubles diplômes internationaux" : "International double degrees" },
+          { value: "mandatory_abroad", label: fr ? "Semestre obligatoire à l'étranger" : "Mandatory semester abroad" },
+        ],
+      },
+      {
+        key: "career_support",
+        multi: true,
+        cols: 2,
+        kicker: fr ? "Carrière & Débouchés" : "Career & Outcomes",
+        title: t("q_career_sup_title"),
+        desc: t("q_career_sup_desc"),
+        options: [
+          { value: "fast_job", label: fr ? "Insertion rapide (90%+ à 6 mois)" : "Fast job placement (90%+ in 6 mo)" },
+          { value: "internships", label: fr ? "Stages rémunérés & liens entreprises" : "Paid internships & company fairs" },
+          { value: "alumni", label: fr ? "Réseau alumni & leadership" : "Strong alumni & leadership network" },
+          { value: "startups", label: fr ? "Incubateur & entrepreneuriat" : "Startup incubators" },
         ],
       },
       {
         key: "salary_range",
         multi: false,
         cols: 2,
-        kicker: fr ? "Carrière & ROI" : "Future Career & ROI",
+        kicker: fr ? "Carrière & Débouchés" : "Career & Outcomes",
         title: t("q_salary_title"),
         desc: t("q_salary_desc"),
         options: [
@@ -1161,144 +1663,6 @@
           { value: "35000", label: "35 000 €+ / an" },
           { value: "45000", label: "45 000 €+ / an" },
           { value: "60000", label: "60 000 €+ / an" },
-        ],
-      },
-      {
-        key: "career_support",
-        multi: true,
-        cols: 2,
-        kicker: fr ? "Carrière & ROI" : "Future Career & ROI",
-        title: t("q_career_sup_title"),
-        desc: t("q_career_sup_desc"),
-        options: [
-          { value: "fast_job", label: fr ? "Insertion rapide (90%+ à 6 mois)" : "90%+ job placement in 6 months" },
-          { value: "internships", label: fr ? "Stages obligatoires & accompagnés" : "Mandatory paid internships" },
-          { value: "alumni", label: fr ? "Réseau alumni & mentorat" : "Strong alumni network" },
-          { value: "recruiting", label: fr ? "Forums entreprises sur le campus" : "On-campus recruiting fairs" },
-          { value: "startups", label: fr ? "Incubateur & entrepreneuriat" : "Startup incubators" },
-        ],
-      },
-      {
-        key: "career_path",
-        multi: false,
-        cols: 2,
-        kicker: fr ? "Carrière & ROI" : "Future Career & ROI",
-        title: t("q_career_path_title"),
-        desc: t("q_career_path_desc"),
-        options: [
-          { value: "prestige_driven", label: fr ? "Prestige & management" : "Prestige & leadership" },
-          { value: "skill_portfolio_driven", label: fr ? "Compétences pratiques & projets" : "Hands-on skills & portfolio" },
-          { value: "research_academic", label: fr ? "Recherche, Master ou Doctorat" : "Research, Master's or PhD" },
-          { value: "balanced", label: fr ? "Parcours polyvalent" : "Balanced across paths" },
-        ],
-      },
-      {
-        key: "sector",
-        multi: false,
-        cols: 1,
-        kicker: fr ? "Statut de l'établissement" : "Institution Sector",
-        title: t("q_sector_title"),
-        desc: t("q_sector_desc"),
-        when: (ans) => ans.tuition_range !== "700",
-        options: [
-          { value: "public", label: fr ? "Public (financé par l'État)" : "Public (state-funded)" },
-          { value: "private", label: fr ? "Privé" : "Private" },
-          { value: "any", label: fr ? "Les deux / Peu importe" : "Both / No preference" },
-        ],
-      },
-      {
-        key: "category_codes",
-        multi: true,
-        cols: 2,
-        scrollable: true,
-        kicker: fr ? "Études & Pédagogie" : "Academics & Structure",
-        title: t("q_cat_title"),
-        desc: t("q_cat_desc"),
-        when: (ans) => !(ans.diplomas.length === 1 && (ans.diplomas[0] === "PASS" || ans.diplomas[0] === "Art")),
-        options: catOpts,
-      },
-      {
-        key: "teaching_style",
-        multi: false,
-        cols: 1,
-        kicker: fr ? "Études & Pédagogie" : "Academics & Structure",
-        title: t("q_teach_title"),
-        desc: t("q_teach_desc"),
-        options: [
-          { value: "hands_on_project", label: fr ? "Projets concrets & travaux pratiques" : "Hands-on projects & workshops" },
-          { value: "theoretical_lecture", label: fr ? "Cours magistraux & théorie solide" : "Lectures & deep theory" },
-          { value: "flipped_hybrid", label: fr ? "Pédagogie hybride / classe inversée" : "Mixed / flipped classroom" },
-        ],
-      },
-      {
-        key: "assessment_method",
-        multi: false,
-        cols: 1,
-        kicker: fr ? "Études & Pédagogie" : "Academics & Structure",
-        title: t("q_assess_title"),
-        desc: t("q_assess_desc"),
-        options: [
-          { value: "continuous_projects", label: fr ? "Contrôle continu & projets" : "Continuous coursework & projects" },
-          { value: "final_exams", label: fr ? "Examens finaux" : "Final exams" },
-          { value: "mixed", label: fr ? "Un mélange des deux" : "A mix of both" },
-        ],
-      },
-      {
-        key: "academic_extras",
-        multi: true,
-        cols: 2,
-        kicker: fr ? "Études & Pédagogie" : "Academics & Structure",
-        title: t("q_acad_extra_title"),
-        desc: t("q_acad_extra_desc"),
-        options: [
-          { value: "english", label: fr ? "Cours en anglais" : "English-taught" },
-          { value: "bilingual", label: fr ? "Cursus bilingue" : "Bilingual tracks" },
-          { value: "local", label: fr ? "Langue locale" : "Local language" },
-          { value: "double_major", label: fr ? "Doubles licences & mineures" : "Double majors & minors" },
-          { value: "research", label: fr ? "Recherche dès la licence" : "Undergrad research labs" },
-          { value: "electives", label: fr ? "Libre choix de modules" : "Flexible elective courses" },
-        ],
-      },
-      {
-        key: "intl_mobility",
-        multi: true,
-        cols: 2,
-        kicker: fr ? "International & Mobilité" : "International & Mobility",
-        title: t("q_intl_mob_title"),
-        desc: t("q_intl_mob_desc"),
-        options: [
-          { value: "erasmus", label: fr ? "Réseau Erasmus+ étendu" : "Strong Erasmus+ network" },
-          { value: "double_degree", label: fr ? "Doubles diplômes internationaux" : "International double degrees" },
-          { value: "mandatory_abroad", label: fr ? "Semestre obligatoire à l'étranger" : "Mandatory semester abroad" },
-          { value: "lang_support", label: fr ? "Cours de langues gratuits" : "Free language courses" },
-        ],
-      },
-      {
-        key: "intl_ratio",
-        multi: false,
-        cols: 1,
-        kicker: fr ? "International & Mobilité" : "International & Mobility",
-        title: t("q_intl_ratio_title"),
-        desc: t("q_intl_ratio_desc"),
-        when: (ans) => ans.distance_pref !== "35" || ans.academic_extras.includes("english") || ans.academic_extras.includes("bilingual"),
-        options: [
-          { value: "30", label: fr ? "Très international (25%+ d'étrangers)" : "Very international (25%+)" },
-          { value: "15", label: fr ? "Modérément ouvert (10–25%)" : "Moderately diverse (10–25%)" },
-          { value: "5", label: fr ? "Plutôt local" : "Mostly local students" },
-        ],
-      },
-      {
-        key: "grade_range",
-        multi: false,
-        cols: 2,
-        kicker: fr ? "Admissions" : "Admissions",
-        title: t("q_grade_title"),
-        desc: t("q_grade_desc"),
-        when: (_ans, u, stateOb) => stateOb.revisitAll || u?.grade_avg === null || u?.grade_avg === undefined,
-        options: [
-          { value: "high", label: fr ? "Excellent (≈ 16–20 / 20)" : "Excellent (≈ 16–20 / 20)", sub: fr ? "DE 1,0–1,5 · ES 9–10 · IT 28–30 · PL 4,5–5" : "DE 1.0–1.5 · ES 9–10 · IT 28–30 · PL 4.5–5" },
-          { value: "good", label: fr ? "Bon (≈ 13–15,9 / 20)" : "Good (≈ 13–15.9 / 20)", sub: fr ? "DE 1,6–2,5 · ES 7–8,9 · IT 24–27 · PL 3,5–4,4" : "DE 1.6–2.5 · ES 7–8.9 · IT 24–27 · PL 3.5–4.4" },
-          { value: "pass", label: fr ? "Moyen (≈ 10–12,9 / 20)" : "Average (≈ 10–12.9 / 20)", sub: fr ? "DE 2,6–4,0 · ES 5–6,9 · IT 18–23 · PL 3–3,4" : "DE 2.6–4.0 · ES 5–6.9 · IT 18–23 · PL 3–3.4" },
         ],
       },
       {
@@ -1319,7 +1683,7 @@
         key: "class_env",
         multi: true,
         cols: 2,
-        kicker: fr ? "Admissions & Cadre" : "Academic Environment",
+        kicker: fr ? "Format des cours" : "Class Format",
         title: t("q_class_env_title"),
         desc: t("q_class_env_desc"),
         options: [
@@ -1327,46 +1691,16 @@
           { value: "medium", label: fr ? "Promos moyennes (40–100)" : "Medium classes (40–100)" },
           { value: "large", label: fr ? "Grands amphis (100+)" : "Large lecture halls (100+)" },
           { value: "recorded", label: fr ? "Cours enregistrés / assiduité souple" : "Recorded lectures & flexible attendance" },
-        ],
+        ].filter((opt) => !(a.class_env.includes("small") && opt.value === "large")),
       },
       {
         key: "loc_vibe",
         multi: true,
         cols: 2,
-        kicker: fr ? "Localisation & Transports" : "Location & Distance",
+        kicker: fr ? "Vie de campus" : "Campus Vibe",
         title: t("q_loc_vibe_title"),
         desc: t("q_loc_vibe_desc"),
         options: locVibeOpts,
-      },
-      {
-        key: "campus_facilities",
-        multi: true,
-        cols: 2,
-        kicker: fr ? "Campus & Équipements" : "Campus & Facilities",
-        title: t("q_campus_fac_title"),
-        desc: t("q_campus_fac_desc"),
-        options: [
-          { value: "library", label: fr ? "Bibliothèque ouverte 24/7" : "24/7 library & study spaces" },
-          { value: "labs", label: fr ? "Labos & ateliers modernes" : "Modern labs & workshops" },
-          { value: "wifi", label: fr ? "Bon Wi-Fi & salles info" : "Fast Wi-Fi & computer labs" },
-          { value: "sports", label: fr ? "Infrastructures sportives" : "Gyms & sports facilities" },
-          { value: "green", label: fr ? "Campus vert regroupé" : "Self-contained green campus" },
-        ],
-      },
-      {
-        key: "student_life",
-        multi: true,
-        cols: 2,
-        kicker: fr ? "Vie Étudiante & Soutien" : "Student Life & Support",
-        title: t("q_student_life_title"),
-        desc: t("q_student_life_desc"),
-        options: [
-          { value: "clubs", label: fr ? "Associations & clubs actifs" : "Active student clubs" },
-          { value: "lively", label: fr ? "Vie sociale animée" : "Lively social scene" },
-          { value: "quiet", label: fr ? "Ambiance studieuse et calme" : "Quiet academic culture" },
-          { value: "health", label: fr ? "Santé & soutien psychologique" : "Health & counseling services" },
-          { value: "disability", label: fr ? "Aménagements handicap / TND" : "Disability & learning support" },
-        ],
       },
     ];
 
@@ -1425,32 +1759,54 @@
 
     if (a.salary_range) addPref("wanted_salary_start_eur", { target_num: Number(a.salary_range), weight: 2.0 });
     if (a.career_support.includes("fast_job")) addPref("graduate_employment_rate_pct", { target_num: 94, weight: 2.0 });
-    if (a.career_support.includes("internships")) addPref("mandatory_internships_score", { weight: 1.8 });
+    if (a.career_support.includes("internships")) {
+      addPref("mandatory_internships_score", { weight: 1.8 });
+      addPref("on_campus_recruiting_score", { weight: 1.6 });
+    }
     if (a.career_support.includes("alumni")) addPref("alumni_network_score", { weight: 1.7 });
-    if (a.career_support.includes("recruiting")) addPref("on_campus_recruiting_score", { weight: 1.7 });
     if (a.career_support.includes("startups")) addPref("entrepreneurship_support_score", { weight: 1.6 });
-    if (a.career_path) {
-      addPref("industry_alignment_type", { target_text: a.career_path, weight: 1.8 });
-      if (a.career_path === "research_academic") addPref("further_study_pathway_pct", { weight: 1.8 });
+
+    const inferredCareerPath = a.career_path
+      || (a.academic_extras.includes("research") ? "research_academic"
+      : a.career_support.includes("alumni") ? "prestige_driven"
+      : a.career_support.includes("internships") ? "skill_portfolio_driven"
+      : "");
+    if (inferredCareerPath) {
+      addPref("industry_alignment_type", { target_text: inferredCareerPath, weight: 1.8 });
+      if (inferredCareerPath === "research_academic") addPref("further_study_pathway_pct", { weight: 1.8 });
     }
 
-    if (a.teaching_style) addPref("teaching_style", { target_text: a.teaching_style, weight: 1.8 });
-    if (a.assessment_method) addPref("assessment_method", { target_text: a.assessment_method, weight: 1.6 });
+    if (a.teaching_style) {
+      addPref("teaching_style", { target_text: a.teaching_style, weight: 1.8 });
+      const assessMap = {
+        hands_on_project: "continuous_projects",
+        theoretical_lecture: "final_exams",
+        flipped_hybrid: "mixed",
+      };
+      const assess = a.assessment_method || assessMap[a.teaching_style];
+      if (assess) addPref("assessment_method", { target_text: assess, weight: 1.6 });
+    }
 
     const langs = a.academic_extras.filter((x) => x === "english" || x === "bilingual" || x === "local");
     if (langs.length === 1) {
       const lMap = { english: "english_taught", bilingual: "bilingual", local: "local_only" };
       addPref("instruction_language", { target_text: lMap[langs[0]], weight: 2.0 });
     }
-    if (a.academic_extras.includes("double_major")) addPref("interdisciplinary_flexibility", { target_bool: true, weight: 1.7 });
+    if (a.academic_extras.includes("double_major")) {
+      addPref("interdisciplinary_flexibility", { target_bool: true, weight: 1.7 });
+      addPref("curriculum_elective_flexibility", { weight: 1.5 });
+    }
     if (a.academic_extras.includes("research")) addPref("undergrad_research_opportunities", { target_bool: true, weight: 1.8 });
-    if (a.academic_extras.includes("electives")) addPref("curriculum_elective_flexibility", { weight: 1.5 });
 
     if (a.intl_mobility.includes("erasmus")) addPref("erasmus_bilateral_partners_count", { weight: 1.8 });
     if (a.intl_mobility.includes("double_degree")) addPref("double_degree_international", { target_bool: true, weight: 1.8 });
     if (a.intl_mobility.includes("mandatory_abroad")) addPref("mandatory_study_abroad", { target_bool: true, weight: 1.6 });
-    if (a.intl_mobility.includes("lang_support")) addPref("language_learning_support", { target_bool: true, weight: 1.5 });
-    if (a.intl_ratio) addPref("international_student_ratio_pct", { target_num: Number(a.intl_ratio), weight: 1.7 });
+    const inferredIntlRatio = a.intl_ratio
+      || (a.academic_extras.includes("bilingual") ? "30"
+      : a.academic_extras.includes("english") ? "25"
+      : a.academic_extras.includes("local") ? "5"
+      : "");
+    if (inferredIntlRatio) addPref("international_student_ratio_pct", { target_num: Number(inferredIntlRatio), weight: 1.6 });
 
     if (a.entry_style.length === 1) {
       addPref("entry_requirement_type", { target_text: a.entry_style[0], weight: 1.8 });
@@ -1465,9 +1821,20 @@
 
     const cities = a.loc_vibe.filter((x) => x === "major_metropolis" || x === "mid_student_town" || x === "rural_campus");
     if (cities.length === 1) addPref("city_size_vibe", { target_text: cities[0], weight: 2.0 });
-    if (a.loc_vibe.includes("rail")) addPref("transport_links_score", { weight: 1.6 });
-    if (a.loc_vibe.includes("transit")) addPref("local_transit_quality_score", { weight: 1.6 });
-    if (a.loc_vibe.includes("safe")) addPref("safety_walkability_score", { weight: 1.6 });
+    if (a.loc_vibe.includes("rural_campus")) addPref("campus_layout_type", { target_text: "self_contained_green", weight: 1.5 });
+    if (a.loc_vibe.includes("clubs_social")) {
+      addPref("student_clubs_score", { weight: 1.6 });
+      addPref("social_scene_intensity", { target_num: 8, weight: 1.5 });
+    }
+    if (a.loc_vibe.includes("sports_labs")) {
+      addPref("department_facilities_score", { weight: 1.6 });
+      addPref("sports_facilities_score", { weight: 1.6 });
+    }
+    if (a.loc_vibe.includes("library")) addPref("library_study_24_7", { target_bool: true, weight: 1.7 });
+    if (a.loc_vibe.includes("health_disability")) {
+      addPref("health_mental_services_score", { weight: 1.6 });
+      addPref("disability_neurodiversity_support", { target_bool: true, weight: 2.2 });
+    }
 
     if (a.housing_prefs.includes("with_parents")) {
       addPref("local_transit_quality_score", { weight: 1.8 });
@@ -1475,24 +1842,14 @@
     }
     if (a.housing_prefs.includes("dorms")) addPref("on_campus_housing_guaranteed", { target_bool: true, weight: 2.0 });
     if (a.housing_prefs.includes("rental_ease")) addPref("off_campus_rental_ease", { weight: 1.6 });
-    if (a.housing_prefs.includes("meals")) addPref("catered_meal_plan_available", { target_bool: true, weight: 1.4 });
-    if (a.housing_prefs.includes("walkable")) addPref("housing_proximity_minutes", { target_num: 12, weight: 1.6 });
-    if (a.housing_prefs.includes("essentials")) addPref("essentials_proximity_score", { weight: 1.5 });
-
-    if (a.campus_facilities.includes("library")) addPref("library_study_24_7", { target_bool: true, weight: 1.7 });
-    if (a.campus_facilities.includes("labs")) addPref("department_facilities_score", { weight: 1.7 });
-    if (a.campus_facilities.includes("wifi")) addPref("campus_it_wifi_score", { weight: 1.4 });
-    if (a.campus_facilities.includes("sports")) addPref("sports_facilities_score", { weight: 1.6 });
-    if (a.campus_facilities.includes("green")) addPref("campus_layout_type", { target_text: "self_contained_green", weight: 1.6 });
-
-    if (a.student_life.includes("clubs")) addPref("student_clubs_score", { weight: 1.6 });
-    if (a.student_life.includes("lively") && !a.student_life.includes("quiet")) {
-      addPref("social_scene_intensity", { target_num: 8, weight: 1.6 });
-    } else if (a.student_life.includes("quiet") && !a.student_life.includes("lively")) {
-      addPref("social_scene_intensity", { target_num: 4, weight: 1.6 });
+    if (a.housing_prefs.includes("meals")) {
+      addPref("catered_meal_plan_available", { target_bool: true, weight: 1.4 });
+      addPref("essentials_proximity_score", { weight: 1.5 });
     }
-    if (a.student_life.includes("health")) addPref("health_mental_services_score", { weight: 1.6 });
-    if (a.student_life.includes("disability")) addPref("disability_neurodiversity_support", { target_bool: true, weight: 2.2 });
+    if (a.housing_prefs.includes("transit")) {
+      addPref("local_transit_quality_score", { weight: 1.6 });
+      addPref("safety_walkability_score", { weight: 1.6 });
+    }
 
     const max_distance_km = (a.distance_pref === "35" || a.distance_pref === "150")
       ? Number(a.distance_pref)
@@ -1644,7 +2001,13 @@
       }
     });
 
-    wrap.append(inp, list);
+    wrap.append(
+      el("div", { class: "ob-auto-field" }, [
+        el("span", { class: "ob-auto-input-icon" }, icon("mapPin", 18)),
+        inp,
+      ]),
+      list
+    );
     return wrap;
   }
 
@@ -1665,6 +2028,7 @@
       ob.answers.target_cities.forEach((place) => {
         tagsRow.appendChild(
           el("span", { class: "ob-tag" }, [
+            icon("mapPin", 13),
             el("span", { text: place }),
             el("button", {
               type: "button",
@@ -1751,7 +2115,14 @@
     });
 
     renderTags();
-    wrap.append(inp, list, tagsRow);
+    wrap.append(
+      el("div", { class: "ob-auto-field" }, [
+        el("span", { class: "ob-auto-input-icon" }, icon("mapPin", 18)),
+        inp,
+      ]),
+      list,
+      tagsRow
+    );
     return wrap;
   }
 
@@ -1797,6 +2168,7 @@
         const label = entry ? `${countryName(entry, lang)} (${entry.code})` : code;
         tagsRow.appendChild(
           el("span", { class: "ob-tag" }, [
+            icon("globe", 13),
             el("span", { text: label }),
             el("button", {
               type: "button",
@@ -1905,7 +2277,14 @@
     });
 
     renderTags();
-    wrap.append(inp, list, tagsRow);
+    wrap.append(
+      el("div", { class: "ob-auto-field" }, [
+        el("span", { class: "ob-auto-input-icon" }, icon("globe", 18)),
+        inp,
+      ]),
+      list,
+      tagsRow
+    );
     return wrap;
   }
 
@@ -2314,48 +2693,57 @@
     } else if (q.type === "city_multi") {
       bodyControl = buildCityMultiAutocomplete(ob, refreshProgressBar);
     } else {
-      const optionsWrap = el("div", { class: `ob-options ${q.cols === 2 ? "cols-2" : ""} ${q.scrollable ? "scrollable" : ""}` });
+      const optionsWrap = el("div", {
+        class: `ob-options ${q.cols === 2 ? "cols-2" : ""} ${q.scrollable ? "scrollable" : ""}`,
+        role: q.multi ? "group" : "radiogroup",
+      });
       q.options.forEach((opt) => {
         const val = ob.answers[q.key];
         const isChecked = q.multi ? val.includes(opt.value) : val === opt.value;
-        const input = el("input", {
-          type: "checkbox",
-          name: q.key,
-          value: opt.value,
-        });
-        input.checked = isChecked;
 
-        const label = el("label", { class: `ob-option ${isChecked ? "checked" : ""}` }, [
-          input,
-          el("span", { class: "ob-check-box" }, svgCheck()),
+        const optBtn = el("button", {
+          type: "button",
+          class: `ob-option ${isChecked ? "checked" : ""}`,
+          role: q.multi ? "checkbox" : "radio",
+          "aria-checked": String(isChecked),
+          "data-value": opt.value,
+          onClick: () => {
+            if (q.multi) {
+              const arr = ob.answers[q.key];
+              const nextChecked = !arr.includes(opt.value);
+              if (nextChecked) {
+                arr.push(opt.value);
+              } else {
+                ob.answers[q.key] = arr.filter((item) => item !== opt.value);
+              }
+              if (["housing_prefs", "academic_extras", "class_env", "loc_vibe"].includes(q.key)) {
+                sanitizeDependentAnswers(ob.answers);
+                ob.dir = "";
+                renderRoute();
+                return;
+              }
+              optBtn.classList.toggle("checked", nextChecked);
+              optBtn.setAttribute("aria-checked", String(nextChecked));
+            } else {
+              const nextChecked = ob.answers[q.key] !== opt.value;
+              ob.answers[q.key] = nextChecked ? opt.value : "";
+              optionsWrap.querySelectorAll(".ob-option").forEach((node) => {
+                const active = node === optBtn && nextChecked;
+                node.classList.toggle("checked", active);
+                node.setAttribute("aria-checked", String(active));
+              });
+            }
+            refreshProgressBar();
+          },
+        }, [
+          el("span", { class: "ob-opt-icon" }, icon(OPTION_ICONS[opt.value] || QUESTION_ICONS[q.key] || "compass", 17)),
           el("span", { class: "ob-option-text" }, [
             el("span", { class: "ob-option-title", text: opt.label }),
             opt.sub ? el("span", { class: "ob-option-sub", text: opt.sub }) : null,
           ].filter(Boolean)),
         ]);
 
-        input.addEventListener("change", () => {
-          if (q.multi) {
-            const arr = ob.answers[q.key];
-            if (input.checked) {
-              if (!arr.includes(opt.value)) arr.push(opt.value);
-            } else {
-              ob.answers[q.key] = arr.filter((item) => item !== opt.value);
-            }
-            label.classList.toggle("checked", input.checked);
-          } else {
-            ob.answers[q.key] = input.checked ? opt.value : "";
-            optionsWrap.querySelectorAll(".ob-option").forEach((node) => {
-              const cb = node.querySelector("input");
-              const active = cb === input && input.checked;
-              cb.checked = active;
-              node.classList.toggle("checked", active);
-            });
-          }
-          refreshProgressBar();
-        });
-
-        optionsWrap.appendChild(label);
+        optionsWrap.appendChild(optBtn);
       });
       bodyControl = optionsWrap;
     }
@@ -2367,6 +2755,7 @@
       if (effectiveIdx < nextQuestions.length - 1) {
         ob.dir = "next";
         ob.step = effectiveIdx + 1;
+        ob.optIdx = 0;
         ob.currentKey = nextQuestions[ob.step].key;
         renderRoute();
         return;
@@ -2422,6 +2811,327 @@
       }
     }
 
+    const counterText = t("onb_q_counter")
+      .replace("{n}", String(ob.step + 1))
+      .replace("{total}", String(questions.length));
+
+    const swipeActive = isSwipeModeActive(ob);
+    const hasSwipeOptions = Array.isArray(q.options) && q.options.length > 0;
+    const modeSwitch = hasSwipeOptions
+      ? el("div", { class: "ob-mode-switch", role: "group", "aria-label": "Onboarding mode" }, [
+          el("button", {
+            type: "button",
+            class: `ob-mode-btn${!swipeActive ? " active" : ""}`,
+            "aria-pressed": String(!swipeActive),
+            onClick: () => {
+              ob.mode = "list";
+              saveOnboardingMode("list");
+              ob.optIdx = 0;
+              renderRoute();
+            },
+          }, [
+            svgIcon([
+              ["line", { x1: "8", y1: "6", x2: "21", y2: "6" }],
+              ["line", { x1: "8", y1: "12", x2: "21", y2: "12" }],
+              ["line", { x1: "8", y1: "18", x2: "21", y2: "18" }],
+              ["line", { x1: "3", y1: "6", x2: "3.01", y2: "6" }],
+              ["line", { x1: "3", y1: "12", x2: "3.01", y2: "12" }],
+              ["line", { x1: "3", y1: "18", x2: "3.01", y2: "18" }],
+            ], 14, 2.2),
+            el("span", { text: t("onb_mode_list") }),
+          ]),
+          el("button", {
+            type: "button",
+            class: `ob-mode-btn${swipeActive ? " active" : ""}`,
+            "aria-pressed": String(swipeActive),
+            onClick: () => {
+              ob.mode = "swipe";
+              saveOnboardingMode("swipe");
+              ob.optIdx = 0;
+              renderRoute();
+            },
+          }, [
+            svgIcon([
+              ["rect", { x: "5", y: "4", width: "14", height: "16", rx: "2" }],
+              ["path", { d: "M9 2h6" }],
+            ], 14, 2.2),
+            el("span", { text: t("onb_mode_swipe") }),
+          ]),
+        ])
+      : null;
+
+    if (swipeActive && hasSwipeOptions) {
+      const swipeOpts = q.options.filter((o) => !o.skipInSwipe);
+      const activeOpts = swipeOpts.length > 0 ? swipeOpts : q.options;
+      const skipOpt = q.options.find((o) => o.skipInSwipe);
+      if (ob.optIdx < 0 || ob.optIdx >= activeOpts.length) ob.optIdx = 0;
+      const opt = activeOpts[ob.optIdx];
+      const val = ob.answers[q.key];
+      const isAlreadySelected = q.multi ? val.includes(opt.value) : val === opt.value;
+      const selectedCount = q.multi ? val.length : (val ? 1 : 0);
+
+      const keepStamp = el("span", { class: "ob-swipe-stamp keep", text: t("onb_swipe_keep") });
+      const passStamp = el("span", { class: "ob-swipe-stamp pass", text: t("onb_swipe_pass") });
+      const swipeCard = el("div", {
+        class: `ob-swipe-card ${isAlreadySelected ? "is-selected-state" : ""}`,
+        tabindex: "0",
+        role: "region",
+        "aria-label": opt.label,
+      }, [
+        keepStamp,
+        passStamp,
+        el("div", { class: "ob-swipe-body" }, [
+          el("div", { class: "ob-swipe-title-row" }, [
+            el("div", { class: "ob-swipe-icon-badge" }, icon(OPTION_ICONS[opt.value] || QUESTION_ICONS[q.key] || "compass", 20)),
+            el("div", { class: "ob-swipe-option-label", text: opt.label }),
+          ]),
+          opt.sub ? el("div", { class: "ob-swipe-option-sub", text: opt.sub }) : null,
+        ].filter(Boolean)),
+        el("div", { class: "ob-swipe-hint", text: t("onb_swipe_hint") }),
+      ]);
+
+      let busy = false;
+      function advanceSwipeMulti() {
+        sanitizeDependentAnswers(ob.answers);
+        const nextQuestions = getOnboardingQuestions();
+        const nextQ = nextQuestions.find((item) => item.key === q.key);
+        const nextOpts = nextQ ? nextQ.options.filter((o) => !o.skipInSwipe) : [];
+        const remainingVals = activeOpts.slice(ob.optIdx + 1).map((o) => o.value);
+        const nextIdx = nextOpts.findIndex((o) => remainingVals.includes(o.value));
+        if (nextIdx >= 0) {
+          ob.optIdx = nextIdx;
+          renderRoute();
+        } else {
+          ob.optIdx = 0;
+          handleAdvance();
+        }
+      }
+
+      function commitSwipe(dir) {
+        if (busy) return;
+        busy = true;
+        const prevVal = Array.isArray(ob.answers[q.key]) ? ob.answers[q.key].slice() : ob.answers[q.key];
+        ob.swipeHistory.push({ key: q.key, step: ob.step, optIdx: ob.optIdx, prevVal });
+
+        if (dir === "keep") {
+          if (q.multi) {
+            if (!ob.answers[q.key].includes(opt.value)) ob.answers[q.key].push(opt.value);
+            advanceSwipeMulti();
+          } else {
+            ob.answers[q.key] = opt.value;
+            ob.optIdx = 0;
+            handleAdvance();
+          }
+          return;
+        }
+
+        if (q.multi) {
+          ob.answers[q.key] = ob.answers[q.key].filter((item) => item !== opt.value);
+          advanceSwipeMulti();
+          return;
+        } else if (ob.answers[q.key] === opt.value) {
+          ob.answers[q.key] = "";
+        }
+
+        if (!q.multi && q.autoDeduceLast && ob.optIdx === activeOpts.length - 2) {
+          ob.answers[q.key] = activeOpts[activeOpts.length - 1].value;
+          ob.optIdx = 0;
+          handleAdvance();
+          return;
+        }
+
+        if (ob.optIdx < activeOpts.length - 1) {
+          ob.optIdx += 1;
+          renderRoute();
+        } else {
+          ob.optIdx = 0;
+          handleAdvance();
+        }
+      }
+
+      function flyOutAndCommit(dir) {
+        if (busy) return;
+        const sign = dir === "keep" ? 1 : -1;
+        keepStamp.style.opacity = dir === "keep" ? "1" : "0";
+        passStamp.style.opacity = dir === "pass" ? "1" : "0";
+        swipeCard.classList.remove("is-dragging", "is-snapping");
+        swipeCard.classList.add("is-flying");
+        swipeCard.style.transform = `translate3d(${sign * 360}px, 16px, 0) rotate(${sign * 18}deg)`;
+        swipeCard.style.opacity = "0";
+        window.setTimeout(() => commitSwipe(dir), 170);
+      }
+
+      let startX = 0;
+      let startY = 0;
+      let dx = 0;
+      let dy = 0;
+      let dragging = false;
+
+      swipeCard.addEventListener("pointerdown", (e) => {
+        if (busy || e.button > 0) return;
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        dx = 0;
+        dy = 0;
+        swipeCard.classList.remove("is-snapping", "is-flying");
+        swipeCard.classList.add("is-dragging");
+        try {
+          swipeCard.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      });
+
+      swipeCard.addEventListener("pointermove", (e) => {
+        if (!dragging || busy) return;
+        dx = e.clientX - startX;
+        dy = e.clientY - startY;
+        if (Math.abs(dx) < 5) return;
+        const rot = dx * 0.045;
+        swipeCard.style.transform = `translate3d(${dx}px, ${dy * 0.2}px, 0) rotate(${rot}deg)`;
+        const ratio = Math.min(1, Math.abs(dx) / 85);
+        if (dx > 0) {
+          keepStamp.style.opacity = String(ratio);
+          passStamp.style.opacity = "0";
+        } else {
+          passStamp.style.opacity = String(ratio);
+          keepStamp.style.opacity = "0";
+        }
+      });
+
+      function endDrag() {
+        if (!dragging) return;
+        dragging = false;
+        swipeCard.classList.remove("is-dragging");
+        if (Math.abs(dx) >= 85) {
+          flyOutAndCommit(dx > 0 ? "keep" : "pass");
+          return;
+        }
+        swipeCard.classList.add("is-snapping");
+        swipeCard.style.transform = "";
+        keepStamp.style.opacity = "0";
+        passStamp.style.opacity = "0";
+      }
+
+      swipeCard.addEventListener("pointerup", endDrag);
+      swipeCard.addEventListener("pointercancel", endDrag);
+
+      const deckChildren = [];
+      const hasMoreAfterThis = ob.optIdx < activeOpts.length - 1 && !(q.autoDeduceLast && ob.optIdx >= activeOpts.length - 2);
+      if (hasMoreAfterThis) {
+        deckChildren.push(el("div", { class: "ob-swipe-under", "aria-hidden": "true" }));
+      }
+      deckChildren.push(swipeCard);
+
+      const undoBtn = el("button", {
+        type: "button",
+        class: "ob-swipe-btn undo",
+        "aria-label": t("onb_swipe_undo"),
+        disabled: ob.swipeHistory.length === 0,
+        onClick: () => {
+          const prev = ob.swipeHistory.pop();
+          if (!prev) return;
+          ob.answers[prev.key] = prev.prevVal;
+          ob.step = prev.step;
+          ob.currentKey = prev.key;
+          ob.optIdx = prev.optIdx;
+          ob.dir = "prev";
+          renderRoute();
+        },
+      }, svgIcon([
+        ["path", { d: "M3 7v6h6" }],
+        ["path", { d: "M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" }],
+      ], 19, 2));
+
+      const passBtn = el("button", {
+        type: "button",
+        class: "ob-swipe-btn pass",
+        "aria-label": t("onb_swipe_pass"),
+        onClick: () => flyOutAndCommit("pass"),
+      }, svgIcon([
+        ["line", { x1: "18", y1: "6", x2: "6", y2: "18" }],
+        ["line", { x1: "6", y1: "6", x2: "18", y2: "18" }],
+      ], 24, 2.4));
+
+      const keepBtn = el("button", {
+        type: "button",
+        class: "ob-swipe-btn keep",
+        "aria-label": t("onb_swipe_keep"),
+        onClick: () => flyOutAndCommit("keep"),
+      }, svgIcon([
+        ["polyline", { points: "20 6 9 17 4 12" }],
+      ], 24, 2.4));
+
+      const optCounterText = t("onb_swipe_opt_of")
+        .replace("{n}", String(ob.optIdx + 1))
+        .replace("{total}", String(q.autoDeduceLast ? Math.max(1, activeOpts.length - 1) : activeOpts.length));
+
+      root.appendChild(
+        el("section", { class: "page-section container" }, [
+          el("div", { class: "ob-stage" }, [
+            el("div", { class: "ob-progress-wrap" }, [
+              el("div", { class: "ob-progress-meta" }, [
+                el("span", { class: "tabular", text: counterText }),
+                el("div", { class: "ob-progress-right" }, [modeSwitch, pctLabel].filter(Boolean)),
+              ]),
+              el("div", { class: "ob-progress-track" }, progressFill),
+            ]),
+            el("div", { class: "ob-swipe-header" }, [
+              el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
+              el("div", { class: "ob-q-head" }, [
+                el("span", { class: "ob-q-icon" }, icon(QUESTION_ICONS[q.key] || "compass", 20)),
+                el("h1", { class: "ob-q-title", text: q.title }),
+              ]),
+              el("p", { class: "ob-q-desc", text: q.desc }),
+              el("div", { class: "ob-swipe-meta" }, [
+                el("span", { class: "tabular", text: optCounterText }),
+                selectedCount > 0
+                  ? el("span", { class: "ob-swipe-selected-count tabular", text: t("onb_swipe_selected").replace("{n}", String(selectedCount)) })
+                  : null,
+              ].filter(Boolean)),
+            ]),
+            el("div", { class: "ob-deck" }, deckChildren),
+            el("div", { class: "ob-swipe-controls" }, [passBtn, undoBtn, keepBtn]),
+            el("div", { class: "ob-swipe-footer" }, [
+              el("button", {
+                type: "button",
+                class: "btn btn-ghost btn-sm",
+                text: t("onb_skip"),
+                onClick: () => navigate("/explore"),
+              }),
+              q.multi && selectedCount > 0
+                ? el("button", {
+                    type: "button",
+                    class: isLast ? "btn btn-green btn-sm" : "btn btn-primary btn-sm",
+                    text: isLast ? t("onb_see_suggestions") : t("onb_swipe_done_q"),
+                    onClick: () => {
+                      ob.optIdx = 0;
+                      handleAdvance();
+                    },
+                  })
+                : el("button", {
+                    type: "button",
+                    class: "btn btn-secondary btn-sm",
+                    text: skipOpt ? skipOpt.label : t("onb_not_sure"),
+                    onClick: () => {
+                      ob.answers[q.key] = skipOpt ? skipOpt.value : (Array.isArray(ob.answers[q.key]) ? [] : "");
+                      ob.optIdx = 0;
+                      handleAdvance();
+                    },
+                  }),
+            ]),
+            feedback,
+          ]),
+        ])
+      );
+      window._obAdvanceHandler = () => flyOutAndCommit("keep");
+      window._obSwipeLeftHandler = () => flyOutAndCommit("pass");
+      window._obSwipeRightHandler = () => flyOutAndCommit("keep");
+      return;
+    }
+
+    window._obSwipeLeftHandler = null;
+    window._obSwipeRightHandler = null;
+
     const actionBtn = isLast
       ? el("button", {
           type: "button",
@@ -2446,9 +3156,13 @@
       },
     });
 
-    const card = el("div", { class: `ob-card ${ob.dir === "prev" ? "anim-prev" : "anim-next"}` }, [
+    const animClass = ob.dir === "prev" ? "anim-prev" : ob.dir === "next" ? "anim-next" : "";
+    const card = el("div", { class: `ob-card ${animClass}`.trim() }, [
       el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
-      el("h1", { class: "ob-q-title", text: q.title }),
+      el("div", { class: "ob-q-head" }, [
+        el("span", { class: "ob-q-icon" }, icon(QUESTION_ICONS[q.key] || "compass", 20)),
+        el("h1", { class: "ob-q-title", text: q.title }),
+      ]),
       el("p", { class: "ob-q-desc", text: q.desc }),
       bodyControl,
       el("div", { class: "ob-actions" }, [
@@ -2457,14 +3171,14 @@
             ? el("button", {
                 type: "button",
                 class: "btn btn-secondary btn-sm",
-                text: t("onb_back"),
                 onClick: () => {
                   ob.dir = "prev";
                   ob.step = Math.max(0, ob.step - 1);
+                  ob.optIdx = 0;
                   ob.currentKey = questions[ob.step]?.key || "";
                   renderRoute();
                 },
-              })
+              }, [icon("arrowLeft", 14), el("span", { text: t("onb_back") })])
             : null,
           el("button", {
             type: "button",
@@ -2480,17 +3194,13 @@
       ]),
     ]);
 
-    const counterText = t("onb_q_counter")
-      .replace("{n}", String(ob.step + 1))
-      .replace("{total}", String(questions.length));
-
     root.appendChild(
       el("section", { class: "page-section container" }, [
         el("div", { class: "ob-stage" }, [
           el("div", { class: "ob-progress-wrap" }, [
             el("div", { class: "ob-progress-meta" }, [
               el("span", { class: "tabular", text: counterText }),
-              pctLabel,
+              el("div", { class: "ob-progress-right" }, [modeSwitch, pctLabel].filter(Boolean)),
             ]),
             el("div", { class: "ob-progress-track" }, progressFill),
           ]),
@@ -2511,24 +3221,87 @@
       return;
     }
     const u = state.user;
-    const prefs = state.preferences || { preferences: [] };
-    const feedback = el("div", { "aria-live": "polite" });
 
-    const gradeInp = el("input", { id: "acc-grade", type: "number", step: "0.1", min: "0", max: "20", value: u.grade_avg ?? "" });
-    const budgetInp = el("input", { id: "acc-budget", type: "number", min: "0", value: u.budget_max_eur ?? "" });
+    function showResult(slot, ok, text) {
+      slot.innerHTML = "";
+      slot.appendChild(el("div", { class: `alert ${ok ? "alert-success" : "alert-error"}`, text }));
+    }
 
-    const profilePanel = el("div", { class: "panel" }, [
-      el("h2", { style: "font-size:19px;", text: t("acc_profile") }),
-      el("ul", { class: "key-value-list", style: "margin-bottom:16px;" }, [
-        el("li", {}, [el("span", { text: t("full_name") }), el("strong", { text: u.full_name || "—" })]),
-        el("li", {}, [el("span", { text: t("email") }), el("strong", { text: u.email })]),
-        el("li", {}, [el("span", { text: t("home_city") }), el("strong", { text: [u.home_city, u.home_country].filter(Boolean).join(", ") || "—" })]),
-      ]),
+    function memberSince() {
+      const created = new Date(String(u.created_at || "").replace(" ", "T") + "Z");
+      if (Number.isNaN(created.getTime())) return "";
+      const date = new Intl.DateTimeFormat(api.getLang(), { dateStyle: "long" }).format(created);
+      return t("acc_member_since").replace("{date}", date);
+    }
+
+    // Personal information
+    const infoResult = el("div", { "aria-live": "polite" });
+    const nameInp = el("input", { id: "acc-name", type: "text", maxlength: "120", autocomplete: "name", value: u.full_name || "" });
+    const emailInp = el("input", { id: "acc-email", type: "email", required: true, autocomplete: "email", value: u.email });
+    const countryInp = countrySelect("acc-country", u.home_country || "", t("choose_country"));
+    const cityInp = el("input", { id: "acc-city", type: "text", maxlength: "120", placeholder: t("q_home_placeholder"), value: u.home_city || "" });
+    const langSel = createLangDropdown({ id: "acc-lang", value: u.preferred_lang || api.getLang(), ariaLabel: t("pref_lang") });
+
+    const infoPanel = el("section", { class: "panel account-panel", "aria-labelledby": "acc-personal-title" }, [
+      el("h2", { id: "acc-personal-title", text: t("acc_personal") }),
       el("form", {
         class: "form-grid",
         onSubmit: async (e) => {
           e.preventDefault();
-          feedback.innerHTML = "";
+          try {
+            const res = await api.request("/api/auth/me", {
+              method: "PUT",
+              body: JSON.stringify({
+                full_name: nameInp.value.trim(),
+                email: emailInp.value.trim(),
+                home_country: countryInp.value,
+                home_city: cityInp.value.trim(),
+                preferred_lang: langSel.value,
+              }),
+            });
+            state.user = res.user;
+            if (res.user.preferred_lang !== api.getLang()) {
+              // The whole interface switches language, so the page is rebuilt.
+              api.setLang(res.user.preferred_lang);
+              await loadMetadata();
+              renderRoute();
+              return;
+            }
+            updateHeader();
+            showResult(infoResult, true, t("acc_saved"));
+          } catch (err) {
+            showResult(infoResult, false, err.message);
+          }
+        },
+      }, [
+        el("div", { class: "form-row-2" }, [
+          el("div", { class: "field" }, [el("label", { for: "acc-name", text: t("full_name") }), nameInp]),
+          el("div", { class: "field" }, [el("label", { for: "acc-email", text: t("email") }), emailInp]),
+        ]),
+        el("div", { class: "form-row-2" }, [
+          el("div", { class: "field" }, [el("label", { for: "acc-country", text: t("home_country") }), countryInp]),
+          el("div", { class: "field" }, [el("label", { for: "acc-city", text: t("home_city") }), cityInp]),
+        ]),
+        el("div", { class: "field" }, [el("label", { for: "acc-lang", text: t("pref_lang") }), langSel.el]),
+        el("div", { class: "account-actions" }, [
+          el("button", { type: "submit", class: "btn btn-primary", text: t("acc_save") }),
+        ]),
+      ]),
+      infoResult,
+    ]);
+
+    // Academic profile
+    const academicResult = el("div", { "aria-live": "polite" });
+    const gradeInp = el("input", { id: "acc-grade", type: "number", step: "0.1", min: "0", max: "20", value: u.grade_avg ?? "" });
+    const budgetInp = el("input", { id: "acc-budget", type: "number", min: "0", step: "100", value: u.budget_max_eur ?? "" });
+
+    const academicPanel = el("section", { class: "panel account-panel", "aria-labelledby": "acc-academic-title" }, [
+      el("h2", { id: "acc-academic-title", text: t("acc_academic") }),
+      el("p", { class: "panel-desc", text: t("acc_academic_desc") }),
+      el("form", {
+        class: "form-grid",
+        onSubmit: async (e) => {
+          e.preventDefault();
           try {
             await api.request("/api/preferences", {
               method: "PUT",
@@ -2538,56 +3311,319 @@
               }),
             });
             await refreshSession();
-            feedback.appendChild(el("div", { class: "alert alert-success", text: t("onb_saved_ok") }));
+            showResult(academicResult, true, t("acc_saved"));
           } catch (err) {
-            feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+            showResult(academicResult, false, err.message);
           }
         },
       }, [
-        el("div", { class: "field" }, [el("label", { for: "acc-grade", text: t("onb_grade") }), gradeInp]),
-        el("div", { class: "field" }, [el("label", { for: "acc-budget", text: t("onb_budget") }), budgetInp]),
-        el("div", { style: "display:flex; gap:10px; flex-wrap:wrap;" }, [
+        el("div", { class: "form-row-2" }, [
+          el("div", { class: "field" }, [el("label", { for: "acc-grade", text: t("onb_grade") }), gradeInp]),
+          el("div", { class: "field" }, [el("label", { for: "acc-budget", text: t("onb_budget") }), budgetInp]),
+        ]),
+        el("div", { class: "account-actions" }, [
           el("button", { type: "submit", class: "btn btn-primary", text: t("acc_save") }),
-          el("button", { type: "button", class: "btn btn-secondary", text: t("acc_re_onboard"), onClick: () => { resetOnboarding({ revisitAll: true }); navigate("/onboarding"); } }),
+          el("button", {
+            type: "button",
+            class: "btn btn-secondary",
+            text: t("acc_re_onboard"),
+            onClick: () => {
+              resetOnboarding({ revisitAll: true });
+              navigate("/onboarding");
+            },
+          }),
         ]),
       ]),
+      academicResult,
+    ]);
+
+    // Password
+    const pwResult = el("div", { "aria-live": "polite" });
+    const curPwInp = el("input", { id: "acc-cur-pw", type: "password", required: true, autocomplete: "current-password" });
+    const newPwInp = el("input", { id: "acc-new-pw", type: "password", required: true, minlength: "6", autocomplete: "new-password" });
+
+    const passwordPanel = el("section", { class: "panel account-panel", "aria-labelledby": "acc-pw-title" }, [
+      el("h2", { id: "acc-pw-title", text: t("acc_security") }),
+      el("form", {
+        class: "form-grid",
+        onSubmit: async (e) => {
+          e.preventDefault();
+          try {
+            await api.request("/api/auth/password", {
+              method: "PUT",
+              body: JSON.stringify({ current_password: curPwInp.value, new_password: newPwInp.value }),
+            });
+            curPwInp.value = "";
+            newPwInp.value = "";
+            showResult(pwResult, true, t("acc_pw_ok"));
+          } catch (err) {
+            showResult(pwResult, false, err.message);
+          }
+        },
+      }, [
+        passwordField("acc-cur-pw", curPwInp, t("acc_cur_pw")),
+        passwordField("acc-new-pw", newPwInp, t("acc_new_pw")),
+        el("div", { class: "account-actions" }, [
+          el("button", { type: "submit", class: "btn btn-secondary", text: t("acc_pw_btn") }),
+        ]),
+      ]),
+      pwResult,
+    ]);
+
+    // Account deletion
+    const deleteResult = el("div", { "aria-live": "polite" });
+    const deletePwInp = el("input", { id: "acc-delete-pw", type: "password", required: true, autocomplete: "current-password" });
+
+    const deletePanel = el("section", { class: "panel account-panel panel-danger", "aria-labelledby": "acc-delete-title" }, [
+      el("h2", { id: "acc-delete-title", text: t("acc_delete_title") }),
+      el("p", { class: "panel-desc", text: t("acc_delete_desc") }),
+      el("form", {
+        class: "form-grid",
+        onSubmit: async (e) => {
+          e.preventDefault();
+          try {
+            await api.request("/api/auth/me", {
+              method: "DELETE",
+              body: JSON.stringify({ password: deletePwInp.value }),
+            });
+            api.setToken("");
+            state.user = null;
+            state.preferences = null;
+            resetOnboarding();
+            navigate("/");
+          } catch (err) {
+            showResult(deleteResult, false, err.message);
+          }
+        },
+      }, [
+        passwordField("acc-delete-pw", deletePwInp, t("acc_delete_confirm")),
+        el("div", { class: "account-actions" }, [
+          el("button", { type: "submit", class: "btn btn-danger", text: t("acc_delete_btn") }),
+        ]),
+      ]),
+      deleteResult,
+    ]);
+
+    root.appendChild(
+      el("section", { class: "page-section container" }, [
+        el("header", { class: "account-head" }, [
+          el("div", {}, [
+            el("div", { class: "kicker", text: t("acc_kicker") }),
+            el("h1", { text: t("acc_title") }),
+            el("p", { class: "account-sub", text: t("acc_sub") }),
+          ]),
+          el("div", { class: "account-identity" }, [
+            el("strong", { text: u.full_name || u.email }),
+            el("span", { text: memberSince() }),
+            el("button", { type: "button", class: "btn btn-secondary btn-sm", text: t("nav_logout"), onClick: performLogout }),
+          ]),
+        ]),
+        el("div", { class: "account-grid" }, [
+          el("div", { class: "account-col" }, [infoPanel, academicPanel]),
+          el("div", { class: "account-col" }, [passwordPanel, deletePanel]),
+        ]),
+      ])
+    );
+  }
+
+  /* ---------------- ADMIN CONSOLE (/admin) ---------------- */
+  async function renderAdminOverview(body) {
+    const feedback = el("div", { "aria-live": "polite" });
+    body.appendChild(feedback);
+    try {
+      const stats = await api.request("/api/admin/stats");
+      const psup = stats.parcoursup || {};
+      const bySrc = Object.entries(stats.universities_by_source || {})
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(" · ");
+
+      const syncBtn = el("button", {
+        type: "button",
+        class: "btn btn-primary",
+        text: t("adm_sync_btn"),
+        onClick: async () => {
+          syncBtn.disabled = true;
+          syncBtn.textContent = t("adm_sync_running");
+          feedback.innerHTML = "";
+          try {
+            const res = await api.request("/api/gov/parcoursup/sync", { method: "POST", body: "{}" });
+            feedback.appendChild(el("div", {
+              class: "alert alert-success",
+              text: `Synced ${res.total_records_synced ?? res.formations_synced ?? 0} records (${res.total_universities_in_db ?? stats.universities_total} institutions).`,
+            }));
+          } catch (err) {
+            feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+          } finally {
+            syncBtn.disabled = false;
+            syncBtn.textContent = t("adm_sync_btn");
+          }
+        },
+      });
+
+      body.appendChild(el("div", { class: "grid-2" }, [
+        el("div", { class: "panel" }, [
+          el("h2", { style: "font-size:19px;", text: "Platform Metrics" }),
+          el("ul", { class: "key-value-list" }, [
+            el("li", {}, [el("span", { text: "Users" }), el("strong", { class: "tabular", text: `${stats.users_total} (${stats.admins_count} admin)` })]),
+            el("li", {}, [el("span", { text: "Universities" }), el("strong", { class: "tabular", text: String(stats.universities_total) })]),
+            el("li", {}, [el("span", { text: "Sources" }), el("strong", { text: bySrc || "—" })]),
+            el("li", {}, [el("span", { text: "Criteria" }), el("strong", { class: "tabular", text: String(stats.criteria_count) })]),
+          ]),
+        ]),
+        el("div", { class: "panel" }, [
+          el("h2", { style: "font-size:19px;", text: "Parcoursup Open Data" }),
+          el("ul", { class: "key-value-list", style: "margin-bottom:16px;" }, [
+            el("li", {}, [el("span", { text: "Status" }), el("strong", { text: psup.synced ? "Synced" : "Not synced" })]),
+            el("li", {}, [el("span", { text: "Formations" }), el("strong", { class: "tabular", text: String(psup.formations_count || 0) })]),
+            el("li", {}, [el("span", { text: "Institutions" }), el("strong", { class: "tabular", text: String(psup.institutions_count || 0) })]),
+            el("li", {}, [el("span", { text: "Last Sync" }), el("strong", { class: "tabular", text: psup.last_synced_at || "—" })]),
+          ]),
+          syncBtn,
+        ]),
+      ]));
+    } catch (err) {
+      feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+    }
+  }
+
+  function renderAdminUniversities(body) {
+    const feedback = el("div", { "aria-live": "polite" });
+    const listSlot = el("div", { style: "margin-top:16px;" });
+    const qInp = el("input", { type: "text", placeholder: "Search universities..." });
+
+    async function loadUnis() {
+      listSlot.innerHTML = "";
+      try {
+        const res = await api.request(`/api/universities?limit=25&q=${encodeURIComponent(qInp.value.trim())}`);
+        const rows = res.universities || [];
+        if (rows.length === 0) {
+          listSlot.appendChild(el("div", { class: "alert alert-info", text: t("no_results") }));
+          return;
+        }
+        listSlot.appendChild(el("div", { class: "results-table-wrap" }, el("table", { class: "results-table" }, [
+          el("thead", {}, el("tr", {}, [
+            el("th", { text: "ID" }),
+            el("th", { text: "Name" }),
+            el("th", { text: "Country / City" }),
+            el("th", { text: "Tuition" }),
+            el("th", { text: "" }),
+          ])),
+          el("tbody", {}, rows.map((u) => el("tr", {}, [
+            el("td", { class: "tabular", text: String(u.id) }),
+            el("td", {}, el("strong", { text: u.name })),
+            el("td", { text: `${u.country_code} · ${u.city}` }),
+            el("td", { class: "tabular", text: fmtTuition(u) }),
+            el("td", {}, el("button", {
+              type: "button",
+              class: "btn btn-danger-outline btn-sm",
+              text: t("adm_delete"),
+              onClick: async () => {
+                feedback.innerHTML = "";
+                try {
+                  await api.request(`/api/universities/${u.id}`, { method: "DELETE" });
+                  loadUnis();
+                } catch (err) {
+                  feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+                }
+              },
+            })),
+          ]))),
+        ])));
+      } catch (err) {
+        listSlot.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+      }
+    }
+
+    const nameInp = el("input", { type: "text", required: true, placeholder: "Université de..." });
+    const cityInp = el("input", { type: "text", required: true, placeholder: "Lyon" });
+    const countrySel = countrySelect("adm-uni-country", "FR", t("choose_country"));
+    const catSel = el("select", {}, state.categories.map((c) => el("option", { value: c.code, text: c.name })));
+    const tuitionInp = el("input", { type: "number", min: "0", value: "0" });
+    const rateInp = el("input", { type: "number", min: "0", max: "100", step: "0.1", value: "50" });
+    const minGradeInp = el("input", { type: "number", min: "0", max: "20", step: "0.1", value: "12" });
+
+    body.appendChild(el("div", { class: "panel" }, [
       feedback,
-    ]);
-
-    const critFeedback = el("div", { "aria-live": "polite" });
-    const grpSel = el("select", { id: "new-crit-group" }, state.groups.map((g) => el("option", { value: g.code, text: `${g.code}. ${g.name}` })));
-    const codeInp = el("input", { id: "new-crit-code", type: "text", placeholder: "bike_lanes_score", required: true });
-    const nameEnInp = el("input", { id: "new-crit-en", type: "text", placeholder: "Bike lane safety score", required: true });
-    const typeSel = el("select", { id: "new-crit-type" }, [
-      el("option", { value: "numeric", text: "numeric" }),
-      el("option", { value: "boolean", text: "boolean" }),
-    ]);
-
-    const prefsPanel = el("div", { class: "panel" }, [
-      el("h2", { style: "font-size:19px;", text: t("acc_prefs") }),
-      prefs.preferences.length === 0
-        ? el("p", { style: "margin-top:10px;", text: t("acc_no_prefs") })
-        : el(
-            "ul",
-            { class: "key-value-list" },
-            prefs.preferences.map((p) => {
-              const def = state.criteriaByCode[p.code];
-              const label = def ? def.name : p.code;
-              const detail = p.target_text || (p.target_bool !== null ? (p.target_bool ? "Yes" : "No") : `weight ${p.weight}`);
-              return el("li", {}, [
-                el("span", { text: label }),
-                el("strong", { class: "tabular", text: detail }),
-              ]);
-            })
-          ),
-      el("details", { style: "margin-top:20px; border-top:1px solid var(--border-hairline); padding-top:14px;" }, [
-        el("summary", { style: "cursor:pointer; font-weight:700; font-size:14px;", text: t("acc_add_crit") }),
+      el("details", { style: "margin-bottom:16px;" }, [
+        el("summary", { style: "cursor:pointer; font-weight:700; font-size:15px;", text: t("adm_add_uni") }),
         el("form", {
           class: "form-grid",
           style: "margin-top:12px;",
           onSubmit: async (e) => {
             e.preventDefault();
-            critFeedback.innerHTML = "";
+            feedback.innerHTML = "";
+            try {
+              const rawName = nameInp.value.trim();
+              const slug = rawName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `uni-${Date.now()}`;
+              await api.request("/api/universities", {
+                method: "POST",
+                body: JSON.stringify({
+                  slug,
+                  name_en: rawName,
+                  name_fr: rawName,
+                  city: cityInp.value.trim(),
+                  country_code: countrySel.value || "FR",
+                  category_code: catSel.value,
+                  tuition_annual_eur: Number(tuitionInp.value || 0),
+                  acceptance_rate: Number(rateInp.value || 50),
+                  min_grade: Number(minGradeInp.value || 12),
+                }),
+              });
+              feedback.appendChild(el("div", { class: "alert alert-success", text: `Added ${nameInp.value.trim()}` }));
+              nameInp.value = "";
+              cityInp.value = "";
+              loadUnis();
+            } catch (err) {
+              feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+            }
+          },
+        }, [
+          el("div", { class: "form-row-2" }, [
+            el("div", { class: "field" }, [el("label", { text: "Name" }), nameInp]),
+            el("div", { class: "field" }, [el("label", { text: "City" }), cityInp]),
+          ]),
+          el("div", { class: "form-row-2" }, [
+            el("div", { class: "field" }, [el("label", { text: "Country" }), countrySel]),
+            el("div", { class: "field" }, [el("label", { text: "Category" }), catSel]),
+          ]),
+          el("div", { class: "form-row-2" }, [
+            el("div", { class: "field" }, [el("label", { text: "Tuition (EUR)" }), tuitionInp]),
+            el("div", { class: "field" }, [el("label", { text: "Acceptance (%)" }), rateInp]),
+          ]),
+          el("div", { class: "field" }, [el("label", { text: "Min Grade (/20)" }), minGradeInp]),
+          el("button", { type: "submit", class: "btn btn-green btn-sm", text: t("adm_add_uni") }),
+        ]),
+      ]),
+      el("form", {
+        class: "form-row-2",
+        onSubmit: (e) => { e.preventDefault(); loadUnis(); },
+      }, [
+        qInp,
+        el("button", { type: "submit", class: "btn btn-secondary", text: "Search" }),
+      ]),
+      listSlot,
+    ]));
+    loadUnis();
+  }
+
+  function renderAdminCriteria(body) {
+    const feedback = el("div", { "aria-live": "polite" });
+    const grpSel = el("select", {}, state.groups.map((g) => el("option", { value: g.code, text: `${g.code}. ${g.name}` })));
+    const codeInp = el("input", { type: "text", placeholder: "bike_lanes_score", required: true });
+    const nameEnInp = el("input", { type: "text", placeholder: "Bike lane safety score", required: true });
+    const typeSel = el("select", {}, [
+      el("option", { value: "numeric", text: "numeric" }),
+      el("option", { value: "boolean", text: "boolean" }),
+    ]);
+
+    body.appendChild(el("div", { class: "grid-2" }, [
+      el("div", { class: "panel" }, [
+        el("h2", { style: "font-size:19px; margin-bottom:12px;", text: t("adm_add_crit") }),
+        el("form", {
+          class: "form-grid",
+          onSubmit: async (e) => {
+            e.preventDefault();
+            feedback.innerHTML = "";
             try {
               await api.request("/api/criteria", {
                 method: "POST",
@@ -2600,35 +3636,147 @@
                 }),
               });
               await loadMetadata();
-              critFeedback.appendChild(el("div", { class: "alert alert-success", text: "Dynamic criterion added!" }));
-              codeInp.value = "";
-              nameEnInp.value = "";
+              renderRoute();
             } catch (err) {
-              critFeedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+              feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
             }
           },
         }, [
           el("div", { class: "form-row-2" }, [
-            el("div", { class: "field" }, [el("label", { for: "new-crit-group", text: "Group" }), grpSel]),
-            el("div", { class: "field" }, [el("label", { for: "new-crit-type", text: "Type" }), typeSel]),
+            el("div", { class: "field" }, [el("label", { text: "Group" }), grpSel]),
+            el("div", { class: "field" }, [el("label", { text: "Type" }), typeSel]),
           ]),
-          el("div", { class: "field" }, [el("label", { for: "new-crit-code", text: "Code" }), codeInp]),
-          el("div", { class: "field" }, [el("label", { for: "new-crit-en", text: "Label" }), nameEnInp]),
-          el("button", { type: "submit", class: "btn btn-green btn-sm", text: "Add Criterion" }),
-          critFeedback,
+          el("div", { class: "field" }, [el("label", { text: "Code" }), codeInp]),
+          el("div", { class: "field" }, [el("label", { text: "Label" }), nameEnInp]),
+          el("button", { type: "submit", class: "btn btn-green", text: t("adm_add_crit") }),
+          feedback,
         ]),
       ]),
-    ]);
+      el("div", { class: "panel" }, [
+        el("h2", { style: "font-size:19px; margin-bottom:12px;", text: "Active Criteria" }),
+        ...state.groups.map((g) => el("details", { style: "margin-bottom:8px;" }, [
+          el("summary", { style: "cursor:pointer; font-weight:600;", text: `${g.code}. ${g.name} (${g.criteria.length})` }),
+          el("ul", { class: "key-value-list" }, g.criteria.map((c) => el("li", {}, [
+            el("span", { text: c.name }),
+            el("strong", { text: `${c.code} · ${c.value_type}` }),
+          ]))),
+        ])),
+      ]),
+    ]));
+  }
 
-    root.appendChild(
-      el("section", { class: "page-section container" }, [
-        el("div", { style: "margin-bottom:20px;" }, [
-          el("div", { class: "kicker", text: t("acc_kicker") }),
-          el("h1", { style: "font-size:30px; margin-top:6px;", text: t("acc_title") }),
+  function renderAdminUsers(body) {
+    const feedback = el("div", { "aria-live": "polite" });
+    const listSlot = el("div", { style: "margin-top:16px;" });
+    const qInp = el("input", { type: "text", placeholder: "Search email or name..." });
+
+    async function loadUsers() {
+      listSlot.innerHTML = "";
+      try {
+        const res = await api.request(`/api/admin/users?limit=50&q=${encodeURIComponent(qInp.value.trim())}`);
+        const users = res.users || [];
+        listSlot.appendChild(el("div", { class: "results-table-wrap" }, el("table", { class: "results-table" }, [
+          el("thead", {}, el("tr", {}, [
+            el("th", { text: "ID" }),
+            el("th", { text: "Email" }),
+            el("th", { text: "Name" }),
+            el("th", { text: "Role" }),
+            el("th", { text: "" }),
+          ])),
+          el("tbody", {}, users.map((u) => {
+            const nextRole = u.role === "admin" ? "student" : "admin";
+            const isSelf = state.user && u.id === state.user.id;
+            return el("tr", {}, [
+              el("td", { class: "tabular", text: String(u.id) }),
+              el("td", { text: u.email }),
+              el("td", { text: u.full_name || "—" }),
+              el("td", {}, el("strong", { text: u.role })),
+              el("td", {}, isSelf ? el("span", { class: "brand-sub", text: "Current" }) : el("button", {
+                type: "button",
+                class: "btn btn-secondary btn-sm",
+                text: nextRole === "admin" ? t("adm_make_admin") : t("adm_make_student"),
+                onClick: async () => {
+                  feedback.innerHTML = "";
+                  try {
+                    await api.request(`/api/admin/users/${u.id}`, {
+                      method: "PATCH",
+                      body: JSON.stringify({ role: nextRole }),
+                    });
+                    loadUsers();
+                  } catch (err) {
+                    feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+                  }
+                },
+              })),
+            ]);
+          })),
+        ])));
+      } catch (err) {
+        listSlot.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+      }
+    }
+
+    body.appendChild(el("div", { class: "panel" }, [
+      feedback,
+      el("form", {
+        class: "form-row-2",
+        onSubmit: (e) => { e.preventDefault(); loadUsers(); },
+      }, [
+        qInp,
+        el("button", { type: "submit", class: "btn btn-secondary", text: "Search" }),
+      ]),
+      listSlot,
+    ]));
+    loadUsers();
+  }
+
+  function renderAdmin(root) {
+    if (!state.user || state.user.role !== "admin") {
+      root.appendChild(el("section", { class: "page-section container" }, [
+        el("div", { class: "panel", style: "max-width:560px; margin:0 auto;" }, [
+          el("div", { class: "kicker", text: t("adm_kicker") }),
+          el("h1", { style: "font-size:26px; margin-top:6px;", text: t("adm_title") }),
+          el("div", { class: "alert alert-error", style: "margin-top:16px;", text: t("adm_denied") }),
+          el("div", { style: "margin-top:16px;" }, [
+            el("button", {
+              type: "button",
+              class: "btn btn-primary",
+              text: state.user ? t("nav_home") : t("nav_login"),
+              onClick: () => navigate(state.user ? "/" : "/login"),
+            }),
+          ]),
         ]),
-        el("div", { class: "account-grid" }, [profilePanel, prefsPanel]),
-      ])
-    );
+      ]));
+      return;
+    }
+
+    const tabs = [
+      { id: "overview", label: t("adm_tab_overview") },
+      { id: "universities", label: t("adm_tab_universities") },
+      { id: "criteria", label: t("adm_tab_criteria") },
+      { id: "users", label: t("adm_tab_users") },
+    ];
+    const body = el("div");
+    const tabBar = el("div", { class: "segmented-tabs" }, tabs.map((tab) => el("button", {
+      type: "button",
+      class: `segmented-btn ${state.adminTab === tab.id ? "active" : ""}`,
+      text: tab.label,
+      onClick: () => { state.adminTab = tab.id; renderRoute(); },
+    })));
+
+    root.appendChild(el("section", { class: "page-section container" }, [
+      el("div", { style: "margin-bottom:18px;" }, [
+        el("div", { class: "kicker", text: t("adm_kicker") }),
+        el("h1", { style: "font-size:30px; margin-top:6px;", text: t("adm_title") }),
+      ]),
+      tabBar,
+      body,
+    ]));
+
+    if (state.adminTab === "universities") renderAdminUniversities(body);
+    else if (state.adminTab === "criteria") renderAdminCriteria(body);
+    else if (state.adminTab === "users") renderAdminUsers(body);
+    else renderAdminOverview(body);
   }
 
   /* ---------------- EXPLORE PAGE (/explore) ---------------- */
@@ -2638,34 +3786,30 @@
       el("option", { value: "", text: t("all_categories") }),
       ...state.categories.map((c) => el("option", { value: c.id, text: c.name })),
     ]);
-    const mappedExploreCat = state.onboarding.answers?.category_codes?.[0]
-      ? state.categories.find((c) => c.code === state.onboarding.answers.category_codes[0])?.id
-      : "";
-    if (mappedExploreCat) catSel.value = mappedExploreCat;
 
     const pubSel = el("select", { id: "exp-pub" }, [
       el("option", { value: "", text: t("any_sector") }),
       el("option", { value: "true", text: t("public_only") }),
       el("option", { value: "false", text: t("private_only") }),
     ]);
-    const countryInp = countrySelect("exp-country", state.onboarding.answers?.countries?.[0] || "", t("sug_all_countries"));
+    const countryInp = countrySelect("exp-country", "", t("sug_all_countries"));
     const gradeInp = el("input", {
       id: "exp-grade",
       type: "number",
       step: "0.1",
       min: "0",
       max: "20",
-      value: state.user?.grade_avg ?? "",
+      value: "",
       placeholder: "14.5",
     });
     const budgetInp = el("input", {
       id: "exp-budget",
       type: "number",
       min: "0",
-      value: state.user?.budget_max_eur ?? "",
+      value: "",
       placeholder: "5000",
     });
-    const qInp = el("input", { id: "exp-q", type: "text", placeholder: "Lille, engineering, Paris..." });
+    const qInp = el("input", { id: "exp-q", type: "text", placeholder: "Epitech, EPSI, Lille, Paris..." });
 
     const savedMap = {};
     (state.preferences?.preferences || []).forEach((p) => {
@@ -2962,21 +4106,18 @@
       el("button", {
         type: "button",
         class: `segmented-btn ${state.exploreTab === "unisup" ? "active" : ""}`,
-        text: t("tab_unisup"),
         onClick: () => { state.exploreTab = "unisup"; renderRoute(); },
-      }),
+      }, [icon("database", 15), el("span", { text: t("tab_unisup") })]),
       el("button", {
         type: "button",
         class: `segmented-btn ${state.exploreTab === "parcoursup" ? "active" : ""}`,
-        text: t("tab_parcoursup"),
         onClick: () => { state.exploreTab = "parcoursup"; renderRoute(); },
-      }),
+      }, [icon("mapPin", 15), el("span", { text: t("tab_parcoursup") })]),
       el("button", {
         type: "button",
         class: `segmented-btn ${state.exploreTab === "europe" ? "active" : ""}`,
-        text: t("tab_europe"),
         onClick: () => { state.exploreTab = "europe"; renderRoute(); },
-      }),
+      }, [icon("globe", 15), el("span", { text: t("tab_europe") })]),
     ]);
 
     const sidebar = el("aside", { class: "panel" }, [
@@ -2994,7 +4135,25 @@
           el("div", { class: "field" }, [el("label", { for: "exp-grade", text: "Grade (/20)" }), gradeInp]),
           el("div", { class: "field" }, [el("label", { for: "exp-budget", text: "Max EUR" }), budgetInp]),
         ]),
-        el("button", { type: "submit", class: "btn btn-primary", text: t("run_search") }),
+        el("div", { style: "display:flex; gap:8px;" }, [
+          el("button", { type: "submit", class: "btn btn-primary", style: "flex:1;" }, [
+            icon("search", 15),
+            el("span", { text: t("run_search") }),
+          ]),
+          el("button", {
+            type: "button",
+            class: "btn btn-secondary",
+            onClick: () => {
+              qInp.value = "";
+              catSel.value = "";
+              pubSel.value = "";
+              countryInp.value = "";
+              gradeInp.value = "";
+              budgetInp.value = "";
+              runSearch();
+            },
+          }, [icon("rotateCcw", 15), el("span", { text: "Reset" })]),
+        ]),
         critContainer,
       ]),
     ]);
@@ -3047,7 +4206,10 @@
     }, [
       el("div", { class: "field" }, [el("label", { for: "tutor-career", text: "Target Profession (optional)" }), careerInp]),
       el("div", { class: "field" }, [el("label", { for: "tutor-prompt", text: "Your question or academic profile" }), promptInp]),
-      el("button", { type: "submit", class: "btn btn-primary", text: t("tutor_ask") }),
+      el("button", { type: "submit", class: "btn btn-primary" }, [
+        icon("chat", 16),
+        el("span", { text: t("tutor_ask") }),
+      ]),
     ]);
 
     root.appendChild(
@@ -3073,6 +4235,7 @@
     else if (path === "/register") renderRegister(root);
     else if (path === "/onboarding") renderOnboarding(root);
     else if (path === "/account") renderAccount(root);
+    else if (path === "/admin") renderAdmin(root);
     else if (path === "/explore") renderExplore(root);
     else if (path === "/tutor") renderTutor(root);
     else if (window.UniSupRoutes && window.UniSupRoutes[path]) window.UniSupRoutes[path](root);
@@ -3118,7 +4281,10 @@
     }, [
       el("div", { class: "field" }, [el("label", { text: "Target Profession (optional)" }), careerInp]),
       el("div", { class: "field" }, [el("label", { text: "Your question or academic profile" }), promptInp]),
-      el("button", { type: "submit", class: "btn btn-primary", text: t("tutor_ask") }),
+      el("button", { type: "submit", class: "btn btn-primary" }, [
+        icon("chat", 16),
+        el("span", { text: t("tutor_ask") }),
+      ]),
     ]);
 
     return { form, out };
@@ -3158,6 +4324,7 @@
         fab.setAttribute("aria-expanded", String(!panel.hidden));
       },
     }, [
+      icon("chat", 17),
       el("span", { text: t("nav_tutor") }),
     ]);
 
@@ -3202,41 +4369,41 @@
         if (modal) modal.remove();
         return;
       }
-      if (e.key === "Enter" && !e.defaultPrevented && window.location.pathname === "/onboarding" && !state.onboarding.done) {
+      if (window.location.pathname === "/onboarding" && !state.onboarding.done) {
         const drawerOpen = !document.getElementById("nav-drawer")?.hidden;
         const modalOpen = Boolean(document.getElementById("uni-detail-modal"));
         if (drawerOpen || modalOpen || activeLangDropdown) return;
         const tag = document.activeElement?.tagName;
-        if (tag === "BUTTON" || tag === "A") return;
-        if (typeof window._obAdvanceHandler === "function") {
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+        if (e.key === "ArrowLeft" && typeof window._obSwipeLeftHandler === "function") {
           e.preventDefault();
-          window._obAdvanceHandler();
+          window._obSwipeLeftHandler();
+          return;
+        }
+        if (e.key === "ArrowRight" && typeof window._obSwipeRightHandler === "function") {
+          e.preventDefault();
+          window._obSwipeRightHandler();
+          return;
+        }
+        if (e.key === "Enter" && !e.defaultPrevented) {
+          if (tag === "BUTTON" || tag === "A") return;
+          if (typeof window._obAdvanceHandler === "function") {
+            e.preventDefault();
+            window._obAdvanceHandler();
+          }
         }
       }
     });
 
     async function handleGlobalLangChange(code) {
       api.setLang(code);
-      ["lang-select", "drawer-lang-select"].forEach((id) => {
-        const sel = document.getElementById(id);
-        if (sel && sel.value !== code) {
-          sel.value = code;
-        }
-      });
+      const drawerLang = document.getElementById("drawer-lang-select");
+      if (drawerLang && drawerLang.value !== code) {
+        drawerLang.value = code;
+      }
       await loadMetadata();
       renderRoute();
-    }
-
-    const nativeLangSelect = document.getElementById("lang-select");
-    if (nativeLangSelect) {
-      const headerLangDd = createLangDropdown({
-        id: "lang-select",
-        value: api.getLang(),
-        compact: true,
-        ariaLabel: nativeLangSelect.getAttribute("aria-label") || "Language",
-        onChange: handleGlobalLangChange,
-      });
-      nativeLangSelect.replaceWith(headerLangDd.el);
     }
 
     const drawerLangSlot = document.getElementById("drawer-lang-slot");
@@ -3269,6 +4436,14 @@
     }
 
     window.addEventListener("popstate", renderRoute);
+    const phoneMq = window.matchMedia("(max-width: 767px)");
+    if (phoneMq.addEventListener) {
+      phoneMq.addEventListener("change", () => {
+        if (window.location.pathname === "/onboarding" && !state.onboarding.done) {
+          renderRoute();
+        }
+      });
+    }
     await Promise.all([loadMetadata(), refreshSession()]);
     renderRoute();
   }

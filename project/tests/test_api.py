@@ -66,12 +66,14 @@ class UniSupApiTest(unittest.TestCase):
         status, html = self._req("/")
         self.assertEqual(status, 200)
         self.assertIn("UNISUP", html)
-        self.assertIn('id="lang-select"', html)
+        self.assertNotIn('id="lang-select"', html)
         self.assertIn('id="drawer-theme-light"', html)
         self.assertIn('id="drawer-theme-dark"', html)
         self.assertIn('id="drawer-lang-slot"', html)
         self.assertIn('data-route="/tutor"', html)
-        self.assertNotIn("nav_tutor", html)
+        self.assertIn('data-i18n="nav_tutor"', html)
+        self.assertLess(html.index('data-i18n="nav_explore"'), html.index('data-i18n="nav_tutor"'))
+        self.assertLess(html.index('data-i18n="nav_tutor"'), html.index('data-i18n="nav_account"'))
 
         for route in ("/login", "/register", "/onboarding", "/account", "/explore", "/tutor"):
             r_status, r_html = self._req(route)
@@ -357,6 +359,102 @@ class UniSupApiTest(unittest.TestCase):
         self.assertEqual(tutor["status"], "stub")
         self.assertEqual(tutor["lang"], "fr")
 
+
+    def test_05_account_management(self) -> None:
+        status, reg = self._req(
+            "/api/auth/register",
+            method="POST",
+            body={"email": "bob@example.eu", "password": "bob-password", "full_name": "Bob"},
+        )
+        self.assertEqual(status, 201)
+        token = reg["token"]
+        self._req(
+            "/api/auth/register",
+            method="POST",
+            body={"email": "taken@example.eu", "password": "whatever1"},
+        )
+
+        status, _ = self._req("/api/auth/me", method="PUT", body={"full_name": "Nope"})
+        self.assertEqual(status, 401)
+
+        status, body = self._req(
+            "/api/auth/me",
+            method="PUT",
+            body={
+                "full_name": "  Bob Martin ",
+                "email": "Bob.Martin@Example.eu",
+                "home_country": "de",
+                "home_city": "Köln",
+                "preferred_lang": "de",
+            },
+            token=token,
+        )
+        self.assertEqual(status, 200)
+        user = body["user"]
+        self.assertEqual(user["full_name"], "Bob Martin")
+        self.assertEqual(user["email"], "bob.martin@example.eu")
+        self.assertEqual(user["home_country"], "DE")
+        self.assertEqual(user["home_city"], "Köln")
+        self.assertEqual(user["preferred_lang"], "de")
+
+        status, _ = self._req("/api/auth/me", method="PUT", body={"email": "taken@example.eu"}, token=token)
+        self.assertEqual(status, 409)
+        status, _ = self._req("/api/auth/me", method="PUT", body={"email": "not-an-email"}, token=token)
+        self.assertEqual(status, 400)
+        status, _ = self._req("/api/auth/me", method="PUT", body={"full_name": "x" * 500}, token=token)
+        self.assertEqual(status, 400)
+
+        status, other = self._req(
+            "/api/auth/login",
+            method="POST",
+            body={"email": "bob.martin@example.eu", "password": "bob-password"},
+        )
+        self.assertEqual(status, 200)
+        other_token = other["token"]
+
+        status, _ = self._req(
+            "/api/auth/password",
+            method="PUT",
+            body={"current_password": "wrong-one", "new_password": "brand-new-pass"},
+            token=token,
+        )
+        self.assertEqual(status, 403)
+        status, _ = self._req(
+            "/api/auth/password",
+            method="PUT",
+            body={"current_password": "bob-password", "new_password": "123"},
+            token=token,
+        )
+        self.assertEqual(status, 400)
+        status, _ = self._req(
+            "/api/auth/password",
+            method="PUT",
+            body={"current_password": "bob-password", "new_password": "brand-new-pass"},
+            token=token,
+        )
+        self.assertEqual(status, 200)
+
+        # The session that changed the password survives, the other one is revoked.
+        self.assertEqual(self._req("/api/auth/me", token=token)[0], 200)
+        self.assertEqual(self._req("/api/auth/me", token=other_token)[0], 401)
+        status, _ = self._req(
+            "/api/auth/login",
+            method="POST",
+            body={"email": "bob.martin@example.eu", "password": "brand-new-pass"},
+        )
+        self.assertEqual(status, 200)
+
+        status, _ = self._req("/api/auth/me", method="DELETE", body={"password": "bob-password"}, token=token)
+        self.assertEqual(status, 403)
+        status, _ = self._req("/api/auth/me", method="DELETE", body={"password": "brand-new-pass"}, token=token)
+        self.assertEqual(status, 200)
+        self.assertEqual(self._req("/api/auth/me", token=token)[0], 401)
+        status, _ = self._req(
+            "/api/auth/login",
+            method="POST",
+            body={"email": "bob.martin@example.eu", "password": "brand-new-pass"},
+        )
+        self.assertEqual(status, 401)
 
 if __name__ == "__main__":
     unittest.main()

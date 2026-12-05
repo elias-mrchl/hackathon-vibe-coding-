@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>UniSup — European University Orientation</title>
+  <meta name="description" content="Compare 7,800+ European universities, estimate your admission chances, filter by tuition budget and distance, and explore Parcoursup and EU campus maps in 24 languages.">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta property="og:title" content="UniSup — European University Orientation">
+  <meta property="og:description" content="Find the right European university for your goals, budget, and grades with interactive maps, admission estimates, and an AI study tutor.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="preload" as="image" href="/assets/hero-grid.svg" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,44 +46,41 @@
       </a>
 
       <nav class="main-nav" aria-label="Primary navigation">
-        <a href="/" data-route="/" class="nav-link" data-i18n="nav_home">Overview</a>
-        <a href="/explore" data-route="/explore" class="nav-link" data-i18n="nav_explore">Explore</a>
+        <a href="/" data-route="/" class="nav-link">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span data-i18n="nav_home">Overview</span>
+        </a>
+        <a href="/explore" data-route="/explore" class="nav-link">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+          <span data-i18n="nav_explore">Explore</span>
+        </a>
+        <a href="/tutor" data-route="/tutor" class="nav-link">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span data-i18n="nav_tutor">AI Tutor</span>
+        </a>
         <a href="/school" data-route="/school" id="nav-school-link" class="nav-link" hidden data-i18n="nav_school">School</a>
         <a href="/messages" data-route="/messages" id="nav-messages-link" class="nav-link" hidden>
           <span data-i18n="nav_messages">Messages</span><span class="count-badge" id="nav-messages-badge" hidden></span>
         </a>
-        <a href="/account" data-route="/account" id="nav-account-link" class="nav-link" hidden data-i18n="nav_account">Account</a>
+        <a href="/account" data-route="/account" id="nav-account-link" class="nav-link" hidden>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span data-i18n="nav_account">Account</span>
+        </a>
+        <a href="/admin" data-route="/admin" id="nav-admin-link" class="nav-link" hidden>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span data-i18n="nav_admin">Admin</span>
+        </a>
       </nav>
 
       <div class="header-actions">
-        <select id="lang-select" class="lang-select" aria-label="Language">
-          <option value="en">EN · English</option>
-          <option value="fr">FR · Français</option>
-          <option value="de">DE · Deutsch</option>
-          <option value="es">ES · Español</option>
-          <option value="it">IT · Italiano</option>
-          <option value="pt">PT · Português</option>
-          <option value="nl">NL · Nederlands</option>
-          <option value="pl">PL · Polski</option>
-          <option value="ro">RO · Română</option>
-          <option value="el">EL · Ελληνικά</option>
-          <option value="cs">CS · Čeština</option>
-          <option value="hu">HU · Magyar</option>
-          <option value="sv">SV · Svenska</option>
-          <option value="bg">BG · Български</option>
-          <option value="da">DA · Dansk</option>
-          <option value="fi">FI · Suomi</option>
-          <option value="sk">SK · Slovenčina</option>
-          <option value="hr">HR · Hrvatski</option>
-          <option value="lt">LT · Lietuvių</option>
-          <option value="sl">SL · Slovenščina</option>
-          <option value="lv">LV · Latviešu</option>
-          <option value="et">ET · Eesti</option>
-          <option value="ga">GA · Gaeilge</option>
-          <option value="mt">MT · Malti</option>
-        </select>
-        <a href="/login" data-route="/login" id="header-login-btn" class="btn btn-secondary btn-sm" data-i18n="nav_login">Sign In</a>
-        <a href="/register" data-route="/register" id="header-register-btn" class="btn btn-primary btn-sm" data-i18n="nav_register">Get Started</a>
+        <a href="/login" data-route="/login" id="header-login-btn" class="btn btn-secondary btn-sm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          <span data-i18n="nav_login">Sign In</span>
+        </a>
+        <a href="/register" data-route="/register" id="header-register-btn" class="btn btn-primary btn-sm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          <span data-i18n="nav_register">Get Started</span>
+        </a>
         <button
           type="button"
           id="menu-toggle-btn"
@@ -115,17 +118,42 @@
 
     <nav class="drawer-links" aria-label="Drawer navigation">
       <div class="drawer-section-label" data-i18n="drawer_pages">Pages</div>
-      <a href="/" data-route="/" class="drawer-link" data-i18n="nav_home">Overview</a>
-      <a href="/explore" data-route="/explore" class="drawer-link" data-i18n="nav_explore">Explore</a>
-      <a href="/tutor" data-route="/tutor" id="drawer-tutor-link" class="drawer-link" data-i18n="drawer_tutor">AI Tutor</a>
-      <a href="/onboarding" data-route="/onboarding" id="drawer-onboarding-link" class="drawer-link" data-i18n="drawer_onboarding">Guided Onboarding</a>
+      <a href="/" data-route="/" class="drawer-link">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span data-i18n="nav_home">Overview</span>
+      </a>
+      <a href="/explore" data-route="/explore" class="drawer-link">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        <span data-i18n="nav_explore">Explore</span>
+      </a>
+      <a href="/tutor" data-route="/tutor" id="drawer-tutor-link" class="drawer-link">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span data-i18n="drawer_tutor">AI Tutor</span>
+      </a>
+      <a href="/onboarding" data-route="/onboarding" id="drawer-onboarding-link" class="drawer-link">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <span id="drawer-onboarding-label" data-i18n="drawer_onboarding">Guided Onboarding (dev)</span>
+      </a>
       <a href="/school" data-route="/school" id="drawer-school-link" class="drawer-link" hidden data-i18n="nav_school">School</a>
       <a href="/messages" data-route="/messages" id="drawer-messages-link" class="drawer-link" hidden>
         <span data-i18n="nav_messages">Messages</span><span class="count-badge" id="drawer-messages-badge" hidden></span>
       </a>
-      <a href="/account" data-route="/account" id="drawer-account-link" class="drawer-link" hidden data-i18n="menu_account_settings">Account Settings</a>
-      <a href="/login" data-route="/login" id="drawer-login-link" class="drawer-link" data-i18n="nav_login">Sign In</a>
-      <a href="/register" data-route="/register" id="drawer-register-link" class="drawer-link" data-i18n="nav_register">Get Started</a>
+      <a href="/account" data-route="/account" id="drawer-account-link" class="drawer-link" hidden>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span data-i18n="menu_account_settings">Account Settings</span>
+      </a>
+      <a href="/admin" data-route="/admin" id="drawer-admin-link" class="drawer-link" hidden>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span data-i18n="nav_admin">Admin</span>
+      </a>
+      <a href="/login" data-route="/login" id="drawer-login-link" class="drawer-link">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        <span data-i18n="nav_login">Sign In</span>
+      </a>
+      <a href="/register" data-route="/register" id="drawer-register-link" class="drawer-link">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+        <span data-i18n="nav_register">Get Started</span>
+      </a>
     </nav>
 
     <section class="drawer-settings" aria-label="Settings">
@@ -164,7 +192,10 @@
     </section>
 
     <div id="drawer-footer" class="drawer-footer" hidden>
-      <button type="button" id="drawer-logout-btn" class="btn btn-danger-outline drawer-logout-btn" hidden data-i18n="nav_logout">Sign Out</button>
+      <button type="button" id="drawer-logout-btn" class="btn btn-danger-outline drawer-logout-btn" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span data-i18n="nav_logout">Sign Out</span>
+      </button>
     </div>
   </aside>
 
@@ -173,7 +204,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <span>UniSup · European Higher Education Orientation</span>
-      <span>Python http.server · SQLite · C11 Search Engine · 24 EU Languages</span>
+      <span>24 EU Languages · Guided Matching &amp; Interactive Maps</span>
       <span>Institutions: OpenAlex &amp; Wikidata (CC0) · Towns: GeoNames (CC BY 4.0)</span>
     </div>
   </footer>

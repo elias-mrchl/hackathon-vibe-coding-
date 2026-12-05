@@ -197,6 +197,114 @@ def login_user(
     }
 
 
+MAX_NAME_LENGTH = 120
+MAX_CITY_LENGTH = 120
+
+
+def _valid_email(email: str) -> bool:
+    return "@" in email and "." in email.split("@")[-1] and len(email) <= 254
+
+
+def _check_password(row: sqlite3.Row, password: str) -> bool:
+    if not password or len(password) > MAX_PASSWORD_LENGTH:
+        return False
+    candidate = _hash_password(password, row["password_salt"])
+    return hmac.compare_digest(candidate, row["password_hash"])
+
+
+def update_profile(
+    conn: sqlite3.Connection,
+    user_id: int,
+    payload: Mapping[str, Any],
+    lang: str,
+) -> tuple[int, dict[str, Any]]:
+    """Update the editable personal fields; fields absent from the payload are left as they are."""
+    fields: dict[str, Any] = {}
+
+    if "full_name" in payload:
+        name = str(payload.get("full_name") or "").strip()
+        if len(name) > MAX_NAME_LENGTH:
+            return 400, {"error": msg("bad_request", lang)}
+        fields["full_name"] = name
+
+    if "email" in payload:
+        email = str(payload.get("email") or "").strip().lower()
+        if not _valid_email(email):
+            return 400, {"error": msg("invalid_email", lang)}
+        taken = conn.execute(
+            "SELECT id FROM users WHERE email = ? AND id != ?", (email, user_id)
+        ).fetchone()
+        if taken:
+            return 409, {"error": msg("email_taken", lang)}
+        fields["email"] = email
+
+    if "home_country" in payload:
+        fields["home_country"] = normalize_country(payload.get("home_country") or "")
+
+    if "home_city" in payload:
+        city = str(payload.get("home_city") or "").strip()
+        if len(city) > MAX_CITY_LENGTH:
+            return 400, {"error": msg("bad_request", lang)}
+        fields["home_city"] = city
+
+    if "preferred_lang" in payload:
+        fields["preferred_lang"] = normalize_lang(payload.get("preferred_lang"))
+
+    if fields:
+        assignments = ", ".join(f"{col} = ?" for col in fields)
+        conn.execute(f"UPDATE users SET {assignments} WHERE id = ?", (*fields.values(), user_id))
+        conn.commit()
+
+    row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    return 200, {"user": _serialize_user(row)}
+
+
+def change_password(
+    conn: sqlite3.Connection,
+    user_id: int,
+    current_token: str,
+    payload: Mapping[str, Any],
+    lang: str,
+) -> tuple[int, dict[str, Any]]:
+    """Replace the password and sign out every other session of this user."""
+    row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not _check_password(row, str(payload.get("current_password") or "")):
+        return 403, {"error": msg("wrong_password", lang)}
+
+    new_password = str(payload.get("new_password") or "")
+    if len(new_password) < 6:
+        return 400, {"error": msg("weak_password", lang)}
+    if len(new_password) > MAX_PASSWORD_LENGTH:
+        return 400, {"error": msg("bad_request", lang)}
+
+    salt = secrets.token_hex(16)
+    conn.execute(
+        "UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?",
+        (_hash_password(new_password, salt), salt, user_id),
+    )
+    conn.execute(
+        "DELETE FROM auth_tokens WHERE user_id = ? AND token_hash != ?",
+        (user_id, _hash_token(current_token)),
+    )
+    conn.commit()
+    return 200, {"ok": True}
+
+
+def delete_account(
+    conn: sqlite3.Connection,
+    user_id: int,
+    payload: Mapping[str, Any],
+    lang: str,
+) -> tuple[int, dict[str, Any]]:
+    """Delete the user; tokens and preferences go with it (ON DELETE CASCADE)."""
+    row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not _check_password(row, str(payload.get("password") or "")):
+        return 403, {"error": msg("wrong_password", lang)}
+    conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    conn.commit()
+    return 200, {"ok": True}
+
+
 def logout_user(conn: sqlite3.Connection, token: str, lang: str) -> tuple[int, dict[str, Any]]:
     """Revoke the active bearer token."""
     token_hash = _hash_token(token)

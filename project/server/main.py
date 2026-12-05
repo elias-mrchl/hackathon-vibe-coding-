@@ -3,6 +3,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
+import os
 from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import parse_qs, urlparse
@@ -10,6 +11,7 @@ from urllib.parse import parse_qs, urlparse
 import requests
 
 from . import (
+    admin_service,
     ai_tutor_stub,
     auth,
     config,
@@ -49,7 +51,7 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
         self._send_security_headers()
         self.end_headers()
         self.wfile.write(body)
@@ -72,7 +74,7 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
         return data if isinstance(data, dict) else None
 
     def _serve_static(self, req_path: str) -> None:
-        spa_routes = {"", "/", "/login", "/register", "/onboarding", "/account", "/explore", "/tutor", "/school", "/messages"}
+        spa_routes = {"", "/", "/login", "/register", "/onboarding", "/account", "/admin", "/explore", "/tutor", "/school", "/messages"}
         rel = "index.html" if req_path in spa_routes else req_path.lstrip("/")
         client_root = config.CLIENT_DIR.resolve()
         target = (client_root / rel).resolve()
@@ -132,7 +134,7 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, Accept-Language")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
         self.send_header("Access-Control-Max-Age", "600")
         self._send_security_headers()
         self.end_headers()
@@ -284,6 +286,35 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                     )
                     return
 
+            if path == "/api/admin/stats":
+                if not user:
+                    self._send_json(401, {"error": msg("unauthorized", lang)})
+                    return
+                if user.get("role") != "admin":
+                    self._send_json(403, {"error": "Admin role required"})
+                    return
+                self._send_json(200, admin_service.get_admin_stats(conn))
+                return
+
+            if path == "/api/admin/users":
+                if not user:
+                    self._send_json(401, {"error": msg("unauthorized", lang)})
+                    return
+                if user.get("role") != "admin":
+                    self._send_json(403, {"error": "Admin role required"})
+                    return
+                try:
+                    limit = int(query.get("limit", ["25"])[0])
+                    offset = int(query.get("offset", ["0"])[0])
+                except ValueError:
+                    self._send_json(400, {"error": msg("bad_request", lang)})
+                    return
+                self._send_json(
+                    200,
+                    admin_service.list_users(conn, q=query.get("q", [None])[0], limit=limit, offset=offset),
+                )
+                return
+
             if path == "/api/eu/institutions":
                 try:
                     limit = int(query.get("limit", ["25"])[0])
@@ -418,6 +449,16 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(status, body)
                 return
 
+            if parsed.path == "/api/auth/me":
+                status, body = auth.update_profile(conn, int(user["id"]), payload, lang)
+                self._send_json(status, body)
+                return
+
+            if parsed.path == "/api/auth/password":
+                status, body = auth.change_password(conn, int(user["id"]), token, payload, lang)
+                self._send_json(status, body)
+                return
+
             result = school_api.handle(conn, "PUT", parsed.path, query, payload, user, lang)
             if result:
                 self._send_json(*result)
@@ -425,6 +466,79 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
 
             self._send_json(404, {"error": msg("not_found", lang)})
 
+
+    def do_DELETE(self) -> None:
+        parsed = urlparse(self.path)
+        path = parsed.path
+        query = parse_qs(parsed.query)
+        token = auth.extract_bearer_token(self.headers)
+
+        with db.get_connection(self.db_path) as conn:
+            user = auth.get_user_by_token(conn, token)
+            lang = resolve_lang(query, self.headers, user)
+            if not user:
+                self._send_json(401, {"error": msg("unauthorized", lang)})
+                return
+
+            if path == "/api/auth/me":
+                payload = self._read_json()
+                if payload is None:
+                    self._send_json(400, {"error": msg("invalid_json", lang)})
+                    return
+                status, body = auth.delete_account(conn, int(user["id"]), payload, lang)
+                self._send_json(status, body)
+                return
+
+            if path.startswith("/api/universities/"):
+                if user.get("role") != "admin":
+                    self._send_json(403, {"error": "Admin role required"})
+                    return
+                raw_id = path.removeprefix("/api/universities/").strip("/")
+                if not raw_id.isdigit():
+                    self._send_json(404, {"error": msg("not_found", lang)})
+                    return
+                status, body = admin_service.delete_university(conn, int(raw_id), lang)
+                self._send_json(status, body)
+                return
+
+            self._send_json(404, {"error": msg("not_found", lang)})
+
+    def do_PATCH(self) -> None:
+        parsed = urlparse(self.path)
+        path = parsed.path
+        query = parse_qs(parsed.query)
+        token = auth.extract_bearer_token(self.headers)
+
+        with db.get_connection(self.db_path) as conn:
+            user = auth.get_user_by_token(conn, token)
+            lang = resolve_lang(query, self.headers, user)
+            if not user:
+                self._send_json(401, {"error": msg("unauthorized", lang)})
+                return
+            if user.get("role") != "admin":
+                self._send_json(403, {"error": "Admin role required"})
+                return
+            payload = self._read_json()
+            if payload is None:
+                self._send_json(400, {"error": msg("invalid_json", lang)})
+                return
+
+            if path.startswith("/api/admin/users/"):
+                raw_id = path.removeprefix("/api/admin/users/").strip("/")
+                if not raw_id.isdigit():
+                    self._send_json(404, {"error": msg("not_found", lang)})
+                    return
+                status, body = admin_service.update_user_role(
+                    conn,
+                    target_user_id=int(raw_id),
+                    new_role=payload.get("role", ""),
+                    actor_user_id=int(user["id"]),
+                    lang=lang,
+                )
+                self._send_json(status, body)
+                return
+
+            self._send_json(404, {"error": msg("not_found", lang)})
 
 def create_server(
     host: str = config.HOST,
@@ -451,6 +565,11 @@ def create_server(
 
 def main() -> None:
     server = create_server(seed_universities=True)
+    admin_email = os.environ.get("UNISUP_ADMIN_EMAIL", "").strip()
+    admin_password = os.environ.get("UNISUP_ADMIN_PASSWORD", "")
+    if admin_email and admin_password:
+        with db.get_connection() as conn:
+            admin_service.ensure_admin_user(conn, admin_email, admin_password)
     host, port = server.server_address
     print(f"UniSup server listening on http://{host}:{port}")
     try:
