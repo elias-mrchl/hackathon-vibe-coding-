@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Search: stop returning lycées as universities",
+  "status": "DONE",
+  "current_task": "Search: lycées only shown when BTS/CPGE requested",
   "files_touched": [
     "project/server/search_bridge.py"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T21:06:42Z",
+  "updated_at": "2026-12-05T21:07:40Z",
   "tokens": {
     "input": 0,
     "output": 0,
