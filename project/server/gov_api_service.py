@@ -34,10 +34,14 @@ def fetch_parcoursup_records(
         "limit": max(1, min(int(limit), 100)),
         "offset": max(0, int(offset)),
     }
-    if q:
-        params["q"] = q
+    clauses: list[str] = []
     if where:
-        params["where"] = where
+        clauses.append(f"({where})")
+    if q:
+        safe_q = q.replace('"', '\\"')
+        clauses.append(f'search("{safe_q}")')
+    if clauses:
+        params["where"] = " AND ".join(clauses)
 
     response = requests.get(
         PARCOURSUP_API_URL,
