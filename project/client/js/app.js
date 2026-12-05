@@ -1,5 +1,7 @@
 (function () {
   const api = window.UniSupApi;
+  const HOUSING_VALUES = ["with_parents", "dorms", "rental_ease"];
+
   function defaultOnboardingAnswers() {
     return {
       home_country: "",
@@ -29,6 +31,7 @@
       class_env: [],
       loc_vibe: [],
       housing_prefs: [],
+      transport_modes: [],
       campus_facilities: [],
       student_life: [],
     };
@@ -82,6 +85,14 @@
         }
       });
     }
+    // "meals" and "transit" used to live in housing_prefs; transport now has its own question.
+    if (answers.housing_prefs.includes("transit") && answers.transport_modes.length === 0) {
+      answers.transport_modes = ["public_transit"];
+      savedKeys.transport_modes = true;
+    }
+    answers.housing_prefs = answers.housing_prefs.filter((v) => HOUSING_VALUES.includes(v));
+    if (answers.housing_prefs.length === 0) delete savedKeys.housing_prefs;
+
     if (!answers.home_country && u?.home_country) {
       answers.home_country = u.home_country;
       savedKeys.home_country = true;
@@ -1085,6 +1096,9 @@
     palette: [["path", { d: "M12 19l7-7 3 3-7 7-3-3z" }], ["path", { d: "M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" }], ["path", { d: "M2 2l7.586 7.586" }]],
     checkSquare: [["polyline", { points: "9 11 12 14 22 4" }], ["path", { d: "M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" }]],
     coffee: [["path", { d: "M18 8h1a4 4 0 0 1 0 8h-1" }], ["path", { d: "M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" }], ["line", { x1: "6", y1: "1", x2: "6", y2: "4" }], ["line", { x1: "10", y1: "1", x2: "10", y2: "4" }], ["line", { x1: "14", y1: "1", x2: "14", y2: "4" }]],
+    car: [["path", { d: "M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" }], ["circle", { cx: "7", cy: "17", r: "2" }], ["path", { d: "M9 17h6" }], ["circle", { cx: "17", cy: "17", r: "2" }]],
+    bike: [["circle", { cx: "18.5", cy: "17.5", r: "3.5" }], ["circle", { cx: "5.5", cy: "17.5", r: "3.5" }], ["circle", { cx: "15", cy: "5", r: "1" }], ["path", { d: "M12 17.5V14l-3-3 4-3 2 3h2" }]],
+    footprints: [["path", { d: "M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z" }], ["path", { d: "M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z" }], ["path", { d: "M16 17h4" }], ["path", { d: "M4 13h4" }]],
     train: [["rect", { x: "4", y: "3", width: "16", height: "16", rx: "2" }], ["path", { d: "M4 11h16" }], ["path", { d: "M12 3v8" }], ["path", { d: "M8 19l-2 3" }], ["path", { d: "M18 22l-2-3" }]],
     plane: [["path", { d: "M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" }]],
     save: [["path", { d: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" }], ["polyline", { points: "17 21 17 13 7 13 7 21" }], ["polyline", { points: "7 3 7 8 15 8" }]],
@@ -1108,6 +1122,7 @@
     tuition_range: "wallet",
     sector: "building",
     housing_prefs: "home",
+    transport_modes: "train",
     total_budget: "wallet",
     aid_options: "briefcase",
     teaching_style: "book",
@@ -1165,8 +1180,10 @@
     with_parents: "home",
     dorms: "building",
     rental_ease: "home",
-    meals: "coffee",
-    transit: "train",
+    car: "car",
+    bike: "bike",
+    walk: "footprints",
+    public_transit: "train",
     need_aid: "wallet",
     merit: "award",
     alternance: "briefcase",
@@ -1288,6 +1305,10 @@
     return parts.join(" · ");
   }
 
+  function livesOnlyWithParents(a) {
+    return a.housing_prefs.length === 1 && a.housing_prefs[0] === "with_parents";
+  }
+
   function sanitizeDependentAnswers(a) {
     if (a.distance_pref === "35") {
       a.countries = [];
@@ -1298,8 +1319,7 @@
     if (a.tuition_range === "700") {
       a.sector = "public";
     }
-    if (a.housing_prefs.includes("with_parents")) {
-      a.housing_prefs = a.housing_prefs.filter((x) => x !== "dorms" && x !== "rental_ease");
+    if (livesOnlyWithParents(a)) {
       a.total_budget = "";
     }
     if (a.academic_extras.includes("english") || a.academic_extras.includes("bilingual")) {
@@ -1384,14 +1404,15 @@
     const housingOpts = [
       { value: "with_parents", label: fr ? "Chez mes parents (trajet quotidien)" : "Living with parents (commuting)" },
       { value: "dorms", label: fr ? "Résidence universitaire / CROUS" : "University dorms / CROUS" },
-      { value: "rental_ease", label: fr ? "Logements privés abordables" : "Affordable off-campus rentals" },
-      { value: "meals", label: fr ? "Restauration & commerces proches" : "Campus dining & shops nearby" },
-      { value: "transit", label: fr ? "Transports efficaces & pistes cyclables" : "Strong transit & bikeable streets" },
-    ].filter((opt) => {
-      if (a.distance_pref === "europe" && opt.value === "with_parents") return false;
-      if (a.housing_prefs.includes("with_parents") && (opt.value === "dorms" || opt.value === "rental_ease")) return false;
-      return true;
-    });
+      { value: "rental_ease", label: fr ? "Logement privé / colocation" : "Private rental / flatshare" },
+    ].filter((opt) => !(a.distance_pref === "europe" && opt.value === "with_parents"));
+
+    const transportOpts = [
+      { value: "public_transit", label: fr ? "Transports en commun" : "Public transport" },
+      { value: "bike", label: fr ? "Vélo" : "Bike" },
+      { value: "walk", label: fr ? "À pied" : "On foot" },
+      { value: "car", label: fr ? "Voiture" : "Car" },
+    ];
 
     const locVibeOpts = [
       { value: "major_metropolis", label: fr ? "Grande métropole (Paris, Lyon, Munich...)" : "Big city energy (Paris, Munich...)" },
@@ -1565,13 +1586,22 @@
         options: housingOpts,
       },
       {
+        key: "transport_modes",
+        multi: true,
+        cols: 2,
+        kicker: fr ? "Transports" : "Getting Around",
+        title: t("q_transport_title"),
+        desc: t("q_transport_desc"),
+        options: transportOpts,
+      },
+      {
         key: "total_budget",
         multi: false,
         cols: 2,
         kicker: fr ? "Budget & Aides" : "Budget & Aid",
         title: t("q_total_budget_title"),
         desc: t("q_total_budget_desc"),
-        when: (ans) => !ans.housing_prefs.includes("with_parents") && ans.distance_pref !== "35",
+        when: (ans) => !livesOnlyWithParents(ans) && ans.distance_pref !== "35",
         options: [
           { value: "8000", label: fr ? "Moins de 8 000 € / an" : "Under €8,000 / yr", sub: fr ? "Ville abordable" : "Affordable city" },
           { value: "13000", label: fr ? "8 000 € – 13 000 € / an" : "€8,000 – €13,000 / yr", sub: fr ? "Budget standard" : "Standard budget" },
@@ -1835,20 +1865,16 @@
       addPref("disability_neurodiversity_support", { target_bool: true, weight: 2.2 });
     }
 
-    if (a.housing_prefs.includes("with_parents")) {
-      addPref("local_transit_quality_score", { weight: 1.8 });
-      addPref("essentials_proximity_score", { weight: 1.6 });
-    }
     if (a.housing_prefs.includes("dorms")) addPref("on_campus_housing_guaranteed", { target_bool: true, weight: 2.0 });
     if (a.housing_prefs.includes("rental_ease")) addPref("off_campus_rental_ease", { weight: 1.6 });
-    if (a.housing_prefs.includes("meals")) {
-      addPref("catered_meal_plan_available", { target_bool: true, weight: 1.4 });
-      addPref("essentials_proximity_score", { weight: 1.5 });
+
+    // Living with parents means a daily commute, so transit matters more. No parking data exists, so "car" adds nothing.
+    const modes = a.transport_modes;
+    if (modes.includes("public_transit")) {
+      addPref("local_transit_quality_score", { weight: a.housing_prefs.includes("with_parents") ? 1.8 : 1.6 });
     }
-    if (a.housing_prefs.includes("transit")) {
-      addPref("local_transit_quality_score", { weight: 1.6 });
-      addPref("safety_walkability_score", { weight: 1.6 });
-    }
+    if (modes.includes("bike") || modes.includes("walk")) addPref("safety_walkability_score", { weight: 1.6 });
+    if (modes.includes("walk")) addPref("housing_proximity_minutes", { weight: 1.4 });
 
     const max_distance_km = (a.distance_pref === "35" || a.distance_pref === "150")
       ? Number(a.distance_pref)
@@ -2714,7 +2740,7 @@
               } else {
                 ob.answers[q.key] = arr.filter((item) => item !== opt.value);
               }
-              if (["housing_prefs", "academic_extras", "class_env", "loc_vibe"].includes(q.key)) {
+              if (["academic_extras", "class_env", "loc_vibe"].includes(q.key)) {
                 sanitizeDependentAnswers(ob.answers);
                 ob.dir = "";
                 renderRoute();
