@@ -1,8 +1,8 @@
 {
   "agent": 1,
   "role": "e1 : Lead Architect & Shared Contracts",
-  "status": "IN_PROGRESS",
-  "current_task": "Simplification et refonte ludique du site UniSup",
+  "status": "DONE",
+  "current_task": "Interface simplifiée, ludique et connectée à Parcoursup (sans surcharge d'infos)",
   "files_touched": [
     "project/client/index.html",
     "project/client/css/base.css",
@@ -10,7 +10,7 @@
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T10:49:42Z",
+  "updated_at": "2026-12-05T10:51:17Z",
   "tokens": {
     "input": 0,
     "output": 0,
