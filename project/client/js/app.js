@@ -478,7 +478,10 @@
   function updateHeader() {
     const path = window.location.pathname || "/";
     document.querySelectorAll(".nav-link, .drawer-link").forEach((a) => {
-      a.classList.toggle("active", a.getAttribute("data-route") === path);
+      const active = a.getAttribute("data-route") === path;
+      a.classList.toggle("active", active);
+      if (active) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
     });
     const lang = api.getLang();
     document.documentElement.lang = lang;
@@ -498,9 +501,6 @@
     document.querySelectorAll("[data-i18n]").forEach((node) => {
       node.textContent = t(node.getAttribute("data-i18n"));
     });
-    if (dOnbLbl) {
-      dOnbLbl.textContent = `${dOnbLbl.textContent} (dev)`;
-    }
 
     const isAdmin = Boolean(state.user && state.user.role === "admin");
     const navAcc = document.getElementById("nav-account-link");
@@ -514,20 +514,24 @@
     if (dUserBox) {
       dUserBox.hidden = !signedIn;
       if (signedIn) {
-        document.getElementById("drawer-user-name").textContent = state.user.full_name || state.user.email;
+        const who = state.user.full_name || state.user.email;
+        document.getElementById("drawer-user-name").textContent = who;
         document.getElementById("drawer-user-email").textContent = state.user.email;
+        dUserBox.dataset.initial = who.trim().charAt(0).toUpperCase();
       }
     }
     const dAcc = document.getElementById("drawer-account-link");
     const dAdmin = document.getElementById("drawer-admin-link");
     const dLogout = document.getElementById("drawer-logout-btn");
     const dFooter = document.getElementById("drawer-footer");
+    const dAuthRow = document.getElementById("drawer-auth-row");
     const dLogin = document.getElementById("drawer-login-link");
     const dReg = document.getElementById("drawer-register-link");
     if (dAcc) dAcc.hidden = !signedIn;
     if (dAdmin) dAdmin.hidden = !isAdmin;
     if (dLogout) dLogout.hidden = !signedIn;
     if (dFooter) dFooter.hidden = !signedIn;
+    if (dAuthRow) dAuthRow.hidden = signedIn;
     if (dLogin) dLogin.hidden = signedIn;
     if (dReg) dReg.hidden = signedIn;
 
@@ -535,14 +539,31 @@
     syncThemeControls();
   }
 
+  let drawerTimer = 0;
+
+  function setPageInert(isInert) {
+    const main = document.getElementById("main-content");
+    const footer = document.querySelector(".site-footer");
+    if (main) main.inert = isInert;
+    if (footer) footer.inert = isInert;
+  }
+
   function openDrawer() {
     const drawer = document.getElementById("nav-drawer");
     const scrim = document.getElementById("drawer-scrim");
     const btn = document.getElementById("menu-toggle-btn");
     if (!drawer || !scrim) return;
+    window.clearTimeout(drawerTimer);
     drawer.hidden = false;
     scrim.hidden = false;
-    requestAnimationFrame(() => drawer.classList.add("open"));
+    drawer.querySelectorAll(".drawer-link:not([hidden])").forEach((a, i) => {
+      a.style.setProperty("--i", String(i + 1));
+    });
+    setPageInert(true);
+    void drawer.offsetWidth;
+    drawer.classList.add("open");
+    scrim.classList.add("open");
+    document.getElementById("drawer-close-btn")?.focus();
     if (btn) btn.setAttribute("aria-expanded", "true");
   }
 
@@ -552,10 +573,16 @@
     const scrim = document.getElementById("drawer-scrim");
     const btn = document.getElementById("menu-toggle-btn");
     if (!drawer || !scrim) return;
+    setPageInert(false);
+    if (drawer.contains(document.activeElement) && btn) btn.focus();
     drawer.classList.remove("open");
-    drawer.hidden = true;
-    scrim.hidden = true;
+    scrim.classList.remove("open");
     if (btn) btn.setAttribute("aria-expanded", "false");
+    window.clearTimeout(drawerTimer);
+    drawerTimer = window.setTimeout(() => {
+      drawer.hidden = true;
+      scrim.hidden = true;
+    }, 260);
   }
 
   async function performLogout() {
@@ -1832,8 +1859,7 @@
       if (a.fields.includes("health")) diplomas.push("IFSI");
       if (a.fields.includes("arts")) diplomas.push("Art");
     } else if (a.study_duration === "5") {
-      // CPGE is a two-year prep taught in lycées, not a five-year degree: only when picked explicitly
-      diplomas.push("Master");
+      diplomas.push("Master", "CPGE");
       if (a.fields.includes("engineering") || a.fields.includes("cs_ai") || a.fields.length === 0) diplomas.push("Ecole d'Ingénieur");
       if (a.fields.includes("business") || a.fields.length === 0) diplomas.push("Ecole de Commerce");
       if (a.fields.includes("arts")) diplomas.push("Art");
@@ -3444,7 +3470,7 @@
     const menuBtn = el("button", {
       type: "button",
       class: "account-menu-btn",
-      "aria-label": t("settings"),
+      "aria-label": t("drawer_settings"),
       "aria-haspopup": "menu",
       "aria-expanded": "false",
       "aria-controls": "account-menu",
@@ -4872,11 +4898,28 @@
     const menuBtn = document.getElementById("menu-toggle-btn");
     const closeBtn = document.getElementById("drawer-close-btn");
     const scrim = document.getElementById("drawer-scrim");
+    const drawer = document.getElementById("nav-drawer");
     const drawerLogout = document.getElementById("drawer-logout-btn");
     if (menuBtn) menuBtn.addEventListener("click", openDrawer);
     if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
     if (scrim) scrim.addEventListener("click", closeDrawer);
     if (drawerLogout) drawerLogout.addEventListener("click", performLogout);
+
+    if (drawer) {
+      let touchStartX = 0;
+      let touchStartY = 0;
+      drawer.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+      drawer.addEventListener("touchend", (e) => {
+        if (e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = Math.abs(e.changedTouches[0].clientY - touchStartY);
+        if (dx > 64 && dx > dy * 1.4) closeDrawer();
+      }, { passive: true });
+    }
 
     document.addEventListener("pointerdown", (e) => {
       if (!activeLangDropdown) return;
@@ -4895,7 +4938,7 @@
         return;
       }
       if (window.location.pathname === "/onboarding" && !state.onboarding.done) {
-        const drawerOpen = !document.getElementById("nav-drawer")?.hidden;
+        const drawerOpen = document.getElementById("nav-drawer")?.classList.contains("open");
         const modalOpen = Boolean(document.getElementById("uni-detail-modal"));
         if (drawerOpen || modalOpen || activeLangDropdown) return;
         const tag = document.activeElement?.tagName;
