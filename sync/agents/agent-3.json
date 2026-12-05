@@ -1,18 +1,15 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Separated Public/Private sector question and expanded institution types to 18 EU & Parcoursup categories",
+  "status": "IN_PROGRESS",
+  "current_task": "Add 'Living with parents' housing option with home-city commute prioritization",
   "files_touched": [
-    "project/server/seed_data.py",
-    "project/server/gov_api_service.py",
-    "project/client/css/base.css",
-    "project/client/js/i18n.js",
-    "project/client/js/app.js"
+    "project/client/js/app.js",
+    "project/server/search_bridge.py"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T13:00:05Z",
+  "updated_at": "2026-12-05T13:00:34Z",
   "tokens": {
     "input": 0,
     "output": 0,
