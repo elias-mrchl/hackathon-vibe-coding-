@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Stop hero map shaking, refocus atlas on Western Europe",
+  "status": "DONE",
+  "current_task": "Hero map static (no parallax/scroll shake) and zoomed on Western Europe",
   "files_touched": [
     "project/client/js/hero-atlas.js project/client/css/base.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T19:32:30Z",
+  "updated_at": "2026-12-05T19:33:12Z",
   "tokens": {
     "input": 0,
     "output": 0,
