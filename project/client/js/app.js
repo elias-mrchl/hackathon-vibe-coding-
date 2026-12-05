@@ -677,10 +677,10 @@
           el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_how_title") }),
         ]),
         el("ol", { class: "steps-strip" }, [
-          ["01", t("land_s1_title"), t("land_s1_desc")],
-          ["02", t("land_s2_title"), t("land_s2_desc")],
-          ["03", t("land_s3_title"), t("land_s3_desc")],
-        ].map(([num, title, desc], i) =>
+          ["01", t("land_s1_title")],
+          ["02", t("land_s2_title")],
+          ["03", t("land_s3_title")],
+        ].map(([num, title], i) =>
           el("li", {
             class: "step-block",
             "data-reveal": i === 0 ? "left" : i === 2 ? "right" : "up",
@@ -688,7 +688,6 @@
           }, [
             el("span", { class: "step-num tabular", text: num }),
             el("h3", { text: title }),
-            el("p", { text: desc }),
           ])
         )),
       ]),
@@ -725,75 +724,10 @@
       ]),
     ]);
 
-    const whyBand = el("section", { class: "band" }, [
-      el("div", { class: "container band-split" }, [
-        el("div", { class: "why-copy", "data-reveal": "left" }, [
-          el("div", { class: "kicker", text: t("land_why_kicker") }),
-          el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_why_title") }),
-          el("p", { text: t("land_why_p1") }),
-        ]),
-        el("ul", { class: "fact-list" }, [
-          ["building", t("land_do_1_t"), t("land_do_1_d")],
-          ["navigation", t("land_do_2_t"), t("land_do_2_d")],
-          ["award", t("land_do_3_t"), t("land_do_3_d")],
-          ["wallet", t("land_do_4_t"), t("land_do_4_d")],
-        ].map(([iconName, title, desc], i) =>
-          el("li", {
-            class: "fact-item",
-            "data-reveal": "right",
-            "data-reveal-delay": String(i % 4),
-          }, [
-            el("span", { class: "icon-box green" }, icon(iconName, 16)),
-            el("div", {}, [
-              el("strong", { text: title }),
-              el("span", { text: desc }),
-            ]),
-          ])
-        )),
-      ]),
-    ]);
-
-    const ctaBand = el("section", { class: "band" }, [
-      el("div", { class: "container" }, [
-        el("div", { class: "band-cta-box", "data-reveal": "scale" }, [
-          el("div", {}, [
-            el("h2", { style: "font-size:24px;", text: t("land_cta_title") }),
-            el("p", { text: t("land_cta_desc") }),
-          ]),
-          el("div", { style: "display:flex; gap:12px; flex-wrap:wrap;" }, [
-            el("a", {
-              href: state.user ? "/onboarding" : "/register",
-              class: "btn btn-primary",
-              onClick: (e) => {
-                e.preventDefault();
-                navigate(state.user ? "/onboarding" : "/register");
-              },
-            }, [
-              el("span", { text: state.user ? t("acc_re_onboard") : t("hero_cta_primary") }),
-              icon("arrowRight", 16),
-            ]),
-            el("a", {
-              href: "/explore",
-              class: "btn btn-secondary",
-              onClick: (e) => {
-                e.preventDefault();
-                navigate("/explore");
-              },
-            }, [
-              icon("compass", 16),
-              el("span", { text: t("hero_cta_secondary") }),
-            ]),
-          ]),
-        ]),
-      ]),
-    ]);
-
     const faqItems = [
       [t("land_faq_q1"), t("land_faq_a1")],
       [t("land_faq_q2"), t("land_faq_a2")],
       [t("land_faq_q3"), t("land_faq_a3")],
-      [t("land_faq_q4"), t("land_faq_a4")],
-      [t("land_faq_q5"), t("land_faq_a5")],
       [t("land_faq_q6"), t("land_faq_a6")],
     ];
 
@@ -820,8 +754,6 @@
     root.appendChild(hero);
     root.appendChild(howBand);
     root.appendChild(featuresBand);
-    root.appendChild(whyBand);
-    root.appendChild(ctaBand);
     root.appendChild(faqBand);
 
     if (window.UniSupHeroAtlas) {
