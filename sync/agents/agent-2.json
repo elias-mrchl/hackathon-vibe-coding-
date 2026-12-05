@@ -1,10 +1,19 @@
 {
   "agent": 2,
   "role": "Rôle 2 : Backend Core & API Engine",
-  "status": "IDLE",
-  "current_task": "En attente du lancement officiel (Samedi 09h30)",
-  "files_touched": [],
+  "status": "IN_PROGRESS",
+  "current_task": "Pipeline SQLite financements universités Europe (Lot 1)",
+  "files_touched": [
+    "project/server/src/db/"
+  ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-11-23T17:09:59Z"
+  "updated_at": "2026-12-05T10:46:12Z",
+  "tokens": {
+    "input": 0,
+    "output": 0,
+    "total": 0,
+    "calls": 0,
+    "estimated_cost_usd": 0.0
+  }
 }
