@@ -1654,12 +1654,6 @@ a:focus-visible {
   overflow: clip;
 }
 
-.footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 16px;
-}
 
 /* Responsive */
 @media (max-width: 960px) {
