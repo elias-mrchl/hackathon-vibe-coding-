@@ -270,9 +270,10 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                     return
                 if path == "/api/gov/parcoursup":
                     pub_raw = query.get("is_public", [None])[0]
+                    fallback_raw = query.get("remote_fallback", ["1"])[0]
                     self._send_json(
                         200,
-                        gov_api_service.query_local_parcoursup(
+                        gov_api_service.query_parcoursup_with_fallback(
                             conn,
                             limit=limit,
                             offset=offset,
@@ -282,6 +283,7 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                             is_public=None if pub_raw is None else (1 if pub_raw.lower() in ("1", "true") else 0),
                             cod_uai=query.get("cod_uai", [None])[0],
                             session=query.get("session", [None])[0],
+                            allow_remote_fallback=fallback_raw != "0",
                         ),
                     )
                     return
