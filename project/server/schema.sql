@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
     home_country TEXT DEFAULT '',
     home_city TEXT DEFAULT '',
     onboarding_answers_json TEXT NOT NULL DEFAULT '{}',
+    university_id INTEGER DEFAULT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -293,3 +294,44 @@ CREATE INDEX IF NOT EXISTS idx_psup_app_city ON parcoursup_apprenticeships(city)
 CREATE INDEX IF NOT EXISTS idx_psup_spec_doublette ON parcoursup_specialties(doublette);
 CREATE INDEX IF NOT EXISTS idx_psup_spec_formation ON parcoursup_specialties(formation);
 
+-- A student's application to a university. Creating or reviving one is the student's consent to
+-- share their profile with that university's school accounts; withdrawing it revokes that access.
+CREATE TABLE IF NOT EXISTS applications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER NOT NULL,
+    university_id INTEGER NOT NULL,
+    program TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'applied' CHECK (status IN ('applied', 'accepted', 'rejected', 'withdrawn')),
+    consent_at TEXT NOT NULL DEFAULT (datetime('now')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (student_id, university_id),
+    FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (university_id) REFERENCES universities(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS message_threads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    university_id INTEGER NOT NULL,
+    student_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (university_id, student_id),
+    FOREIGN KEY (university_id) REFERENCES universities(id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    thread_id INTEGER NOT NULL,
+    sender_id INTEGER NOT NULL,
+    body TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    read_at TEXT DEFAULT NULL,
+    FOREIGN KEY (thread_id) REFERENCES message_threads(id) ON DELETE CASCADE,
+    FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_applications_university ON applications(university_id, status);
+CREATE INDEX IF NOT EXISTS idx_threads_student ON message_threads(student_id);
+CREATE INDEX IF NOT EXISTS idx_messages_thread ON messages(thread_id, id);
+CREATE INDEX IF NOT EXISTS idx_messages_unread ON messages(thread_id, sender_id, read_at);

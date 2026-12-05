@@ -1608,18 +1608,20 @@ a:focus-visible {
 
 .ob-q-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 14px;
+  margin-top: 8px;
 }
 
-.ob-q-head-text {
-  min-width: 0;
+.ob-q-head .ob-q-title {
+  margin-top: 0;
   flex: 1;
+  min-width: 0;
 }
 
 .ob-q-icon {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -2258,12 +2260,19 @@ a:focus-visible {
 }
 
 .ob-swipe-body {
-  padding-top: 22px;
+  padding-top: 34px;
+}
+
+.ob-swipe-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .ob-swipe-icon-badge {
   width: 40px;
   height: 40px;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2271,7 +2280,6 @@ a:focus-visible {
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-hairline);
   color: var(--blue-primary);
-  margin-bottom: 14px;
 }
 
 .ob-swipe-option-label {

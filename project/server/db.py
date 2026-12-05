@@ -15,6 +15,7 @@ SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
 # ALTERs. Keep in sync with schema.sql.
 USER_EXTRA_COLUMNS = {
     "onboarding_answers_json": "TEXT NOT NULL DEFAULT '{}'",
+    "university_id": "INTEGER DEFAULT NULL",
 }
 UNIVERSITY_EXTRA_COLUMNS = {
     "region": "TEXT NOT NULL DEFAULT ''",

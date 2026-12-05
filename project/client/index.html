@@ -28,6 +28,8 @@
   </script>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/mobile.css">
+  <link rel="stylesheet" href="/css/school.css">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -55,6 +57,10 @@
         <a href="/tutor" data-route="/tutor" class="nav-link">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span data-i18n="nav_tutor">AI Tutor</span>
+        </a>
+        <a href="/school" data-route="/school" id="nav-school-link" class="nav-link" hidden data-i18n="nav_school">School</a>
+        <a href="/messages" data-route="/messages" id="nav-messages-link" class="nav-link" hidden>
+          <span data-i18n="nav_messages">Messages</span><span class="count-badge" id="nav-messages-badge" hidden></span>
         </a>
         <a href="/account" data-route="/account" id="nav-account-link" class="nav-link" hidden>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -127,6 +133,10 @@
       <a href="/onboarding" data-route="/onboarding" id="drawer-onboarding-link" class="drawer-link">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
         <span id="drawer-onboarding-label" data-i18n="drawer_onboarding">Guided Onboarding (dev)</span>
+      </a>
+      <a href="/school" data-route="/school" id="drawer-school-link" class="drawer-link" hidden data-i18n="nav_school">School</a>
+      <a href="/messages" data-route="/messages" id="drawer-messages-link" class="drawer-link" hidden>
+        <span data-i18n="nav_messages">Messages</span><span class="count-badge" id="drawer-messages-badge" hidden></span>
       </a>
       <a href="/account" data-route="/account" id="drawer-account-link" class="drawer-link" hidden>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -204,5 +214,8 @@
   <script src="/js/i18n.js"></script>
   <script src="/js/api.js"></script>
   <script src="/js/app.js"></script>
+  <script src="/js/school-i18n.js"></script>
+  <script src="/js/school.js"></script>
+  <script src="/js/mobile.js"></script>
 </body>
 </html>

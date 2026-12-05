@@ -193,6 +193,10 @@ def get_university_detail(
     return {
         **_university_summary(r, lang),
         "field_profile": field_profile if isinstance(field_profile, dict) else {},
+        "school_available": conn.execute(
+            "SELECT 1 FROM users WHERE role = 'school' AND university_id = ? LIMIT 1", (uni_id,)
+        ).fetchone()
+        is not None,
         "research_works": r["research_works"],
         "wikidata_id": r["wikidata_id"] or None,
         "ror_id": r["ror_id"] or None,
