@@ -472,16 +472,17 @@
 
     const signedIn = Boolean(state.user);
     const dOnb = document.getElementById("drawer-onboarding-link");
-    if (dOnb) {
-      dOnb.setAttribute("data-i18n", signedIn ? "acc_re_onboard" : "drawer_onboarding");
+    const dOnbLbl = document.getElementById("drawer-onboarding-label");
+    if (dOnb && dOnbLbl) {
+      dOnbLbl.setAttribute("data-i18n", signedIn ? "acc_re_onboard" : "drawer_onboarding");
       dOnb.hidden = false;
     }
 
     document.querySelectorAll("[data-i18n]").forEach((node) => {
       node.textContent = t(node.getAttribute("data-i18n"));
     });
-    if (dOnb) {
-      dOnb.textContent = `${dOnb.textContent} (dev)`;
+    if (dOnbLbl) {
+      dOnbLbl.textContent = `${dOnbLbl.textContent} (dev)`;
     }
 
     const isAdmin = Boolean(state.user && state.user.role === "admin");
@@ -605,33 +606,46 @@
           el("a", {
             href: state.user ? "/onboarding" : "/register",
             class: "btn btn-primary",
-            text: state.user ? t("acc_re_onboard") : t("hero_cta_primary"),
             onClick: (e) => {
               e.preventDefault();
               navigate(state.user ? "/onboarding" : "/register");
             },
-          }),
+          }, [
+            el("span", { text: state.user ? t("acc_re_onboard") : t("hero_cta_primary") }),
+            icon("arrowRight", 16),
+          ]),
           el("a", {
             href: "/explore",
             class: "btn btn-secondary",
-            text: t("hero_cta_secondary"),
             onClick: (e) => {
               e.preventDefault();
               navigate("/explore");
             },
-          }),
+          }, [
+            icon("compass", 16),
+            el("span", { text: t("hero_cta_secondary") }),
+          ]),
         ]),
         el("div", { class: "hero-metrics" }, [
           el("div", {}, [
-            el("span", { class: "metric-value tabular", text: t("land_m1_val") }),
+            el("div", { class: "metric-head" }, [
+              icon("building", 20),
+              el("span", { class: "metric-value tabular", text: t("land_m1_val") }),
+            ]),
             el("span", { class: "metric-label", text: t("land_m1_lbl") }),
           ]),
           el("div", {}, [
-            el("span", { class: "metric-value green tabular", text: t("land_m2_val") }),
+            el("div", { class: "metric-head green" }, [
+              icon("globe", 20),
+              el("span", { class: "metric-value green tabular", text: t("land_m2_val") }),
+            ]),
             el("span", { class: "metric-label", text: t("land_m2_lbl") }),
           ]),
           el("div", {}, [
-            el("span", { class: "metric-value tabular", text: t("land_m3_val") }),
+            el("div", { class: "metric-head" }, [
+              icon("mapPin", 20),
+              el("span", { class: "metric-value tabular", text: t("land_m3_val") }),
+            ]),
             el("span", { class: "metric-label", text: t("land_m3_lbl") }),
           ]),
         ]),
@@ -639,20 +653,25 @@
     ]);
 
     const featureItems = [
-      [t("land_f1_title"), t("land_f1_desc")],
-      [t("land_f2_title"), t("land_f2_desc")],
-      [t("land_f3_title"), t("land_f3_desc")],
-      [t("land_f4_title"), t("land_f4_desc")],
-      [t("land_f5_title"), t("land_f5_desc")],
-      [t("land_f6_title"), t("land_f6_desc")],
+      ["layers", t("land_f1_title"), t("land_f1_desc")],
+      ["award", t("land_f2_title"), t("land_f2_desc")],
+      ["mapPin", t("land_f3_title"), t("land_f3_desc")],
+      ["wallet", t("land_f4_title"), t("land_f4_desc")],
+      ["chat", t("land_f5_title"), t("land_f5_desc")],
+      ["globe", t("land_f6_title"), t("land_f6_desc")],
     ];
     const featList = el(
       "ul",
       { class: "key-value-list" },
-      featureItems.map(([title, desc]) =>
+      featureItems.map(([iconName, title, desc]) =>
         el("li", {}, [
-          el("strong", { text: title }),
-          el("span", { class: "brand-sub", text: desc }),
+          el("div", { class: "feat-item-row" }, [
+            el("span", { class: "icon-box" }, icon(iconName, 16)),
+            el("div", {}, [
+              el("strong", { text: title }),
+              el("span", { class: "brand-sub", text: desc }),
+            ]),
+          ]),
         ])
       )
     );
@@ -694,14 +713,17 @@
           el("p", { text: t("land_why_p2") }),
         ]),
         el("ul", { class: "fact-list" }, [
-          [t("land_do_1_t"), t("land_do_1_d")],
-          [t("land_do_2_t"), t("land_do_2_d")],
-          [t("land_do_3_t"), t("land_do_3_d")],
-          [t("land_do_4_t"), t("land_do_4_d")],
-        ].map(([title, desc]) =>
+          ["building", t("land_do_1_t"), t("land_do_1_d")],
+          ["navigation", t("land_do_2_t"), t("land_do_2_d")],
+          ["award", t("land_do_3_t"), t("land_do_3_d")],
+          ["wallet", t("land_do_4_t"), t("land_do_4_d")],
+        ].map(([iconName, title, desc]) =>
           el("li", { class: "fact-item" }, [
-            el("strong", { text: title }),
-            el("span", { text: desc }),
+            el("span", { class: "icon-box green" }, icon(iconName, 16)),
+            el("div", {}, [
+              el("strong", { text: title }),
+              el("span", { text: desc }),
+            ]),
           ])
         )),
       ]),
@@ -757,21 +779,25 @@
             el("a", {
               href: state.user ? "/onboarding" : "/register",
               class: "btn btn-primary",
-              text: state.user ? t("acc_re_onboard") : t("hero_cta_primary"),
               onClick: (e) => {
                 e.preventDefault();
                 navigate(state.user ? "/onboarding" : "/register");
               },
-            }),
+            }, [
+              el("span", { text: state.user ? t("acc_re_onboard") : t("hero_cta_primary") }),
+              icon("arrowRight", 16),
+            ]),
             el("a", {
               href: "/explore",
               class: "btn btn-secondary",
-              text: t("hero_cta_secondary"),
               onClick: (e) => {
                 e.preventDefault();
                 navigate("/explore");
               },
-            }),
+            }, [
+              icon("compass", 16),
+              el("span", { text: t("hero_cta_secondary") }),
+            ]),
           ]),
         ]),
       ]),
@@ -1032,6 +1058,154 @@
     });
     return s;
   }
+
+  const ICONS = {
+    home: [["path", { d: "M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" }], ["polyline", { points: "9 22 9 12 15 12 15 22" }]],
+    compass: [["circle", { cx: "12", cy: "12", r: "10" }], ["polygon", { points: "16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" }]],
+    mapPin: [["path", { d: "M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" }], ["circle", { cx: "12", cy: "10", r: "3" }]],
+    navigation: [["polygon", { points: "3 11 22 2 13 21 11 13 3 11" }]],
+    globe: [["circle", { cx: "12", cy: "12", r: "10" }], ["line", { x1: "2", y1: "12", x2: "22", y2: "12" }], ["path", { d: "M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" }]],
+    building: [["rect", { x: "4", y: "2", width: "16", height: "20", rx: "2" }], ["line", { x1: "9", y1: "22", x2: "9", y2: "18" }], ["line", { x1: "15", y1: "22", x2: "15", y2: "18" }], ["line", { x1: "8", y1: "6", x2: "10", y2: "6" }], ["line", { x1: "14", y1: "6", x2: "16", y2: "6" }], ["line", { x1: "8", y1: "10", x2: "10", y2: "10" }], ["line", { x1: "14", y1: "10", x2: "16", y2: "10" }], ["line", { x1: "8", y1: "14", x2: "10", y2: "14" }], ["line", { x1: "14", y1: "14", x2: "16", y2: "14" }]],
+    book: [["path", { d: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20" }], ["path", { d: "M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" }]],
+    award: [["circle", { cx: "12", cy: "8", r: "7" }], ["polyline", { points: "8.21 13.89 7 23 12 20 17 23 15.79 13.88" }]],
+    wallet: [["path", { d: "M21 12V7H5a2 2 0 0 1 0-4h14v4" }], ["path", { d: "M3 5v14a2 2 0 0 0 2 2h16v-5" }], ["path", { d: "M18 12a2 2 0 0 0 0 4h4v-4z" }]],
+    briefcase: [["rect", { x: "2", y: "7", width: "20", height: "14", rx: "2" }], ["path", { d: "M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" }]],
+    trendingUp: [["polyline", { points: "23 6 13.5 15.5 8.5 10.5 1 18" }], ["polyline", { points: "17 6 23 6 23 12" }]],
+    layers: [["polygon", { points: "12 2 2 7 12 12 22 7 12 2" }], ["polyline", { points: "2 17 12 22 22 17" }], ["polyline", { points: "2 12 12 17 22 12" }]],
+    users: [["path", { d: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" }], ["circle", { cx: "9", cy: "7", r: "4" }], ["path", { d: "M23 21v-2a4 4 0 0 0-3-3.87" }], ["path", { d: "M16 3.13a4 4 0 0 1 0 7.75" }]],
+    chat: [["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" }]],
+    search: [["circle", { cx: "11", cy: "11", r: "8" }], ["line", { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }]],
+    rotateCcw: [["polyline", { points: "1 4 1 10 7 10" }], ["path", { d: "M3.51 15a9 9 0 1 0 2.13-9.36L1 10" }]],
+    arrowRight: [["line", { x1: "5", y1: "12", x2: "19", y2: "12" }], ["polyline", { points: "12 5 19 12 12 19" }]],
+    arrowLeft: [["line", { x1: "19", y1: "12", x2: "5", y2: "12" }], ["polyline", { points: "12 19 5 12 12 5" }]],
+    code: [["polyline", { points: "16 18 22 12 16 6" }], ["polyline", { points: "8 6 2 12 8 18" }]],
+    cpu: [["rect", { x: "4", y: "4", width: "16", height: "16", rx: "2" }], ["rect", { x: "9", y: "9", width: "6", height: "6" }], ["line", { x1: "9", y1: "1", x2: "9", y2: "4" }], ["line", { x1: "15", y1: "1", x2: "15", y2: "4" }], ["line", { x1: "9", y1: "20", x2: "9", y2: "23" }], ["line", { x1: "15", y1: "20", x2: "15", y2: "23" }], ["line", { x1: "20", y1: "9", x2: "23", y2: "9" }], ["line", { x1: "20", y1: "14", x2: "23", y2: "14" }], ["line", { x1: "1", y1: "9", x2: "4", y2: "9" }], ["line", { x1: "1", y1: "14", x2: "4", y2: "14" }]],
+    heart: [["path", { d: "M22 12h-4l-3 9L9 3l-3 9H2" }]],
+    scale: [["path", { d: "M12 3v18" }], ["path", { d: "M3 7h18" }], ["path", { d: "M5 7l-2 7h4l-2-7z" }], ["path", { d: "M19 7l-2 7h4l-2-7z" }]],
+    palette: [["path", { d: "M12 19l7-7 3 3-7 7-3-3z" }], ["path", { d: "M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" }], ["path", { d: "M2 2l7.586 7.586" }]],
+    checkSquare: [["polyline", { points: "9 11 12 14 22 4" }], ["path", { d: "M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" }]],
+    coffee: [["path", { d: "M18 8h1a4 4 0 0 1 0 8h-1" }], ["path", { d: "M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" }], ["line", { x1: "6", y1: "1", x2: "6", y2: "4" }], ["line", { x1: "10", y1: "1", x2: "10", y2: "4" }], ["line", { x1: "14", y1: "1", x2: "14", y2: "4" }]],
+    train: [["rect", { x: "4", y: "3", width: "16", height: "16", rx: "2" }], ["path", { d: "M4 11h16" }], ["path", { d: "M12 3v8" }], ["path", { d: "M8 19l-2 3" }], ["path", { d: "M18 22l-2-3" }]],
+    plane: [["path", { d: "M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" }]],
+    save: [["path", { d: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" }], ["polyline", { points: "17 21 17 13 7 13 7 21" }], ["polyline", { points: "7 3 7 8 15 8" }]],
+    database: [["ellipse", { cx: "12", cy: "5", rx: "9", ry: "3" }], ["path", { d: "M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" }], ["path", { d: "M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" }]],
+  };
+
+  function icon(name, size = 16, strokeWidth = 2) {
+    return svgIcon(ICONS[name] || ICONS.compass, size, strokeWidth);
+  }
+
+  const QUESTION_ICONS = {
+    home_country: "globe",
+    home_city: "mapPin",
+    distance_pref: "navigation",
+    countries: "globe",
+    target_cities: "mapPin",
+    grade_range: "award",
+    diplomas: "book",
+    fields: "layers",
+    category_codes: "building",
+    tuition_range: "wallet",
+    sector: "building",
+    housing_prefs: "home",
+    total_budget: "wallet",
+    aid_options: "briefcase",
+    teaching_style: "book",
+    academic_extras: "globe",
+    intl_mobility: "plane",
+    career_support: "briefcase",
+    salary_range: "trendingUp",
+    entry_style: "checkSquare",
+    class_env: "users",
+    loc_vibe: "compass",
+  };
+
+  const OPTION_ICONS = {
+    "35": "home",
+    "150": "navigation",
+    national: "mapPin",
+    europe: "globe",
+    high: "award",
+    good: "trendingUp",
+    pass: "checkSquare",
+    Licence: "book",
+    BUT: "cpu",
+    BTS: "briefcase",
+    CPGE: "award",
+    "Ecole d'Ingénieur": "cpu",
+    "Ecole de Commerce": "trendingUp",
+    PASS: "heart",
+    Art: "palette",
+    cs_ai: "code",
+    engineering: "cpu",
+    business: "trendingUp",
+    health: "heart",
+    law: "scale",
+    arts: "palette",
+    humanities: "book",
+    sciences: "compass",
+    general_university: "building",
+    engineering_school: "cpu",
+    business_school: "trendingUp",
+    applied_sciences: "layers",
+    grande_ecole: "award",
+    medical_health: "heart",
+    law_political: "scale",
+    vocational_alternance: "briefcase",
+    art_conservatory: "palette",
+    "700": "wallet",
+    "3000": "wallet",
+    "10000": "wallet",
+    any: "globe",
+    "8000": "wallet",
+    "13000": "wallet",
+    "20000": "wallet",
+    public: "building",
+    private: "briefcase",
+    with_parents: "home",
+    dorms: "building",
+    rental_ease: "home",
+    meals: "coffee",
+    transit: "train",
+    need_aid: "wallet",
+    merit: "award",
+    alternance: "briefcase",
+    part_time: "coffee",
+    hands_on_project: "cpu",
+    theoretical_lecture: "book",
+    flipped_hybrid: "layers",
+    english: "globe",
+    bilingual: "globe",
+    local: "mapPin",
+    double_major: "layers",
+    research: "search",
+    erasmus: "plane",
+    double_degree: "award",
+    mandatory_abroad: "globe",
+    fast_job: "trendingUp",
+    internships: "briefcase",
+    alumni: "users",
+    startups: "cpu",
+    "28000": "trendingUp",
+    "35000": "trendingUp",
+    "45000": "trendingUp",
+    "60000": "trendingUp",
+    open_admission: "checkSquare",
+    grades_only: "award",
+    exam_required: "book",
+    interview_portfolio: "chat",
+    small: "users",
+    medium: "users",
+    large: "building",
+    recorded: "layers",
+    major_metropolis: "building",
+    mid_student_town: "compass",
+    rural_campus: "home",
+    clubs_social: "users",
+    sports_labs: "cpu",
+    library: "book",
+    health_disability: "heart",
+  };
 
   function isPhoneViewport() {
     return window.matchMedia("(max-width: 767px)").matches;
@@ -2538,6 +2712,7 @@
             refreshProgressBar();
           },
         }, [
+          el("span", { class: "ob-opt-icon" }, icon(OPTION_ICONS[opt.value] || QUESTION_ICONS[q.key] || "compass", 17)),
           el("span", { class: "ob-option-text" }, [
             el("span", { class: "ob-option-title", text: opt.label }),
             opt.sub ? el("span", { class: "ob-option-sub", text: opt.sub }) : null,
@@ -2682,6 +2857,7 @@
         keepStamp,
         passStamp,
         el("div", { class: "ob-swipe-body" }, [
+          el("div", { class: "ob-swipe-icon-badge" }, icon(OPTION_ICONS[opt.value] || QUESTION_ICONS[q.key] || "compass", 20)),
           el("div", { class: "ob-swipe-option-label", text: opt.label }),
           opt.sub ? el("div", { class: "ob-swipe-option-sub", text: opt.sub }) : null,
         ].filter(Boolean)),
@@ -2874,7 +3050,10 @@
               el("div", { class: "ob-progress-track" }, progressFill),
             ]),
             el("div", { class: "ob-swipe-header" }, [
-              el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
+              el("div", { class: "ob-kicker-row" }, [
+                icon(QUESTION_ICONS[q.key] || "compass", 15),
+                el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
+              ]),
               el("h1", { class: "ob-q-title", text: q.title }),
               el("p", { class: "ob-q-desc", text: q.desc }),
               el("div", { class: "ob-swipe-meta" }, [
@@ -2953,7 +3132,10 @@
 
     const animClass = ob.dir === "prev" ? "anim-prev" : ob.dir === "next" ? "anim-next" : "";
     const card = el("div", { class: `ob-card ${animClass}`.trim() }, [
-      el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
+      el("div", { class: "ob-kicker-row" }, [
+        icon(QUESTION_ICONS[q.key] || "compass", 15),
+        el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
+      ]),
       el("h1", { class: "ob-q-title", text: q.title }),
       el("p", { class: "ob-q-desc", text: q.desc }),
       bodyControl,
@@ -2963,7 +3145,6 @@
             ? el("button", {
                 type: "button",
                 class: "btn btn-secondary btn-sm",
-                text: t("onb_back"),
                 onClick: () => {
                   ob.dir = "prev";
                   ob.step = Math.max(0, ob.step - 1);
@@ -2971,7 +3152,7 @@
                   ob.currentKey = questions[ob.step]?.key || "";
                   renderRoute();
                 },
-              })
+              }, [icon("arrowLeft", 14), el("span", { text: t("onb_back") })])
             : null,
           el("button", {
             type: "button",
@@ -3899,21 +4080,18 @@
       el("button", {
         type: "button",
         class: `segmented-btn ${state.exploreTab === "unisup" ? "active" : ""}`,
-        text: t("tab_unisup"),
         onClick: () => { state.exploreTab = "unisup"; renderRoute(); },
-      }),
+      }, [icon("database", 15), el("span", { text: t("tab_unisup") })]),
       el("button", {
         type: "button",
         class: `segmented-btn ${state.exploreTab === "parcoursup" ? "active" : ""}`,
-        text: t("tab_parcoursup"),
         onClick: () => { state.exploreTab = "parcoursup"; renderRoute(); },
-      }),
+      }, [icon("mapPin", 15), el("span", { text: t("tab_parcoursup") })]),
       el("button", {
         type: "button",
         class: `segmented-btn ${state.exploreTab === "europe" ? "active" : ""}`,
-        text: t("tab_europe"),
         onClick: () => { state.exploreTab = "europe"; renderRoute(); },
-      }),
+      }, [icon("globe", 15), el("span", { text: t("tab_europe") })]),
     ]);
 
     const sidebar = el("aside", { class: "panel" }, [
@@ -3932,11 +4110,13 @@
           el("div", { class: "field" }, [el("label", { for: "exp-budget", text: "Max EUR" }), budgetInp]),
         ]),
         el("div", { style: "display:flex; gap:8px;" }, [
-          el("button", { type: "submit", class: "btn btn-primary", style: "flex:1;", text: t("run_search") }),
+          el("button", { type: "submit", class: "btn btn-primary", style: "flex:1;" }, [
+            icon("search", 15),
+            el("span", { text: t("run_search") }),
+          ]),
           el("button", {
             type: "button",
             class: "btn btn-secondary",
-            text: "Reset",
             onClick: () => {
               qInp.value = "";
               catSel.value = "";
@@ -3946,7 +4126,7 @@
               budgetInp.value = "";
               runSearch();
             },
-          }),
+          }, [icon("rotateCcw", 15), el("span", { text: "Reset" })]),
         ]),
         critContainer,
       ]),
@@ -4000,7 +4180,10 @@
     }, [
       el("div", { class: "field" }, [el("label", { for: "tutor-career", text: "Target Profession (optional)" }), careerInp]),
       el("div", { class: "field" }, [el("label", { for: "tutor-prompt", text: "Your question or academic profile" }), promptInp]),
-      el("button", { type: "submit", class: "btn btn-primary", text: t("tutor_ask") }),
+      el("button", { type: "submit", class: "btn btn-primary" }, [
+        icon("chat", 16),
+        el("span", { text: t("tutor_ask") }),
+      ]),
     ]);
 
     root.appendChild(
@@ -4071,7 +4254,10 @@
     }, [
       el("div", { class: "field" }, [el("label", { text: "Target Profession (optional)" }), careerInp]),
       el("div", { class: "field" }, [el("label", { text: "Your question or academic profile" }), promptInp]),
-      el("button", { type: "submit", class: "btn btn-primary", text: t("tutor_ask") }),
+      el("button", { type: "submit", class: "btn btn-primary" }, [
+        icon("chat", 16),
+        el("span", { text: t("tutor_ask") }),
+      ]),
     ]);
 
     return { form, out };
@@ -4111,6 +4297,7 @@
         fab.setAttribute("aria-expanded", String(!panel.hidden));
       },
     }, [
+      icon("chat", 17),
       el("span", { text: t("nav_tutor") }),
     ]);
 

@@ -183,6 +183,7 @@ p {
 .nav-link {
   display: inline-flex;
   align-items: center;
+  gap: 7px;
   min-height: 38px;
   padding: 0 12px;
   border-radius: var(--radius-md);
@@ -438,8 +439,88 @@ a:focus-visible {
 }
 
 .fact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
   padding: 16px 0;
   border-bottom: 1px solid var(--border-hairline);
+}
+
+.icon-box {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  color: var(--blue-primary);
+}
+
+.icon-box.green {
+  background-color: var(--green-tint);
+  border-color: var(--green-border);
+  color: var(--green-accent);
+}
+
+.feat-item-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.feat-item-row > div {
+  min-width: 0;
+}
+
+.feat-item-row strong,
+.feat-item-row span {
+  display: block;
+}
+
+.metric-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--blue-primary);
+}
+
+.metric-head.green {
+  color: var(--green-accent);
+}
+
+.ob-kicker-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green-accent);
+}
+
+.ob-opt-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  color: var(--ink-secondary);
+}
+
+.ob-option.checked .ob-opt-icon {
+  background-color: var(--bg-surface);
+  border-color: var(--blue-border);
+  color: var(--blue-primary);
+}
+
+.ob-swipe-card.is-selected-state .ob-swipe-icon-badge {
+  background-color: var(--bg-surface);
+  border-color: var(--blue-border);
 }
 
 .fact-item strong {
@@ -840,6 +921,9 @@ a:focus-visible {
 }
 
 .segmented-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   flex-shrink: 0;
   white-space: nowrap;
   min-height: 38px;
@@ -1330,6 +1414,7 @@ a:focus-visible {
 .drawer-link {
   display: flex;
   align-items: center;
+  gap: 10px;
   min-height: 44px;
   padding: 0 14px;
   border-radius: var(--radius-md);
@@ -2134,7 +2219,20 @@ a:focus-visible {
 }
 
 .ob-swipe-body {
-  padding-top: 28px;
+  padding-top: 22px;
+}
+
+.ob-swipe-icon-badge {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  color: var(--blue-primary);
+  margin-bottom: 14px;
 }
 
 .ob-swipe-option-label {
