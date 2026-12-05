@@ -1,15 +1,15 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Fix suggestions: country filter + 35km distance limit ignored",
+  "status": "DONE",
+  "current_task": "Search: distance limit no longer falls back to all of Europe (country fallback), 'anywhere in country' keeps country",
   "files_touched": [
     "project/server (matching)",
     "project/client/js/app.js (suggestions)"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T20:58:08Z",
+  "updated_at": "2026-12-05T21:00:44Z",
   "tokens": {
     "input": 0,
     "output": 0,
