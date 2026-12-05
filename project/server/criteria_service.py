@@ -1,10 +1,21 @@
 """Dynamic criteria definitions and user preference management."""
 
 import json
+import math
 import sqlite3
-from typing import Any, Mapping
+from typing import Any, Mapping, Optional
 
 from .i18n import msg, pick_localized
+
+
+def _parse_finite_float(val: Any) -> Optional[float]:
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        num = float(val)
+    except (ValueError, TypeError):
+        return None
+    return num if math.isfinite(num) else None
 
 
 def list_criteria_grouped(conn: sqlite3.Connection, lang: str) -> list[dict[str, Any]]:
@@ -188,6 +199,19 @@ def save_user_preferences(
         or "home_country" in payload
         or "onboarding_answers" in payload
     ):
+        grade_val = payload.get("grade_avg")
+        budget_val = payload.get("budget_max_eur")
+        parsed_grade = None
+        parsed_budget = None
+        if grade_val is not None:
+            parsed_grade = _parse_finite_float(grade_val)
+            if parsed_grade is None:
+                return 400, {"error": msg("bad_request", lang)}
+        if budget_val is not None:
+            parsed_budget = _parse_finite_float(budget_val)
+            if parsed_budget is None:
+                return 400, {"error": msg("bad_request", lang)}
+
         home_city = payload.get("home_city")
         home_country = payload.get("home_country")
         ob_raw = payload.get("onboarding_answers")
@@ -203,8 +227,8 @@ def save_user_preferences(
             WHERE id = ?
             """,
             (
-                float(payload["grade_avg"]) if payload.get("grade_avg") is not None else None,
-                float(payload["budget_max_eur"]) if payload.get("budget_max_eur") is not None else None,
+                parsed_grade,
+                parsed_budget,
                 str(home_city).strip() if home_city is not None else None,
                 str(home_country).strip().upper()[:3] if home_country is not None else None,
                 ob_json,
@@ -213,16 +237,37 @@ def save_user_preferences(
         )
 
     prefs = payload.get("preferences")
-    if isinstance(prefs, list):
+    if prefs is not None:
+        if not isinstance(prefs, list) or len(prefs) > 200:
+            return 400, {"error": msg("bad_request", lang)}
+        for pref in prefs:
+            if not isinstance(pref, Mapping):
+                return 400, {"error": msg("bad_request", lang)}
         code_map = {
             r["code"]: r["id"]
             for r in conn.execute("SELECT id, code FROM criteria_definitions").fetchall()
         }
         conn.execute("DELETE FROM user_preferences WHERE user_id = ?", (user_id,))
         for pref in prefs:
-            crit_id = pref.get("criterion_id") or code_map.get(pref.get("code"))
-            if not crit_id:
+            raw_crit_id = pref.get("criterion_id") or code_map.get(pref.get("code"))
+            if not raw_crit_id:
                 continue
+            try:
+                crit_id = int(raw_crit_id)
+            except (ValueError, TypeError):
+                return 400, {"error": msg("bad_request", lang)}
+            t_num = _parse_finite_float(pref.get("target_num"))
+            if pref.get("target_num") is not None and t_num is None:
+                return 400, {"error": msg("bad_request", lang)}
+            weight = _parse_finite_float(pref.get("weight", 1.0))
+            if weight is None or weight < 0:
+                return 400, {"error": msg("bad_request", lang)}
+            min_b = _parse_finite_float(pref.get("min_bound"))
+            if pref.get("min_bound") is not None and min_b is None:
+                return 400, {"error": msg("bad_request", lang)}
+            max_b = _parse_finite_float(pref.get("max_bound"))
+            if pref.get("max_bound") is not None and max_b is None:
+                return 400, {"error": msg("bad_request", lang)}
             t_bool = pref.get("target_bool")
             conn.execute(
                 """
@@ -233,13 +278,13 @@ def save_user_preferences(
                 """,
                 (
                     user_id,
-                    int(crit_id),
-                    float(pref["target_num"]) if pref.get("target_num") is not None else None,
+                    crit_id,
+                    t_num,
                     None if t_bool is None else int(bool(t_bool)),
                     pref.get("target_text"),
-                    float(pref.get("weight", 1.0)),
-                    float(pref["min_bound"]) if pref.get("min_bound") is not None else None,
-                    float(pref["max_bound"]) if pref.get("max_bound") is not None else None,
+                    weight,
+                    min_b,
+                    max_b,
                 ),
             )
 

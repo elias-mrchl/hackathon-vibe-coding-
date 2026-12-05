@@ -13,6 +13,9 @@ from . import ai_tutor_stub, auth, config, criteria_service, db, gov_api_service
 from .i18n import msg, resolve_lang
 
 
+MAX_JSON_BODY_BYTES = 1_048_576
+
+
 class UniSupRequestHandler(BaseHTTPRequestHandler):
     """HTTP request router for UniSup REST API and static frontend."""
 
@@ -22,6 +25,10 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:
         return
 
+    def _send_security_headers(self) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+
     def _send_json(self, status: int, payload: Any) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
@@ -30,13 +37,20 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+        self._send_security_headers()
         self.end_headers()
         self.wfile.write(body)
 
     def _read_json(self) -> Optional[dict[str, Any]]:
-        length = int(self.headers.get("Content-Length", "0") or "0")
+        raw_len = self.headers.get("Content-Length", "0") or "0"
+        try:
+            length = int(raw_len)
+        except ValueError:
+            return None
         if length <= 0:
             return {}
+        if length > MAX_JSON_BODY_BYTES:
+            return None
         raw = self.rfile.read(length)
         try:
             data = json.loads(raw.decode("utf-8"))
@@ -49,7 +63,7 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
         rel = "index.html" if req_path in spa_routes else req_path.lstrip("/")
         client_root = config.CLIENT_DIR.resolve()
         target = (client_root / rel).resolve()
-        if not str(target).startswith(str(client_root)) or not target.is_file():
+        if not target.is_relative_to(client_root) or not target.is_file():
             self._send_json(404, {"error": msg("not_found", "en")})
             return
         mime, _ = mimetypes.guess_type(str(target))
@@ -59,6 +73,7 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
+        self._send_security_headers()
         self.end_headers()
         self.wfile.write(data)
 
@@ -108,10 +123,15 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
             if path == "/api/universities":
                 cat_raw = query.get("category_id", [None])[0]
                 pub_raw = query.get("is_public", [None])[0]
+                try:
+                    cat_id = int(cat_raw) if cat_raw else None
+                except ValueError:
+                    self._send_json(400, {"error": msg("bad_request", lang)})
+                    return
                 unis = university_service.list_universities(
                     conn,
                     lang,
-                    category_id=int(cat_raw) if cat_raw else None,
+                    category_id=cat_id,
                     country_code=query.get("country_code", [None])[0],
                     is_public=None if pub_raw is None else (1 if pub_raw.lower() in ("1", "true") else 0),
                     query_text=query.get("q", [None])[0],
@@ -141,6 +161,8 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                 except ValueError:
                     self._send_json(400, {"error": msg("bad_request", lang)})
                     return
+                limit = max(1, min(limit, 100))
+                offset = max(0, offset)
                 q_text = query.get("q", [None])[0]
                 if path == "/api/gov/parcoursup/cartography":
                     self._send_json(
@@ -220,6 +242,9 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                 if not user:
                     self._send_json(401, {"error": msg("unauthorized", lang)})
                     return
+                if user.get("role") != "admin":
+                    self._send_json(403, {"error": "Admin role required"})
+                    return
                 status, body = criteria_service.create_criterion(conn, payload, lang)
                 self._send_json(status, body)
                 return
@@ -227,6 +252,9 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
             if path == "/api/universities":
                 if not user:
                     self._send_json(401, {"error": msg("unauthorized", lang)})
+                    return
+                if user.get("role") != "admin":
+                    self._send_json(403, {"error": "Admin role required"})
                     return
                 status, body = university_service.create_university(conn, payload, lang)
                 self._send_json(status, body)
@@ -238,10 +266,16 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                 return
 
             if path == "/api/gov/parcoursup/sync":
+                if not user:
+                    self._send_json(401, {"error": msg("unauthorized", lang)})
+                    return
+                if user.get("role") != "admin":
+                    self._send_json(403, {"error": "Admin role required"})
+                    return
                 try:
                     summary = gov_api_service.sync_all_parcoursup_datasets(conn, lang=lang)
-                except requests.RequestException as exc:
-                    self._send_json(502, {"error": str(exc)})
+                except requests.RequestException:
+                    self._send_json(502, {"error": "Upstream sync failed"})
                     return
                 self._send_json(200, {"status": "synced", **summary})
                 return

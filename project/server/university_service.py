@@ -1,11 +1,20 @@
 """University categories, directory queries, and detail endpoints."""
 
 import json
+import math
 import sqlite3
 from typing import Any, Mapping, Optional
+from urllib.parse import urlparse
 
 from .gov_api_service import format_parcoursup_row
 from .i18n import msg, pick_localized
+
+
+def _is_valid_http_url(raw: str) -> bool:
+    if not raw:
+        return True
+    parsed = urlparse(raw)
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
 
 
 def list_categories(conn: sqlite3.Connection, lang: str) -> list[dict[str, Any]]:
@@ -200,30 +209,47 @@ def create_university(
     elif cat_id is None:
         return 400, {"error": msg("category_not_found", lang)}
 
-    cur = conn.execute(
-        """
-        INSERT INTO universities
-            (slug, name_en, name_fr, country_code, city, category_id,
-             is_public, acceptance_rate, min_grade, tuition_annual_eur,
-             website, summary_en, summary_fr)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            slug,
-            name_en,
-            name_fr,
-            country_code,
-            city,
-            int(cat_id),
-            1 if payload.get("is_public", True) else 0,
-            float(payload.get("acceptance_rate", 50.0)),
-            float(payload.get("min_grade", 10.0)),
-            float(payload.get("tuition_annual_eur", 0.0)),
-            str(payload.get("website", "")),
-            str(payload.get("summary_en", "")),
-            str(payload.get("summary_fr", "")),
-        ),
-    )
+    website = str(payload.get("website", "")).strip()
+    if not _is_valid_http_url(website):
+        return 400, {"error": msg("bad_request", lang)}
+
+    try:
+        int_cat_id = int(cat_id)
+        acc_rate = float(payload.get("acceptance_rate", 50.0))
+        min_grade = float(payload.get("min_grade", 10.0))
+        tuition = float(payload.get("tuition_annual_eur", 0.0))
+    except (ValueError, TypeError):
+        return 400, {"error": msg("bad_request", lang)}
+    if not (math.isfinite(acc_rate) and math.isfinite(min_grade) and math.isfinite(tuition)):
+        return 400, {"error": msg("bad_request", lang)}
+
+    try:
+        cur = conn.execute(
+            """
+            INSERT INTO universities
+                (slug, name_en, name_fr, country_code, city, category_id,
+                 is_public, acceptance_rate, min_grade, tuition_annual_eur,
+                 website, summary_en, summary_fr)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                slug,
+                name_en,
+                name_fr,
+                country_code,
+                city,
+                int_cat_id,
+                1 if payload.get("is_public", True) else 0,
+                acc_rate,
+                min_grade,
+                tuition,
+                website,
+                str(payload.get("summary_en", "")),
+                str(payload.get("summary_fr", "")),
+            ),
+        )
+    except sqlite3.IntegrityError:
+        return 400, {"error": msg("bad_request", lang)}
     uni_id = int(cur.lastrowid)
 
     crit_values = payload.get("criteria_values")

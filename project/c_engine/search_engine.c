@@ -31,6 +31,8 @@ static int matches_filters(const university_item_t *uni,
 static const criterion_val_t *find_criterion(const university_item_t *uni,
     int crit_id)
 {
+    if (!uni || !uni->criteria || uni->num_criteria <= 0)
+        return NULL;
     for (int i = 0; i < uni->num_criteria; i++) {
         if (uni->criteria[i].criterion_id == crit_id)
             return &uni->criteria[i];
@@ -92,6 +94,8 @@ static double compute_match_score(const university_item_t *uni,
     const criterion_val_t *val = NULL;
 
     *passed = 1;
+    if (q->num_prefs > 0 && !q->prefs)
+        return NEUTRAL_SCORE;
     for (int i = 0; i < q->num_prefs; i++) {
         val = find_criterion(uni, q->prefs[i].criterion_id);
         if (!passes_pref_bounds(val, &q->prefs[i])) {
@@ -134,12 +138,19 @@ static int compare_results(const void *a, const void *b)
 {
     const search_result_t *ra = (const search_result_t *) a;
     const search_result_t *rb = (const search_result_t *) b;
+    int a_nan = isnan(ra->match_score);
+    int b_nan = isnan(rb->match_score);
 
-    if (rb->match_score > ra->match_score)
-        return 1;
-    if (rb->match_score < ra->match_score)
-        return -1;
-    return ra->university_id - rb->university_id;
+    if (a_nan != b_nan)
+        return a_nan ? 1 : -1;
+    if (!a_nan) {
+        if (rb->match_score > ra->match_score)
+            return 1;
+        if (rb->match_score < ra->match_score)
+            return -1;
+    }
+    return (ra->university_id > rb->university_id) -
+        (ra->university_id < rb->university_id);
 }
 
 static void try_add_uni(const university_item_t *uni, const search_query_t *q,

@@ -9,7 +9,31 @@ from typing import Any, Mapping, Optional
 import unicodedata
 
 from . import config
-from .i18n import pick_localized
+from .i18n import msg, pick_localized
+
+_C_INT_MAX = 2_147_483_647
+
+
+def _parse_int_range(val: Any, min_val: int, max_val: int) -> Optional[int]:
+    if isinstance(val, bool):
+        return None
+    try:
+        parsed = int(val)
+    except (ValueError, TypeError):
+        return None
+    if parsed < min_val or parsed > max_val:
+        return None
+    return parsed
+
+
+def _parse_finite_float(val: Any) -> Optional[float]:
+    if isinstance(val, bool):
+        return None
+    try:
+        parsed = float(val)
+    except (ValueError, TypeError):
+        return None
+    return parsed if math.isfinite(parsed) else None
 
 CRIT_TYPE_NUM = 0
 CRIT_TYPE_BOOL = 1
@@ -547,6 +571,23 @@ def run_c_search(
     if lib is None:
         return 503, {"error": "C search engine library not compiled."}
 
+    raw_limit = payload.get("limit", 50)
+    limit = _parse_int_range(raw_limit, 1, 200)
+    if limit is None:
+        return 400, {"error": msg("bad_request", lang)}
+
+    raw_cat = payload.get("category_id")
+    c_category_id = -1
+    if raw_cat is not None:
+        c_category_id = _parse_int_range(raw_cat, 0, _C_INT_MAX)
+        if c_category_id is None:
+            return 400, {"error": msg("bad_request", lang)}
+
+    for list_key in ("diplomas", "fields", "target_cities"):
+        raw_list = payload.get(list_key)
+        if raw_list is not None and (not isinstance(raw_list, list) or len(raw_list) > 50):
+            return 400, {"error": msg("bad_request", lang)}
+
     raw_cat_ids = payload.get("category_ids")
     cat_ids = [int(x) for x in raw_cat_ids if str(x).isdigit()] if isinstance(raw_cat_ids, list) else None
     raw_countries = payload.get("country_codes")
@@ -574,6 +615,11 @@ def run_c_search(
     home_city = str(payload.get("home_city") or (user.get("home_city") if user else "") or "").strip()
     home_norm = _norm_place(home_city)
     max_distance_km = payload.get("max_distance_km")
+    max_d = None
+    if max_distance_km is not None:
+        max_d = _parse_finite_float(max_distance_km)
+        if max_d is None or max_d < 0:
+            return 400, {"error": msg("bad_request", lang)}
     home_coords = _resolve_city_coords(conn, home_city) if home_city else None
     uni_coords = _load_uni_coords(conn, uni_rows) if home_coords else {}
     distances_km: dict[int, float] = {}
@@ -583,8 +629,7 @@ def run_c_search(
             uid = int(u["id"])
             if uid in uni_coords:
                 distances_km[uid] = _haversine_km(hlat, hlon, uni_coords[uid][0], uni_coords[uid][1])
-        if max_distance_km is not None:
-            max_d = float(max_distance_km)
+        if max_d is not None:
             uni_rows = [
                 u for u in uni_rows
                 if (int(u["id"]) in distances_km and distances_km[int(u["id"])] <= max_d)
@@ -596,7 +641,7 @@ def run_c_search(
             ]
             if not uni_rows:
                 return 200, {"engine": "c", "count": 0, "results": []}
-    elif max_distance_km is not None:
+    elif max_d is not None:
         if home_norm:
             uni_rows = [u for u in uni_rows if home_norm in _norm_place(u["city"] or "")]
         elif not target_cities:
@@ -621,15 +666,28 @@ def run_c_search(
     if budget is None and user is not None:
         budget = user.get("budget_max_eur")
 
-    limit = int(payload.get("limit", 50))
+    parsed_grade = -1.0
+    if grade is not None:
+        g_val = _parse_finite_float(grade)
+        if g_val is None:
+            return 400, {"error": msg("bad_request", lang)}
+        parsed_grade = g_val
+
+    parsed_budget = -1.0
+    if budget is not None:
+        b_val = _parse_finite_float(budget)
+        if b_val is None:
+            return 400, {"error": msg("bad_request", lang)}
+        parsed_budget = b_val
+
     prefer_city = str(payload.get("prefer_city") or "").strip().lower()
 
     c_query = CSearchQuery(
-        category_id=int(payload["category_id"]) if payload.get("category_id") is not None else -1,
+        category_id=c_category_id,
         public_filter=-1 if pub_raw is None else (1 if pub_raw else 0),
         country_code=str(payload.get("country_code") or "").strip().upper()[:3].encode("ascii", "ignore"),
-        student_grade=float(grade) if grade is not None else -1.0,
-        max_budget=float(budget) if budget is not None else -1.0,
+        student_grade=parsed_grade,
+        max_budget=parsed_budget,
         max_results=len(uni_rows) if prefer_city else limit,
         num_prefs=num_prefs,
         prefs=c_prefs,

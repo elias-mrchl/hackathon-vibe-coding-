@@ -1578,8 +1578,18 @@
     document.body.appendChild(scrim);
 
     try {
-      const res = await api.request(`/api/universities/${uniId}`);
+      const safeHref = (raw) => {
+        if (!raw) return null;
+        try {
+          const parsed = new URL(String(raw), window.location.origin);
+          return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
+        } catch {
+          return null;
+        }
+      };
+      const res = await api.request(`/api/universities/${encodeURIComponent(uniId)}`);
       const u = res.university;
+      const websiteHref = safeHref(u.website);
       box.innerHTML = "";
       box.append(
         el("div", { class: "modal-head" }, [
@@ -1601,10 +1611,10 @@
             el("li", {}, [el("span", { text: "Tuition / yr" }), el("strong", { class: "tabular", text: `€${u.tuition_annual_eur}` })]),
             el("li", {}, [el("span", { text: "Acceptance rate" }), el("strong", { class: "tabular", text: `${u.acceptance_rate}%` })]),
             el("li", {}, [el("span", { text: "Estimated min grade" }), el("strong", { class: "tabular", text: `${u.min_grade} / 20` })]),
-            u.website
+            websiteHref
               ? el("li", {}, [
                   el("span", { text: "Website" }),
-                  el("a", { href: u.website, target: "_blank", rel: "noopener noreferrer", style: "color:var(--blue-primary); font-weight:600;", text: t("sug_website") }),
+                  el("a", { href: websiteHref, target: "_blank", rel: "noopener noreferrer", style: "color:var(--blue-primary); font-weight:600;", text: t("sug_website") }),
                 ])
               : null,
           ].filter(Boolean)),
@@ -2336,11 +2346,18 @@
               const geo = r.g_olocalisation_des_formations;
               if (!geo || typeof geo.lat !== "number" || typeof geo.lon !== "number") return;
               const marker = L.marker([geo.lat, geo.lon]).addTo(map);
+              let psupHref = null;
+              if (r.lien_form_psup) {
+                try {
+                  const u = new URL(String(r.lien_form_psup), window.location.origin);
+                  if (u.protocol === "http:" || u.protocol === "https:") psupHref = u.href;
+                } catch {}
+              }
               const popupNode = el("div", {}, [
                 el("strong", { style: "display:block;", text: r.g_ea_lib_vx || "—" }),
                 el("span", { style: "display:block;font-size:12px;", text: r.lib_for_voe_ins || r.fili || "" }),
-                r.lien_form_psup
-                  ? el("a", { href: r.lien_form_psup, target: "_blank", rel: "noopener noreferrer", text: "Parcoursup →" })
+                psupHref
+                  ? el("a", { href: psupHref, target: "_blank", rel: "noopener noreferrer", text: "Parcoursup →" })
                   : null,
               ].filter(Boolean));
               marker.bindPopup(popupNode);

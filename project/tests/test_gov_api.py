@@ -320,12 +320,24 @@ class GovApiServiceTest(unittest.TestCase):
                     {"dataset_id": gov_api_service.PARCOURSUP_APPRENTICE_DATASET, "title": "Apprentissage", "records_count": 1},
                     {"dataset_id": gov_api_service.PARCOURSUP_SPECIALTY_DATASET, "title": "Specialites", "records_count": 1},
                 ]
+                from project.server import auth, db as server_db
+
+                with server_db.get_connection(db_path) as conn:
+                    _, reg_body = auth.register_user(
+                        conn,
+                        {"email": "admin_gov@example.com", "password": "Password123!", "full_name": "Admin"},
+                        "en",
+                    )
+                    conn.execute("UPDATE users SET role = 'admin' WHERE id = ?", (reg_body["user"]["id"],))
+                    conn.commit()
+                    admin_token = reg_body["token"]
+
                 with patch("project.server.gov_api_service.fetch_parcoursup_catalog", return_value=fake_catalog):
                     with patch("project.server.gov_api_service.download_all_parcoursup_records", side_effect=fake_download):
                         req = Request(
                             f"{base_url}/api/gov/parcoursup/sync",
                             data=b"{}",
-                            headers={"Content-Type": "application/json"},
+                            headers={"Content-Type": "application/json", "Authorization": f"Bearer {admin_token}"},
                             method="POST",
                         )
                         with urlopen(req) as resp:

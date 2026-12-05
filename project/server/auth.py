@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
 import json
+import math
 import secrets
 import sqlite3
 from typing import Any, Mapping, Optional
@@ -12,6 +13,23 @@ from . import config
 from .i18n import msg, normalize_lang
 
 PBKDF2_ITERATIONS = 120_000
+MAX_PASSWORD_LENGTH = 256
+_DUMMY_SALT = "0" * 32
+
+
+def _parse_optional_finite_float(value: Any) -> tuple[bool, Optional[float]]:
+    """Parse an optional finite float; returns (is_valid, parsed_value)."""
+    if value is None:
+        return True, None
+    if isinstance(value, bool):
+        return False, None
+    try:
+        parsed = float(value)
+    except (ValueError, TypeError):
+        return False, None
+    if not math.isfinite(parsed):
+        return False, None
+    return True, parsed
 
 
 def _hash_password(password: str, salt: str) -> str:
@@ -80,6 +98,13 @@ def register_user(
         return 400, {"error": msg("invalid_email", lang)}
     if len(password) < 6:
         return 400, {"error": msg("weak_password", lang)}
+    if len(password) > MAX_PASSWORD_LENGTH:
+        return 400, {"error": msg("bad_request", lang)}
+
+    ok_grade, parsed_grade = _parse_optional_finite_float(payload.get("grade_avg"))
+    ok_budget, parsed_budget = _parse_optional_finite_float(payload.get("budget_max_eur"))
+    if not ok_grade or not ok_budget:
+        return 400, {"error": msg("bad_request", lang)}
 
     existing = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
     if existing:
@@ -91,8 +116,6 @@ def register_user(
     full_name = str(payload.get("full_name", "")).strip()
     home_country = str(payload.get("home_country", "")).strip().upper()[:3]
     home_city = str(payload.get("home_city", "")).strip()
-    grade_avg = payload.get("grade_avg")
-    budget_max = payload.get("budget_max_eur")
 
     cur = conn.execute(
         """
@@ -107,8 +130,8 @@ def register_user(
             salt,
             full_name,
             pref_lang,
-            float(grade_avg) if grade_avg is not None else None,
-            float(budget_max) if budget_max is not None else None,
+            parsed_grade,
+            parsed_budget,
             home_country,
             home_city,
         ),
@@ -136,9 +159,12 @@ def login_user(
     password = str(payload.get("password", ""))
     if not email or not password:
         return 400, {"error": msg("missing_credentials", lang)}
+    if len(password) > MAX_PASSWORD_LENGTH:
+        return 401, {"error": msg("invalid_login", lang)}
 
     user_row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
     if not user_row:
+        _hash_password(password, _DUMMY_SALT)
         return 401, {"error": msg("invalid_login", lang)}
 
     candidate_hash = _hash_password(password, user_row["password_salt"])

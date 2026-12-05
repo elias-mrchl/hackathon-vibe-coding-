@@ -173,6 +173,11 @@ class UniSupApiTest(unittest.TestCase):
         self.__class__.token = login["token"]
 
     def test_04_dynamic_criteria_and_c_search(self) -> None:
+        from project.server import db as server_db
+
+        with server_db.get_connection(self.__class__.db_path) as conn:
+            conn.execute("UPDATE users SET role = 'admin'")
+            conn.commit()
         token = self.__class__.token
 
         # Add a brand new criterion at runtime without touching schema or C code
