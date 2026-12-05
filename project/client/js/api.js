@@ -19,7 +19,7 @@ window.UniSupApi = (function () {
   }
 
   function setLang(lang) {
-    localStorage.setItem(LANG_KEY, lang);
+    localStorage.setItem(LANG_KEY, lang === "fr" ? "fr" : "en");
   }
 
   async function request(path, options = {}) {
@@ -40,4 +40,3 @@ window.UniSupApi = (function () {
 
   return { getToken, setToken, getLang, setLang, request };
 })();
-

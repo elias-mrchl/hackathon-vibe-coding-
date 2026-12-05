@@ -45,7 +45,8 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
         return data if isinstance(data, dict) else None
 
     def _serve_static(self, req_path: str) -> None:
-        rel = "index.html" if req_path in ("", "/") else req_path.lstrip("/")
+        spa_routes = {"", "/", "/login", "/register", "/onboarding", "/account", "/explore", "/tutor"}
+        rel = "index.html" if req_path in spa_routes else req_path.lstrip("/")
         client_root = config.CLIENT_DIR.resolve()
         target = (client_root / rel).resolve()
         if not str(target).startswith(str(client_root)) or not target.is_file():

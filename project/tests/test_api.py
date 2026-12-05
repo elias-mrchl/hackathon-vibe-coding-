@@ -65,11 +65,20 @@ class UniSupApiTest(unittest.TestCase):
 
         status, html = self._req("/")
         self.assertEqual(status, 200)
-        self.assertIn("UniSup", html)
+        self.assertIn("UNISUP", html)
+
+        for route in ("/login", "/register", "/onboarding", "/account", "/explore", "/tutor"):
+            r_status, r_html = self._req(route)
+            self.assertEqual(r_status, 200)
+            self.assertIn("UNISUP", r_html)
+
+        status, svg = self._req("/assets/hero-grid.svg")
+        self.assertEqual(status, 200)
+        self.assertIn("<svg", svg)
 
         status, css = self._req("/css/base.css")
         self.assertEqual(status, 200)
-        self.assertIn("body", css)
+        self.assertIn("--blue-primary", css)
 
         status, _ = self._req("/../../.env.example")
         self.assertEqual(status, 404)
