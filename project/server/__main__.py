@@ -7,5 +7,6 @@ if __name__ == "__main__":
     db.init_db()
     with db.get_connection() as conn:
         seed_data.seed_demo_universities(conn)
+        conn.commit()
     main()
 
