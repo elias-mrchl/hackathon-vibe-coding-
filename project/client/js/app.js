@@ -2495,53 +2495,56 @@
     } else if (q.type === "city_multi") {
       bodyControl = buildCityMultiAutocomplete(ob, refreshProgressBar);
     } else {
-      const optionsWrap = el("div", { class: `ob-options ${q.cols === 2 ? "cols-2" : ""} ${q.scrollable ? "scrollable" : ""}` });
+      const optionsWrap = el("div", {
+        class: `ob-options ${q.cols === 2 ? "cols-2" : ""} ${q.scrollable ? "scrollable" : ""}`,
+        role: q.multi ? "group" : "radiogroup",
+      });
       q.options.forEach((opt) => {
         const val = ob.answers[q.key];
         const isChecked = q.multi ? val.includes(opt.value) : val === opt.value;
-        const input = el("input", {
-          type: "checkbox",
-          name: q.key,
-          value: opt.value,
-        });
-        input.checked = isChecked;
 
-        const label = el("label", { class: `ob-option ${isChecked ? "checked" : ""}` }, [
-          input,
+        const optBtn = el("button", {
+          type: "button",
+          class: `ob-option ${isChecked ? "checked" : ""}`,
+          role: q.multi ? "checkbox" : "radio",
+          "aria-checked": String(isChecked),
+          "data-value": opt.value,
+          onClick: () => {
+            if (q.multi) {
+              const arr = ob.answers[q.key];
+              const nextChecked = !arr.includes(opt.value);
+              if (nextChecked) {
+                arr.push(opt.value);
+              } else {
+                ob.answers[q.key] = arr.filter((item) => item !== opt.value);
+              }
+              if (["housing_prefs", "academic_extras", "class_env", "loc_vibe"].includes(q.key)) {
+                sanitizeDependentAnswers(ob.answers);
+                ob.dir = "";
+                renderRoute();
+                return;
+              }
+              optBtn.classList.toggle("checked", nextChecked);
+              optBtn.setAttribute("aria-checked", String(nextChecked));
+            } else {
+              const nextChecked = ob.answers[q.key] !== opt.value;
+              ob.answers[q.key] = nextChecked ? opt.value : "";
+              optionsWrap.querySelectorAll(".ob-option").forEach((node) => {
+                const active = node === optBtn && nextChecked;
+                node.classList.toggle("checked", active);
+                node.setAttribute("aria-checked", String(active));
+              });
+            }
+            refreshProgressBar();
+          },
+        }, [
           el("span", { class: "ob-option-text" }, [
             el("span", { class: "ob-option-title", text: opt.label }),
             opt.sub ? el("span", { class: "ob-option-sub", text: opt.sub }) : null,
           ].filter(Boolean)),
         ]);
 
-        input.addEventListener("change", () => {
-          if (q.multi) {
-            const arr = ob.answers[q.key];
-            if (input.checked) {
-              if (!arr.includes(opt.value)) arr.push(opt.value);
-            } else {
-              ob.answers[q.key] = arr.filter((item) => item !== opt.value);
-            }
-            if (["housing_prefs", "academic_extras", "class_env", "loc_vibe"].includes(q.key)) {
-              sanitizeDependentAnswers(ob.answers);
-              ob.dir = "";
-              renderRoute();
-              return;
-            }
-            label.classList.toggle("checked", input.checked);
-          } else {
-            ob.answers[q.key] = input.checked ? opt.value : "";
-            optionsWrap.querySelectorAll(".ob-option").forEach((node) => {
-              const cb = node.querySelector("input");
-              const active = cb === input && input.checked;
-              cb.checked = active;
-              node.classList.toggle("checked", active);
-            });
-          }
-          refreshProgressBar();
-        });
-
-        optionsWrap.appendChild(label);
+        optionsWrap.appendChild(optBtn);
       });
       bodyControl = optionsWrap;
     }

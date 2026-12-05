@@ -249,9 +249,11 @@
   color: #93c5fd;
 }
 
-:root[data-theme="dark"] .ob-option:hover {
-  background-color: var(--bg-muted);
-  border-color: var(--ink-secondary);
+@media (hover: hover) {
+  :root[data-theme="dark"] .ob-option:hover {
+    background-color: var(--bg-muted);
+    border-color: var(--ink-secondary);
+  }
 }
 
 :root[data-theme="dark"] .ob-option.checked {
