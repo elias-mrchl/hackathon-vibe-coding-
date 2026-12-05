@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Fix distance filtering, fallback order, and Parcoursup category inference",
+  "status": "DONE",
+  "current_task": "Fixed Lille distance fallback, proximity ranking, and Parcoursup university category inference",
   "files_touched": [
     "project/client/js/app.js project/server/search_bridge.py project/server/gov_api_service.py project/tests/test_api.py"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T13:27:04Z",
+  "updated_at": "2026-12-05T13:28:04Z",
   "tokens": {
     "input": 0,
     "output": 0,
