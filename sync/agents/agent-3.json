@@ -1,15 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Search: distance limit no longer falls back to all of Europe (country fallback), 'anywhere in country' keeps country",
+  "status": "IN_PROGRESS",
+  "current_task": "Search: stop returning lycées as universities",
   "files_touched": [
-    "project/server (matching)",
-    "project/client/js/app.js (suggestions)"
+    "project/server/search_bridge.py"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T21:00:44Z",
+  "updated_at": "2026-12-05T21:06:42Z",
   "tokens": {
     "input": 0,
     "output": 0,
