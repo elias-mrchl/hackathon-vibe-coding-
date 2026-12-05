@@ -137,6 +137,16 @@ class FrontendI18nTest(unittest.TestCase):
             missing = used - set(self.dicts[code].keys())
             self.assertFalse(missing, f"{code} missing index.html keys: {missing}")
 
+    def test_app_js_keys_and_flags_cover_all_languages(self) -> None:
+        app = (REPO_ROOT / "project" / "client" / "js" / "app.js").read_text(encoding="utf-8")
+        used = set(re.findall(r'\bt\(["\']([a-zA-Z0-9_]+)["\']', app)) - {"sug_band_"}
+        self.assertTrue(used)
+        for code in config.SUPPORTED_LANGS:
+            missing = used - set(self.dicts[code].keys())
+            self.assertFalse(missing, f"{code} missing app.js keys: {missing}")
+        flags = set(re.findall(r"^\s+([a-z]{2}):\s*'<", app, flags=re.M))
+        self.assertEqual(flags, set(config.SUPPORTED_LANGS))
+
 
 if __name__ == "__main__":
     unittest.main()
