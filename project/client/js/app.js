@@ -679,8 +679,103 @@
       ]),
     ]);
 
+    const whyBand = el("section", { class: "band" }, [
+      el("div", { class: "container band-split" }, [
+        el("div", { class: "why-copy" }, [
+          el("div", { class: "kicker", text: t("land_why_kicker") }),
+          el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_why_title") }),
+          el("p", { text: t("land_why_p1") }),
+          el("p", { text: t("land_why_p2") }),
+        ]),
+        el("ul", { class: "fact-list" }, [
+          [t("land_do_1_t"), t("land_do_1_d")],
+          [t("land_do_2_t"), t("land_do_2_d")],
+          [t("land_do_3_t"), t("land_do_3_d")],
+          [t("land_do_4_t"), t("land_do_4_d")],
+        ].map(([title, desc]) =>
+          el("li", { class: "fact-item" }, [
+            el("strong", { text: title }),
+            el("span", { text: desc }),
+          ])
+        )),
+      ]),
+    ]);
+
+    const helpCards = [
+      {
+        title: t("land_h1_t"),
+        desc: t("land_h1_d"),
+        icon: svgIcon([
+          ["rect", { x: "5", y: "4", width: "14", height: "16", rx: "2" }],
+          ["path", { d: "M9 2h6" }],
+        ], 20, 2),
+      },
+      {
+        title: t("land_h2_t"),
+        desc: t("land_h2_d"),
+        icon: svgIcon([
+          ["circle", { cx: "11", cy: "11", r: "8" }],
+          ["line", { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }],
+        ], 20, 2),
+      },
+      {
+        title: t("land_h3_t"),
+        desc: t("land_h3_d"),
+        icon: svgIcon([
+          ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" }],
+        ], 20, 2),
+      },
+    ];
+
+    const helpBand = el("section", { class: "band" }, [
+      el("div", { class: "container" }, [
+        el("div", { class: "kicker kicker-green", text: t("land_help_kicker") }),
+        el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_help_title") }),
+        el("div", { class: "help-grid" }, helpCards.map((item) =>
+          el("div", { class: "help-col" }, [
+            el("div", { class: "help-col-head" }, [item.icon, el("h3", { text: item.title })]),
+            el("p", { text: item.desc }),
+          ])
+        )),
+      ]),
+    ]);
+
+    const ctaBand = el("section", { class: "band" }, [
+      el("div", { class: "container" }, [
+        el("div", { class: "band-cta-box" }, [
+          el("div", {}, [
+            el("h2", { style: "font-size:24px;", text: t("land_cta_title") }),
+            el("p", { text: t("land_cta_desc") }),
+          ]),
+          el("div", { style: "display:flex; gap:12px; flex-wrap:wrap;" }, [
+            el("a", {
+              href: state.user ? "/onboarding" : "/register",
+              class: "btn btn-primary",
+              text: state.user ? t("acc_re_onboard") : t("hero_cta_primary"),
+              onClick: (e) => {
+                e.preventDefault();
+                navigate(state.user ? "/onboarding" : "/register");
+              },
+            }),
+            el("a", {
+              href: "/explore",
+              class: "btn btn-secondary",
+              text: t("hero_cta_secondary"),
+              onClick: (e) => {
+                e.preventDefault();
+                navigate("/explore");
+              },
+            }),
+          ]),
+        ]),
+      ]),
+    ]);
+
     root.appendChild(hero);
     root.appendChild(howBand);
+    root.appendChild(whyBand);
+    root.appendChild(helpBand);
+    root.appendChild(ctaBand);
   }
 
   /* ---------------- LOGIN PAGE (/login) ---------------- */
