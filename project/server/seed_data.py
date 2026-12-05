@@ -81,6 +81,55 @@ UNIVERSITY_CATEGORIES = [
         "Accredited remote, hybrid, and lifelong-learning universities.",
         "Universités accréditées proposant des cursus à distance ou hybrides.",
     ),
+    (
+        "law_political",
+        "Law, Political Science & Public Affairs (IEP)",
+        "Sciences politiques, Droit & Administration (IEP)",
+        "Institutes of political studies, law faculties, and public-administration schools.",
+        "Instituts d'études politiques (Sciences Po / IEP), facultés de droit et administration.",
+    ),
+    (
+        "teacher_education",
+        "Education & Teacher Training (INSPE)",
+        "Éducation, Enseignement & INSPE",
+        "Schools of education, pedagogy, and teacher certification.",
+        "Instituts nationaux supérieurs du professorat et de l'éducation.",
+    ),
+    (
+        "agricultural_vet",
+        "Agronomy, Environment & Veterinary School",
+        "École d'agronomie, environnement & vétérinaire",
+        "Agricultural sciences, forestry, food engineering, and veterinary institutes.",
+        "Écoles d'ingénieurs agronomes, sciences du vivant et écoles vétérinaires.",
+    ),
+    (
+        "hospitality_tourism",
+        "Hospitality, Culinary & Tourism School",
+        "École hôtelière, gastronomie & tourisme",
+        "Hotel management, culinary arts, and international tourism schools.",
+        "Écoles de management hôtelier, arts culinaires et tourisme.",
+    ),
+    (
+        "social_work",
+        "Social Work & Humanities Institute (EFTS)",
+        "Institut du travail social & humanités (EFTS)",
+        "Social work, specialized education, and community care institutes.",
+        "Établissements de formation en travail social et accompagnement éducatif.",
+    ),
+    (
+        "journalism_media",
+        "Journalism, Communication & Film School",
+        "École de journalisme, communication & audiovisuel",
+        "Accredited journalism, media production, and communication schools.",
+        "Écoles reconnues de journalisme, communication, cinéma et médias.",
+    ),
+    (
+        "sports_staps",
+        "Sports Sciences & Coaching Institute (STAPS)",
+        "Sciences du sport & STAPS",
+        "Sports science faculties, athletic training, and physical-education schools.",
+        "UFR STAPS, management du sport et centres d'entraînement sportif.",
+    ),
 ]
 
 CRITERIA_GROUPS = [

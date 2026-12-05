@@ -1,5 +1,31 @@
 (function () {
   const api = window.UniSupApi;
+  function defaultOnboardingAnswers() {
+    return {
+      countries: [],
+      tuition_range: "",
+      total_budget: "",
+      aid_options: [],
+      salary_range: "",
+      career_support: [],
+      career_path: "",
+      sector: "",
+      category_codes: [],
+      teaching_style: "",
+      assessment_method: "",
+      academic_extras: [],
+      intl_mobility: [],
+      intl_ratio: "",
+      grade_range: "",
+      entry_style: [],
+      class_env: [],
+      loc_vibe: [],
+      housing_prefs: [],
+      campus_facilities: [],
+      student_life: [],
+    };
+  }
+
   const state = {
     user: null,
     categories: [],
@@ -12,18 +38,7 @@
       done: false,
       loading: false,
       suggestions: null,
-      answers: {
-        countries: [],
-        grade_range: "",
-        total_budget: "",
-        aid_options: [],
-        category_codes: [],
-        learn_prefs: [],
-        career_prefs: [],
-        intl_prefs: [],
-        loc_prefs: [],
-        campus_prefs: [],
-      },
+      answers: defaultOnboardingAnswers(),
     },
     exploreTab: "unisup",
   };
@@ -35,18 +50,7 @@
       done: false,
       loading: false,
       suggestions: null,
-      answers: {
-        countries: [],
-        grade_range: "",
-        total_budget: "",
-        aid_options: [],
-        category_codes: [],
-        learn_prefs: [],
-        career_prefs: [],
-        intl_prefs: [],
-        loc_prefs: [],
-        campus_prefs: [],
-      },
+      answers: defaultOnboardingAnswers(),
     };
   }
 
@@ -526,145 +530,327 @@
 
   function getOnboardingQuestions() {
     const fr = api.getLang() === "fr";
-    const catCodes = [
-      "public_university",
+    const specializedCodes = [
       "engineering_school",
       "business_school",
       "applied_sciences",
       "grande_ecole",
       "medical_health",
+      "law_political",
       "vocational_alternance",
       "art_conservatory",
+      "agricultural_vet",
+      "journalism_media",
+      "hospitality_tourism",
+      "teacher_education",
+      "social_work",
+      "sports_staps",
+      "research_institute",
+      "open_online",
     ];
-    const catOpts = catCodes
-      .map((code) => {
-        const cat = state.categories.find((c) => c.code === code);
-        return cat ? { value: code, label: cat.name } : null;
-      })
-      .filter(Boolean);
+    const catOpts = [
+      {
+        value: "general_university",
+        label: fr ? "Université généraliste (Licence / Bachelor / Master)" : "General University (Bachelor / Master)",
+      },
+      ...specializedCodes
+        .map((code) => {
+          const cat = state.categories.find((c) => c.code === code);
+          return cat ? { value: code, label: cat.name } : null;
+        })
+        .filter(Boolean),
+      ...state.categories
+        .filter((c) => !specializedCodes.includes(c.code) && c.code !== "public_university" && c.code !== "private_university")
+        .map((c) => ({ value: c.code, label: c.name })),
+    ];
 
     return [
       {
         key: "countries",
         type: "country_autofill",
+        kicker: fr ? "Localisation" : "Location & Distance",
         title: t("q_country_title"),
         desc: t("q_country_desc"),
       },
       {
-        key: "grade_range",
+        key: "tuition_range",
         multi: false,
         cols: 2,
-        title: t("q_grade_title"),
-        desc: t("q_grade_desc"),
+        kicker: fr ? "Financement & Aides" : "Finances & Aid",
+        title: t("q_tuition_title"),
+        desc: t("q_tuition_desc"),
         options: [
-          { value: "high", label: "16 – 20 / 20", sub: fr ? "Mention Très Bien / Excellent" : "Top honors" },
-          { value: "good", label: "13 – 15.9 / 20", sub: fr ? "Mention Assez Bien / Bien" : "Above average" },
-          { value: "pass", label: "10 – 12.9 / 20", sub: fr ? "Niveau moyen / admis" : "Passing average" },
-          { value: "unsure", label: fr ? "Pas encore sûr" : "Not sure yet", sub: fr ? "Laisser ouvert" : "Skip grade estimate" },
+          { value: "500", label: fr ? "Moins de 500 € / an" : "Under €500 / yr", sub: fr ? "Public / gratuit" : "Public / free" },
+          { value: "3000", label: fr ? "500 € – 3 000 € / an" : "€500 – €3,000 / yr", sub: fr ? "Frais modérés" : "Low tuition" },
+          { value: "10000", label: fr ? "3 000 € – 10 000 € / an" : "€3,000 – €10,000 / yr", sub: fr ? "Écoles privées" : "Mid-range private" },
+          { value: "any", label: fr ? "10 000 €+ / Tout budget" : "€10,000+ / Any", sub: fr ? "Toutes écoles" : "All schools" },
         ],
       },
       {
         key: "total_budget",
         multi: false,
         cols: 2,
+        kicker: fr ? "Financement & Aides" : "Finances & Aid",
         title: t("q_total_budget_title"),
         desc: t("q_total_budget_desc"),
         options: [
-          { value: "8000", label: fr ? "Moins de 8 000 € / an" : "Under €8,000 / yr", sub: fr ? "Frais publics + ville abordable" : "Public fees + affordable town" },
-          { value: "13000", label: fr ? "8 000 € – 13 000 € / an" : "€8,000 – €13,000 / yr", sub: fr ? "Budget étudiant standard" : "Standard student budget" },
-          { value: "20000", label: fr ? "13 000 € – 20 000 € / an" : "€13,000 – €20,000 / yr", sub: fr ? "Grandes villes / écoles privées" : "Big cities / private schools" },
-          { value: "any", label: fr ? "20 000 €+ / Tout budget" : "€20,000+ / Any budget", sub: fr ? "Aucune limite" : "Show all budgets" },
+          { value: "8000", label: fr ? "Moins de 8 000 € / an" : "Under €8,000 / yr", sub: fr ? "Ville abordable" : "Affordable city" },
+          { value: "13000", label: fr ? "8 000 € – 13 000 € / an" : "€8,000 – €13,000 / yr", sub: fr ? "Budget standard" : "Standard budget" },
+          { value: "20000", label: fr ? "13 000 € – 20 000 € / an" : "€13,000 – €20,000 / yr", sub: fr ? "Grandes métropoles" : "Major cities" },
+          { value: "any", label: fr ? "20 000 €+ / Aucune limite" : "€20,000+ / No limit", sub: fr ? "Tout inclure" : "Include all" },
         ],
       },
       {
         key: "aid_options",
         multi: true,
         cols: 2,
+        kicker: fr ? "Financement & Aides" : "Finances & Aid",
         title: t("q_aid_title"),
         desc: t("q_aid_desc"),
         options: [
-          { value: "low_tuition", label: fr ? "Frais de scolarité < 500 €/an" : "Low tuition (under €500/yr)" },
-          { value: "scholarships", label: fr ? "Bourses sociales ou au mérite" : "Need-based grants & scholarships" },
-          { value: "alternance", label: fr ? "Alternance (salaire + zéro frais)" : "Work-study / alternance" },
-          { value: "part_time", label: fr ? "Jobs étudiants sur place" : "Part-time student jobs nearby" },
+          { value: "need_aid", label: fr ? "Bourses sur critères sociaux" : "Need-based grants" },
+          { value: "merit", label: fr ? "Bourses au mérite" : "Merit scholarships" },
+          { value: "alternance", label: fr ? "Alternance (salaire + frais payés)" : "Work-study (alternance)" },
+          { value: "part_time", label: fr ? "Jobs étudiants sur place" : "Part-time student jobs" },
+          { value: "hardship", label: fr ? "Fonds d'aide d'urgence" : "Emergency hardship funds" },
+        ],
+      },
+      {
+        key: "salary_range",
+        multi: false,
+        cols: 2,
+        kicker: fr ? "Carrière & ROI" : "Future Career & ROI",
+        title: t("q_salary_title"),
+        desc: t("q_salary_desc"),
+        options: [
+          { value: "28000", label: "28 000 €+ / an" },
+          { value: "35000", label: "35 000 €+ / an" },
+          { value: "45000", label: "45 000 €+ / an" },
+          { value: "60000", label: "60 000 €+ / an" },
+        ],
+      },
+      {
+        key: "career_support",
+        multi: true,
+        cols: 2,
+        kicker: fr ? "Carrière & ROI" : "Future Career & ROI",
+        title: t("q_career_sup_title"),
+        desc: t("q_career_sup_desc"),
+        options: [
+          { value: "fast_job", label: fr ? "Insertion rapide (90%+ à 6 mois)" : "90%+ job placement in 6 months" },
+          { value: "internships", label: fr ? "Stages obligatoires & accompagnés" : "Mandatory paid internships" },
+          { value: "alumni", label: fr ? "Réseau alumni & mentorat" : "Strong alumni network" },
+          { value: "recruiting", label: fr ? "Forums entreprises sur le campus" : "On-campus recruiting fairs" },
+          { value: "startups", label: fr ? "Incubateur & entrepreneuriat" : "Startup incubators" },
+        ],
+      },
+      {
+        key: "career_path",
+        multi: false,
+        cols: 2,
+        kicker: fr ? "Carrière & ROI" : "Future Career & ROI",
+        title: t("q_career_path_title"),
+        desc: t("q_career_path_desc"),
+        options: [
+          { value: "prestige_driven", label: fr ? "Prestige & management" : "Prestige & leadership" },
+          { value: "skill_portfolio_driven", label: fr ? "Compétences pratiques & projets" : "Hands-on skills & portfolio" },
+          { value: "research_academic", label: fr ? "Recherche, Master ou Doctorat" : "Research, Master's or PhD" },
+          { value: "balanced", label: fr ? "Parcours polyvalent" : "Balanced across paths" },
+        ],
+      },
+      {
+        key: "sector",
+        multi: false,
+        cols: 1,
+        kicker: fr ? "Statut de l'établissement" : "Institution Sector",
+        title: t("q_sector_title"),
+        desc: t("q_sector_desc"),
+        options: [
+          { value: "public", label: fr ? "Public (financé par l'État)" : "Public (state-funded)" },
+          { value: "private", label: fr ? "Privé" : "Private" },
+          { value: "any", label: fr ? "Les deux / Peu importe" : "Both / No preference" },
         ],
       },
       {
         key: "category_codes",
         multi: true,
         cols: 2,
+        scrollable: true,
+        kicker: fr ? "Études & Pédagogie" : "Academics & Structure",
         title: t("q_cat_title"),
         desc: t("q_cat_desc"),
         options: catOpts,
       },
       {
-        key: "learn_prefs",
+        key: "teaching_style",
+        multi: false,
+        cols: 1,
+        kicker: fr ? "Études & Pédagogie" : "Academics & Structure",
+        title: t("q_teach_title"),
+        desc: t("q_teach_desc"),
+        options: [
+          { value: "hands_on_project", label: fr ? "Projets concrets & travaux pratiques" : "Hands-on projects & workshops" },
+          { value: "theoretical_lecture", label: fr ? "Cours magistraux & théorie solide" : "Lectures & deep theory" },
+          { value: "flipped_hybrid", label: fr ? "Pédagogie hybride / classe inversée" : "Mixed / flipped classroom" },
+        ],
+      },
+      {
+        key: "assessment_method",
+        multi: false,
+        cols: 1,
+        kicker: fr ? "Études & Pédagogie" : "Academics & Structure",
+        title: t("q_assess_title"),
+        desc: t("q_assess_desc"),
+        options: [
+          { value: "continuous_projects", label: fr ? "Contrôle continu & projets" : "Continuous coursework & projects" },
+          { value: "final_exams", label: fr ? "Examens finaux" : "Final exams" },
+          { value: "mixed", label: fr ? "Un mélange des deux" : "A mix of both" },
+        ],
+      },
+      {
+        key: "academic_extras",
         multi: true,
         cols: 2,
-        title: t("q_learn_title"),
-        desc: t("q_learn_desc"),
+        kicker: fr ? "Études & Pédagogie" : "Academics & Structure",
+        title: t("q_acad_extra_title"),
+        desc: t("q_acad_extra_desc"),
         options: [
-          { value: "hands_on", label: fr ? "Projets pratiques & contrôle continu" : "Hands-on projects & coursework" },
-          { value: "lectures", label: fr ? "Cours magistraux & examens" : "Lectures & formal exams" },
-          { value: "english", label: fr ? "Cours en anglais" : "English-taught tracks" },
+          { value: "english", label: fr ? "Cours en anglais" : "English-taught" },
           { value: "bilingual", label: fr ? "Cursus bilingue" : "Bilingual tracks" },
-          { value: "small_class", label: fr ? "Petites promos (< 45 étudiants)" : "Small classes (< 45 students)" },
-          { value: "research", label: fr ? "Accès recherche dès la licence" : "Undergraduate research labs" },
+          { value: "local", label: fr ? "Langue locale" : "Local language" },
+          { value: "double_major", label: fr ? "Doubles licences & mineures" : "Double majors & minors" },
+          { value: "research", label: fr ? "Recherche dès la licence" : "Undergrad research labs" },
+          { value: "electives", label: fr ? "Libre choix de modules" : "Flexible elective courses" },
         ],
       },
       {
-        key: "career_prefs",
+        key: "intl_mobility",
         multi: true,
         cols: 2,
-        title: t("q_career_title"),
-        desc: t("q_career_desc"),
+        kicker: fr ? "International & Mobilité" : "International & Mobility",
+        title: t("q_intl_mob_title"),
+        desc: t("q_intl_mob_desc"),
         options: [
-          { value: "high_salary", label: fr ? "Salaire de sortie élevé (40k €+)" : "High starting salary (€40k+)" },
-          { value: "fast_job", label: fr ? "Emploi rapide à 6 mois (90%+)" : "Fast job placement (90%+)" },
-          { value: "internships", label: fr ? "Stages obligatoires & forums" : "Paid internships & job fairs" },
-          { value: "alumni", label: fr ? "Réseau alumni & incubateur" : "Strong alumni & startups" },
-          { value: "further_study", label: fr ? "Poursuite Master / Doctorat" : "Pathways to Master's / PhD" },
-        ],
-      },
-      {
-        key: "intl_prefs",
-        multi: true,
-        cols: 2,
-        title: t("q_intl_title"),
-        desc: t("q_intl_desc"),
-        options: [
-          { value: "erasmus", label: fr ? "Échanges Erasmus+ nombreux" : "Strong Erasmus+ network" },
+          { value: "erasmus", label: fr ? "Réseau Erasmus+ étendu" : "Strong Erasmus+ network" },
           { value: "double_degree", label: fr ? "Doubles diplômes internationaux" : "International double degrees" },
-          { value: "diverse_campus", label: fr ? "Campus international (20%+)" : "Diverse international campus" },
+          { value: "mandatory_abroad", label: fr ? "Semestre obligatoire à l'étranger" : "Mandatory semester abroad" },
           { value: "lang_support", label: fr ? "Cours de langues gratuits" : "Free language courses" },
         ],
       },
       {
-        key: "loc_prefs",
-        multi: true,
-        cols: 2,
-        title: t("q_loc_title"),
-        desc: t("q_loc_desc"),
+        key: "intl_ratio",
+        multi: false,
+        cols: 1,
+        kicker: fr ? "International & Mobilité" : "International & Mobility",
+        title: t("q_intl_ratio_title"),
+        desc: t("q_intl_ratio_desc"),
         options: [
-          { value: "big_city", label: fr ? "Grande métropole (Paris, Lyon...)" : "Big city (Paris, Lyon, Munich...)" },
-          { value: "student_town", label: fr ? "Ville étudiante (Lille, Louvain...)" : "Student town (Lille, Leuven...)" },
-          { value: "quiet_campus", label: fr ? "Campus calme" : "Quiet campus town" },
-          { value: "dorms", label: fr ? "Logement campus / CROUS" : "On-campus dorms / CROUS" },
-          { value: "transit", label: fr ? "TGV & transports efficaces" : "Strong rail & local transit" },
+          { value: "30", label: fr ? "Très international (25%+ d'étrangers)" : "Very international (25%+)" },
+          { value: "15", label: fr ? "Modérément ouvert (10–25%)" : "Moderately diverse (10–25%)" },
+          { value: "5", label: fr ? "Plutôt local" : "Mostly local students" },
         ],
       },
       {
-        key: "campus_prefs",
+        key: "grade_range",
+        multi: false,
+        cols: 2,
+        kicker: fr ? "Admissions" : "Admissions",
+        title: t("q_grade_title"),
+        desc: t("q_grade_desc"),
+        options: [
+          { value: "high", label: "16 – 20 / 20", sub: fr ? "Mention Très Bien" : "Top honors" },
+          { value: "good", label: "13 – 15.9 / 20", sub: fr ? "Mention Assez Bien / Bien" : "Above average" },
+          { value: "pass", label: "10 – 12.9 / 20", sub: fr ? "Niveau moyen" : "Passing average" },
+        ],
+      },
+      {
+        key: "entry_style",
         multi: true,
         cols: 2,
-        title: t("q_campus_title"),
-        desc: t("q_campus_desc"),
+        kicker: fr ? "Admissions" : "Admissions",
+        title: t("q_entry_title"),
+        desc: t("q_entry_desc"),
         options: [
-          { value: "labs_library", label: fr ? "Biblio 24/7 & labos modernes" : "24/7 library & modern labs" },
-          { value: "sports_clubs", label: fr ? "Sport & vie associative active" : "Sports & student clubs" },
-          { value: "health", label: fr ? "Santé & soutien psychologique" : "Health & mental counseling" },
-          { value: "disability", label: fr ? "Aménagements handicap" : "Disability & learning support" },
-          { value: "social", label: fr ? "Vie étudiante animée" : "Lively student social scene" },
+          { value: "open_admission", label: fr ? "Non sélective / accès ouvert" : "Open admission" },
+          { value: "grades_only", label: fr ? "Sélection sur dossier scolaire" : "Grades / transcript review" },
+          { value: "exam_required", label: fr ? "Concours d'entrée" : "Entrance exam" },
+          { value: "interview_portfolio", label: fr ? "Entretien ou portfolio" : "Interview or portfolio" },
+        ],
+      },
+      {
+        key: "class_env",
+        multi: true,
+        cols: 2,
+        kicker: fr ? "Admissions & Cadre" : "Academic Environment",
+        title: t("q_class_env_title"),
+        desc: t("q_class_env_desc"),
+        options: [
+          { value: "small", label: fr ? "Petites classes (< 40 étudiants)" : "Small classes (< 40 students)" },
+          { value: "medium", label: fr ? "Promos moyennes (40–100)" : "Medium classes (40–100)" },
+          { value: "large", label: fr ? "Grands amphis (100+)" : "Large lecture halls (100+)" },
+          { value: "recorded", label: fr ? "Cours enregistrés / assiduité souple" : "Recorded lectures & flexible attendance" },
+        ],
+      },
+      {
+        key: "loc_vibe",
+        multi: true,
+        cols: 2,
+        kicker: fr ? "Localisation & Transports" : "Location & Distance",
+        title: t("q_loc_vibe_title"),
+        desc: t("q_loc_vibe_desc"),
+        options: [
+          { value: "major_metropolis", label: fr ? "Grande ville (Paris, Lyon, Munich...)" : "Big city (Paris, Lyon, Munich...)" },
+          { value: "mid_student_town", label: fr ? "Ville étudiante (Lille, Louvain...)" : "Student town (Lille, Leuven...)" },
+          { value: "rural_campus", label: fr ? "Campus calme" : "Quiet campus town" },
+          { value: "rail", label: fr ? "Liaisons TGV & aéroport" : "High-speed rail & airport links" },
+          { value: "transit", label: fr ? "Transports en commun efficaces" : "Strong local public transit" },
+          { value: "safe", label: fr ? "Quartiers sûrs & pistes cyclables" : "Safe & bikeable neighborhoods" },
+        ],
+      },
+      {
+        key: "housing_prefs",
+        multi: true,
+        cols: 2,
+        kicker: fr ? "Logement & Quotidien" : "Housing & Daily Logistics",
+        title: t("q_housing_title"),
+        desc: t("q_housing_desc"),
+        options: [
+          { value: "with_parents", label: fr ? "Chez mes parents (trajet quotidien)" : "Living with parents (commuting)" },
+          { value: "dorms", label: fr ? "Logement sur campus / CROUS" : "On-campus dorms / CROUS" },
+          { value: "rental_ease", label: fr ? "Loyers privés faciles à trouver" : "Easy off-campus rentals" },
+          { value: "meals", label: fr ? "Restauration universitaire" : "Campus meal plans" },
+          { value: "walkable", label: fr ? "Proche à pied des amphis" : "Walking distance to classes" },
+          { value: "essentials", label: fr ? "Commerces & gare à proximité" : "Close to shops & trains" },
+        ],
+      },
+      {
+        key: "campus_facilities",
+        multi: true,
+        cols: 2,
+        kicker: fr ? "Campus & Équipements" : "Campus & Facilities",
+        title: t("q_campus_fac_title"),
+        desc: t("q_campus_fac_desc"),
+        options: [
+          { value: "library", label: fr ? "Bibliothèque ouverte 24/7" : "24/7 library & study spaces" },
+          { value: "labs", label: fr ? "Labos & ateliers modernes" : "Modern labs & workshops" },
+          { value: "wifi", label: fr ? "Bon Wi-Fi & salles info" : "Fast Wi-Fi & computer labs" },
+          { value: "sports", label: fr ? "Infrastructures sportives" : "Gyms & sports facilities" },
+          { value: "green", label: fr ? "Campus vert regroupé" : "Self-contained green campus" },
+        ],
+      },
+      {
+        key: "student_life",
+        multi: true,
+        cols: 2,
+        kicker: fr ? "Vie Étudiante & Soutien" : "Student Life & Support",
+        title: t("q_student_life_title"),
+        desc: t("q_student_life_desc"),
+        options: [
+          { value: "clubs", label: fr ? "Associations & clubs actifs" : "Active student clubs" },
+          { value: "lively", label: fr ? "Vie sociale animée" : "Lively social scene" },
+          { value: "quiet", label: fr ? "Ambiance studieuse et calme" : "Quiet academic culture" },
+          { value: "health", label: fr ? "Santé & soutien psychologique" : "Health & counseling services" },
+          { value: "disability", label: fr ? "Aménagements handicap / TND" : "Disability & learning support" },
         ],
       },
     ];
@@ -676,8 +862,8 @@
     const grade_avg = gradeMap[a.grade_range] ?? null;
 
     let budget_max_eur = null;
-    if (a.aid_options.includes("low_tuition")) {
-      budget_max_eur = 601;
+    if (a.tuition_range && a.tuition_range !== "any") {
+      budget_max_eur = Number(a.tuition_range);
     } else if (a.total_budget === "8000") {
       budget_max_eur = 1000;
     } else if (a.total_budget === "13000") {
@@ -686,9 +872,18 @@
       budget_max_eur = 12000;
     }
 
-    const category_ids = a.category_codes
+    const expandedCatCodes = [];
+    a.category_codes.forEach((code) => {
+      if (code === "general_university") {
+        expandedCatCodes.push("public_university", "private_university");
+      } else {
+        expandedCatCodes.push(code);
+      }
+    });
+    const category_ids = expandedCatCodes
       .map((code) => state.categories.find((c) => c.code === code)?.id)
       .filter((id) => id !== undefined);
+    const is_public = a.sector === "public" ? true : a.sector === "private" ? false : null;
 
     const prefs = [];
     const addPref = (code, extra) => {
@@ -696,114 +891,96 @@
       if (def) prefs.push(Object.assign({ criterion_id: def.id }, extra));
     };
 
+    if (budget_max_eur !== null) {
+      addPref("tuition_annual_eur", { target_num: budget_max_eur, weight: 2.2 });
+    }
     if (a.total_budget && a.total_budget !== "any") {
-      addPref("total_annual_budget_eur", { target_num: Number(a.total_budget), weight: 2.2 });
+      addPref("total_annual_budget_eur", { target_num: Number(a.total_budget), weight: 2.0 });
     }
-    if (a.aid_options.includes("low_tuition")) {
-      addPref("tuition_annual_eur", { target_num: 500, weight: 2.4 });
-    }
-    if (a.aid_options.includes("scholarships")) {
-      addPref("merit_scholarships_available", { target_bool: true, weight: 1.8 });
-      addPref("parents_income_aid_threshold_eur", { weight: 1.5 });
-    }
-    if (a.aid_options.includes("alternance")) {
-      addPref("alternance_available", { target_bool: true, weight: 2.4 });
-    }
-    if (a.aid_options.includes("part_time")) {
-      addPref("part_time_work_availability", { weight: 1.6 });
+    if (a.aid_options.includes("need_aid")) addPref("parents_income_aid_threshold_eur", { weight: 1.6 });
+    if (a.aid_options.includes("merit")) addPref("merit_scholarships_available", { target_bool: true, weight: 1.8 });
+    if (a.aid_options.includes("alternance")) addPref("alternance_available", { target_bool: true, weight: 2.4 });
+    if (a.aid_options.includes("part_time")) addPref("part_time_work_availability", { weight: 1.5 });
+    if (a.aid_options.includes("hardship")) addPref("emergency_hardship_funds", { target_bool: true, weight: 1.4 });
+
+    if (a.salary_range) addPref("wanted_salary_start_eur", { target_num: Number(a.salary_range), weight: 2.0 });
+    if (a.career_support.includes("fast_job")) addPref("graduate_employment_rate_pct", { target_num: 94, weight: 2.0 });
+    if (a.career_support.includes("internships")) addPref("mandatory_internships_score", { weight: 1.8 });
+    if (a.career_support.includes("alumni")) addPref("alumni_network_score", { weight: 1.7 });
+    if (a.career_support.includes("recruiting")) addPref("on_campus_recruiting_score", { weight: 1.7 });
+    if (a.career_support.includes("startups")) addPref("entrepreneurship_support_score", { weight: 1.6 });
+    if (a.career_path) {
+      addPref("industry_alignment_type", { target_text: a.career_path, weight: 1.8 });
+      if (a.career_path === "research_academic") addPref("further_study_pathway_pct", { weight: 1.8 });
     }
 
-    const wantsHandsOn = a.learn_prefs.includes("hands_on");
-    const wantsLectures = a.learn_prefs.includes("lectures");
-    if (wantsHandsOn && !wantsLectures) {
-      addPref("teaching_style", { target_text: "hands_on_project", weight: 2.0 });
-      addPref("assessment_method", { target_text: "continuous_projects", weight: 1.5 });
-    } else if (wantsLectures && !wantsHandsOn) {
-      addPref("teaching_style", { target_text: "theoretical_lecture", weight: 2.0 });
-      addPref("assessment_method", { target_text: "final_exams", weight: 1.5 });
+    if (a.teaching_style) addPref("teaching_style", { target_text: a.teaching_style, weight: 1.8 });
+    if (a.assessment_method) addPref("assessment_method", { target_text: a.assessment_method, weight: 1.6 });
+
+    const langs = a.academic_extras.filter((x) => x === "english" || x === "bilingual" || x === "local");
+    if (langs.length === 1) {
+      const lMap = { english: "english_taught", bilingual: "bilingual", local: "local_only" };
+      addPref("instruction_language", { target_text: lMap[langs[0]], weight: 2.0 });
     }
-    if (a.learn_prefs.includes("english") && !a.learn_prefs.includes("bilingual")) {
-      addPref("instruction_language", { target_text: "english_taught", weight: 2.2 });
-    } else if (a.learn_prefs.includes("bilingual") && !a.learn_prefs.includes("english")) {
-      addPref("instruction_language", { target_text: "bilingual", weight: 2.0 });
+    if (a.academic_extras.includes("double_major")) addPref("interdisciplinary_flexibility", { target_bool: true, weight: 1.7 });
+    if (a.academic_extras.includes("research")) addPref("undergrad_research_opportunities", { target_bool: true, weight: 1.8 });
+    if (a.academic_extras.includes("electives")) addPref("curriculum_elective_flexibility", { weight: 1.5 });
+
+    if (a.intl_mobility.includes("erasmus")) addPref("erasmus_bilateral_partners_count", { weight: 1.8 });
+    if (a.intl_mobility.includes("double_degree")) addPref("double_degree_international", { target_bool: true, weight: 1.8 });
+    if (a.intl_mobility.includes("mandatory_abroad")) addPref("mandatory_study_abroad", { target_bool: true, weight: 1.6 });
+    if (a.intl_mobility.includes("lang_support")) addPref("language_learning_support", { target_bool: true, weight: 1.5 });
+    if (a.intl_ratio) addPref("international_student_ratio_pct", { target_num: Number(a.intl_ratio), weight: 1.7 });
+
+    if (a.entry_style.length === 1) {
+      addPref("entry_requirement_type", { target_text: a.entry_style[0], weight: 1.8 });
     }
-    if (a.learn_prefs.includes("small_class")) {
+    if (a.class_env.includes("small") && !a.class_env.includes("large")) {
       addPref("typical_class_size", { target_num: 35, weight: 2.0 });
       addPref("faculty_student_ratio_score", { weight: 1.6 });
+    } else if (a.class_env.includes("medium")) {
+      addPref("typical_class_size", { target_num: 70, weight: 1.6 });
     }
-    if (a.learn_prefs.includes("research")) {
-      addPref("undergrad_research_opportunities", { target_bool: true, weight: 2.0 });
-    }
+    if (a.class_env.includes("recorded")) addPref("flexible_attendance_recorded", { target_bool: true, weight: 1.5 });
 
-    if (a.career_prefs.includes("high_salary")) {
-      addPref("wanted_salary_start_eur", { target_num: 50000, weight: 2.2 });
-    }
-    if (a.career_prefs.includes("fast_job")) {
-      addPref("graduate_employment_rate_pct", { target_num: 95, weight: 2.2 });
-    }
-    if (a.career_prefs.includes("internships")) {
-      addPref("mandatory_internships_score", { weight: 1.8 });
-      addPref("on_campus_recruiting_score", { weight: 1.8 });
-    }
-    if (a.career_prefs.includes("alumni")) {
-      addPref("alumni_network_score", { weight: 1.8 });
-      addPref("entrepreneurship_support_score", { weight: 1.6 });
-    }
-    if (a.career_prefs.includes("further_study")) {
-      addPref("further_study_pathway_pct", { weight: 1.8 });
-    }
+    const cities = a.loc_vibe.filter((x) => x === "major_metropolis" || x === "mid_student_town" || x === "rural_campus");
+    if (cities.length === 1) addPref("city_size_vibe", { target_text: cities[0], weight: 2.0 });
+    if (a.loc_vibe.includes("rail")) addPref("transport_links_score", { weight: 1.6 });
+    if (a.loc_vibe.includes("transit")) addPref("local_transit_quality_score", { weight: 1.6 });
+    if (a.loc_vibe.includes("safe")) addPref("safety_walkability_score", { weight: 1.6 });
 
-    if (a.intl_prefs.includes("erasmus")) {
-      addPref("erasmus_bilateral_partners_count", { weight: 2.0 });
-    }
-    if (a.intl_prefs.includes("double_degree")) {
-      addPref("double_degree_international", { target_bool: true, weight: 2.0 });
-    }
-    if (a.intl_prefs.includes("diverse_campus")) {
-      addPref("international_student_ratio_pct", { weight: 1.8 });
-    }
-    if (a.intl_prefs.includes("lang_support")) {
-      addPref("language_learning_support", { target_bool: true, weight: 1.6 });
-    }
-
-    const cityChoices = [];
-    if (a.loc_prefs.includes("big_city")) cityChoices.push("major_metropolis");
-    if (a.loc_prefs.includes("student_town")) cityChoices.push("mid_student_town");
-    if (a.loc_prefs.includes("quiet_campus")) cityChoices.push("rural_campus");
-    if (cityChoices.length === 1) {
-      addPref("city_size_vibe", { target_text: cityChoices[0], weight: 2.0 });
-    }
-    if (a.loc_prefs.includes("dorms")) {
-      addPref("on_campus_housing_guaranteed", { target_bool: true, weight: 2.0 });
-    }
-    if (a.loc_prefs.includes("transit")) {
-      addPref("transport_links_score", { weight: 1.8 });
+    if (a.housing_prefs.includes("with_parents")) {
       addPref("local_transit_quality_score", { weight: 1.8 });
+      addPref("essentials_proximity_score", { weight: 1.6 });
     }
+    if (a.housing_prefs.includes("dorms")) addPref("on_campus_housing_guaranteed", { target_bool: true, weight: 2.0 });
+    if (a.housing_prefs.includes("rental_ease")) addPref("off_campus_rental_ease", { weight: 1.6 });
+    if (a.housing_prefs.includes("meals")) addPref("catered_meal_plan_available", { target_bool: true, weight: 1.4 });
+    if (a.housing_prefs.includes("walkable")) addPref("housing_proximity_minutes", { target_num: 12, weight: 1.6 });
+    if (a.housing_prefs.includes("essentials")) addPref("essentials_proximity_score", { weight: 1.5 });
 
-    if (a.campus_prefs.includes("labs_library")) {
-      addPref("library_study_24_7", { target_bool: true, weight: 1.8 });
-      addPref("department_facilities_score", { weight: 1.8 });
-    }
-    if (a.campus_prefs.includes("sports_clubs")) {
-      addPref("sports_facilities_score", { weight: 1.7 });
-      addPref("student_clubs_score", { weight: 1.7 });
-    }
-    if (a.campus_prefs.includes("health")) {
-      addPref("health_mental_services_score", { weight: 1.8 });
-    }
-    if (a.campus_prefs.includes("disability")) {
-      addPref("disability_neurodiversity_support", { target_bool: true, weight: 2.2 });
-    }
-    if (a.campus_prefs.includes("social")) {
+    if (a.campus_facilities.includes("library")) addPref("library_study_24_7", { target_bool: true, weight: 1.7 });
+    if (a.campus_facilities.includes("labs")) addPref("department_facilities_score", { weight: 1.7 });
+    if (a.campus_facilities.includes("wifi")) addPref("campus_it_wifi_score", { weight: 1.4 });
+    if (a.campus_facilities.includes("sports")) addPref("sports_facilities_score", { weight: 1.6 });
+    if (a.campus_facilities.includes("green")) addPref("campus_layout_type", { target_text: "self_contained_green", weight: 1.6 });
+
+    if (a.student_life.includes("clubs")) addPref("student_clubs_score", { weight: 1.6 });
+    if (a.student_life.includes("lively") && !a.student_life.includes("quiet")) {
       addPref("social_scene_intensity", { target_num: 8, weight: 1.6 });
+    } else if (a.student_life.includes("quiet") && !a.student_life.includes("lively")) {
+      addPref("social_scene_intensity", { target_num: 4, weight: 1.6 });
     }
+    if (a.student_life.includes("health")) addPref("health_mental_services_score", { weight: 1.6 });
+    if (a.student_life.includes("disability")) addPref("disability_neurodiversity_support", { target_bool: true, weight: 2.2 });
 
     return {
       grade_avg,
       budget_max_eur,
+      is_public,
       category_ids,
       country_codes: a.countries.slice(),
+      prefer_city: a.housing_prefs.includes("with_parents") ? (state.user?.home_city || "") : "",
       preferences: prefs,
     };
   }
@@ -1132,7 +1309,7 @@
     if (q.type === "country_autofill") {
       bodyControl = buildCountryAutocomplete(ob, refreshProgressBar);
     } else {
-      const optionsWrap = el("div", { class: `ob-options ${q.cols === 2 ? "cols-2" : ""}` });
+      const optionsWrap = el("div", { class: `ob-options ${q.cols === 2 ? "cols-2" : ""} ${q.scrollable ? "scrollable" : ""}` });
       q.options.forEach((opt) => {
         const val = ob.answers[q.key];
         const isChecked = q.multi ? val.includes(opt.value) : val === opt.value;
@@ -1202,8 +1379,10 @@
         const searchRes = await api.request("/api/search", {
           method: "POST",
           body: JSON.stringify({
+            is_public: mapped.is_public,
             category_ids: mapped.category_ids,
             country_codes: mapped.country_codes,
+            prefer_city: mapped.prefer_city || undefined,
             student_grade: mapped.grade_avg,
             max_budget_eur: mapped.budget_max_eur,
             preferences: mapped.preferences,
@@ -1234,8 +1413,18 @@
           onClick: handleAdvance,
         }, svgArrowRight());
 
+    const notSureBtn = el("button", {
+      type: "button",
+      class: "btn btn-secondary btn-sm",
+      text: t("onb_not_sure"),
+      onClick: () => {
+        ob.answers[q.key] = Array.isArray(ob.answers[q.key]) ? [] : "";
+        handleAdvance();
+      },
+    });
+
     const card = el("div", { class: `ob-card ${ob.dir === "prev" ? "anim-prev" : "anim-next"}` }, [
-      el("div", { class: "kicker kicker-green", text: t("onb_kicker") }),
+      el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
       el("h1", { class: "ob-q-title", text: q.title }),
       el("p", { class: "ob-q-desc", text: q.desc }),
       bodyControl,
@@ -1261,6 +1450,7 @@
           }),
         ].filter(Boolean)),
         el("div", { class: "ob-actions-right" }, [
+          notSureBtn,
           actionBtn,
         ]),
       ]),

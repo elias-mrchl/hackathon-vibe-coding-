@@ -224,6 +224,31 @@ class GovApiServiceTest(unittest.TestCase):
                 self.assertEqual(status["apprenticeships_count"], 1)
                 self.assertEqual(status["specialties_count"], 1)
 
+                # Historical 2018 record without cod_aff_form or ville_etab
+                hist_2018 = [
+                    {
+                        "session": "2018",
+                        "cod_uai": "0755890V",
+                        "g_ea_lib_vx": "Sorbonne université",
+                        "dep": "75",
+                        "dep_lib": "Paris",
+                        "fili": "Licence",
+                        "form_lib_voe_acc": "Licence",
+                        "fil_lib_voe_acc": "Informatique",
+                        "lien_form_psup": "https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9991",
+                    }
+                ]
+                hist_sum = gov_api_service.sync_parcoursup_to_db(
+                    conn, records=hist_2018, dataset_id="fr-esr-parcoursup-2018", update_universities=False
+                )
+                self.assertEqual(hist_sum["formations_synced"], 1)
+                self.assertEqual(
+                    gov_api_service.query_local_parcoursup(conn, session="2018")["total_count"], 1
+                )
+                self.assertEqual(
+                    gov_api_service.query_local_parcoursup(conn, session="all", q="Sorbonne")["total_count"], 2
+                )
+
                 # Sorbonne matches seeded entry and keeps full raw fields
                 sorbonne_rows = conn.execute(
                     "SELECT id, slug, acceptance_rate FROM universities WHERE slug = 'sorbonne-universite'"
@@ -277,16 +302,24 @@ class GovApiServiceTest(unittest.TestCase):
                         return SAMPLE_SPECIALTY
                     return SAMPLE_RECORDS
 
-                with patch("project.server.gov_api_service.download_all_parcoursup_records", side_effect=fake_download):
-                    req = Request(
-                        f"{base_url}/api/gov/parcoursup/sync",
-                        data=b"{}",
-                        headers={"Content-Type": "application/json"},
-                        method="POST",
-                    )
-                    with urlopen(req) as resp:
-                        sync_res = json.loads(resp.read().decode("utf-8"))
+                fake_catalog = [
+                    {"dataset_id": gov_api_service.PARCOURSUP_DATASET, "title": "Parcoursup 2025", "records_count": 2},
+                    {"dataset_id": gov_api_service.PARCOURSUP_CARTO_DATASET, "title": "Cartographie", "records_count": 1},
+                    {"dataset_id": gov_api_service.PARCOURSUP_APPRENTICE_DATASET, "title": "Apprentissage", "records_count": 1},
+                    {"dataset_id": gov_api_service.PARCOURSUP_SPECIALTY_DATASET, "title": "Specialites", "records_count": 1},
+                ]
+                with patch("project.server.gov_api_service.fetch_parcoursup_catalog", return_value=fake_catalog):
+                    with patch("project.server.gov_api_service.download_all_parcoursup_records", side_effect=fake_download):
+                        req = Request(
+                            f"{base_url}/api/gov/parcoursup/sync",
+                            data=b"{}",
+                            headers={"Content-Type": "application/json"},
+                            method="POST",
+                        )
+                        with urlopen(req) as resp:
+                            sync_res = json.loads(resp.read().decode("utf-8"))
                 self.assertEqual(sync_res["status"], "synced")
+                self.assertEqual(sync_res["datasets_synced"], 4)
                 self.assertEqual(sync_res["formations_synced"], 2)
                 self.assertEqual(sync_res["cartography_synced"], 1)
                 self.assertEqual(sync_res["apprenticeships_synced"], 1)

@@ -177,6 +177,7 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                             fili=query.get("fili", [None])[0],
                             is_public=None if pub_raw is None else (1 if pub_raw.lower() in ("1", "true") else 0),
                             cod_uai=query.get("cod_uai", [None])[0],
+                            session=query.get("session", [None])[0],
                         ),
                     )
                     return

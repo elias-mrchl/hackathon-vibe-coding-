@@ -122,6 +122,7 @@ def get_university_detail(
         """
         SELECT * FROM parcoursup_formations
         WHERE university_id = ?
+          AND session = COALESCE((SELECT MAX(session) FROM parcoursup_formations), '')
         ORDER BY COALESCE(capacity, 0) DESC, id ASC
         """,
         (uni_id,),

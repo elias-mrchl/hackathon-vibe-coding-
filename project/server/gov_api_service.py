@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from collections import Counter
+import hashlib
 import json
 import os
 import sqlite3
 from typing import Any
 import unicodedata
+from urllib.parse import parse_qs, urlparse
 
 import requests
 
@@ -16,6 +18,22 @@ PARCOURSUP_DATASET = "fr-esr-parcoursup"
 PARCOURSUP_CARTO_DATASET = "fr-esr-cartographie_formations_parcoursup"
 PARCOURSUP_APPRENTICE_DATASET = "fr-esr-parcoursup-apprentissage"
 PARCOURSUP_SPECIALTY_DATASET = "fr-esr-parcoursup-enseignements-de-specialite-bacheliers-generaux-3"
+
+KNOWN_FORMATION_DATASETS = [
+    "fr-esr-parcoursup",
+    "fr-esr-parcoursup_2024",
+    "fr-esr-parcoursup_2023",
+    "fr-esr-parcoursup_2022",
+    "fr-esr-parcoursup_2021",
+    "fr-esr-parcoursup_2020",
+    "fr-esr-parcoursup-2019",
+    "fr-esr-parcoursup-2018",
+]
+KNOWN_SPECIALTY_DATASETS = [
+    "fr-esr-parcoursup-enseignements-de-specialite-bacheliers-generaux-3",
+    "fr-esr-parcoursup-enseignements-de-specialite-bacheliers-generaux-2",
+    "fr-esr-parcoursup-enseignements-de-specialite-bacheliers-generaux",
+]
 
 PARCOURSUP_API_URL = f"{OPENDATA_BASE}/{PARCOURSUP_DATASET}/records/"
 PARCOURSUP_EXPORT_URL = f"{OPENDATA_BASE}/{PARCOURSUP_DATASET}/exports/jsonl"
@@ -64,13 +82,42 @@ def fetch_parcoursup_records(
     return response.json()
 
 
+def fetch_parcoursup_catalog(
+    *,
+    api_key: str | None = None,
+    timeout: int = 15,
+) -> list[dict[str, Any]]:
+    """Discover all Parcoursup datasets in the OpenDataSoft catalog."""
+    response = requests.get(
+        OPENDATA_BASE,
+        headers=_auth_headers(api_key),
+        params={"where": 'search("parcoursup")', "limit": 100},
+        timeout=timeout,
+    )
+    response.raise_for_status()
+    items = []
+    for ds in response.json().get("results", []):
+        did = str(ds.get("dataset_id") or "").strip()
+        if not did:
+            continue
+        meta = ds.get("metas", {}).get("default", {})
+        items.append(
+            {
+                "dataset_id": did,
+                "title": str(meta.get("title") or did),
+                "records_count": int(meta.get("records_count") or 0),
+            }
+        )
+    return items
+
+
 def download_all_parcoursup_records(
     *,
     dataset_id: str = PARCOURSUP_DATASET,
     lang: str = "fr",
     where: str | None = None,
     api_key: str | None = None,
-    timeout: int = 120,
+    timeout: int = 180,
 ) -> list[dict[str, Any]]:
     """Stream an entire Parcoursup dataset via the OpenDataSoft JSONL export."""
     url = (
@@ -136,9 +183,40 @@ def _has_alternance(rec: dict[str, Any]) -> bool:
     return "apprentissage" in text or "alternance" in text
 
 
+def _formation_code(rec: dict[str, Any], idx: int) -> str:
+    aff = str(rec.get("cod_aff_form") or "").strip()
+    if aff:
+        return aff
+    url = str(rec.get("lien_form_psup") or "").strip()
+    if url:
+        qs = parse_qs(urlparse(url).query)
+        ta = qs.get("g_ta_cod", [None])[0]
+        if ta:
+            return f"{ta}-{idx}"
+    digest = hashlib.sha1(json.dumps(rec, sort_keys=True).encode("utf-8")).hexdigest()[:12]
+    return f"h-{digest}"
+
+
 def _pick_category_code(records: list[dict[str, Any]], is_public: bool) -> str:
     fili_counts = Counter((r.get("fili") or "").strip() for r in records)
     dominant = fili_counts.most_common(1)[0][0] if fili_counts else ""
+    joined = " ".join(
+        f"{r.get('g_ea_lib_vx', '')} {r.get('lib_for_voe_ins', '')} {r.get('fil_lib_voe_acc', '')}".lower()
+        for r in records[:10]
+    )
+    if any(kw in joined for kw in ("sciences po", "institut d'études politiques", "institut d'etudes politiques")):
+        return "law_political"
+    if any(kw in joined for kw in ("agronom", "vétérinaire", "veterinaire", "lycée agricole", "lycee agricole")):
+        return "agricultural_vet"
+    if any(kw in joined for kw in ("hôteli", "hoteli", "gastronomie", "tourisme")):
+        return "hospitality_tourism"
+    if any(kw in joined for kw in ("journalisme", "audiovisuel", "cinéma", "cinema")):
+        return "journalism_media"
+    if "staps" in joined:
+        return "sports_staps"
+    if "inspe" in joined or "professorat" in joined:
+        return "teacher_education"
+
     direct = {
         "Ecole d'Ingénieur": "engineering_school",
         "Ecole de Commerce": "business_school",
@@ -147,7 +225,7 @@ def _pick_category_code(records: list[dict[str, Any]], is_public: bool) -> str:
         "PASS": "medical_health",
         "Licence_Las": "medical_health",
         "IFSI": "medical_health",
-        "EFTS": "vocational_alternance",
+        "EFTS": "social_work",
     }
     if dominant in direct:
         return direct[dominant]
@@ -155,15 +233,7 @@ def _pick_category_code(records: list[dict[str, Any]], is_public: bool) -> str:
         alt_count = sum(1 for r in records if _has_alternance(r))
         return "vocational_alternance" if alt_count * 2 >= len(records) else "applied_sciences"
     if dominant == "Autre formation":
-        art_hits = sum(
-            1
-            for r in records
-            if any(
-                kw in (r.get("lib_for_voe_ins") or "").lower()
-                for kw in ("art", "design", "architecture", "conservatoire", "musique", "cinéma")
-            )
-        )
-        if art_hits * 2 >= len(records):
+        if any(kw in joined for kw in ("art", "design", "architecture", "conservatoire", "musique")):
             return "art_conservatory"
     return "public_university" if is_public else "private_university"
 
@@ -270,7 +340,7 @@ def _derive_parcoursup_criteria(
 ) -> dict[str, Any]:
     """Derive A-H dynamic criteria values from an institution's Parcoursup records."""
     first = grp[0]
-    city_norm = _norm_text(str(first.get("ville_etab") or ""))
+    city_norm = _norm_text(str(first.get("ville_etab") or first.get("dep_lib") or ""))
     dep = str(first.get("dep") or "").strip()
     selective_count = sum(1 for r in grp if "non sélective" not in (r.get("select_form") or "").lower())
 
@@ -287,21 +357,11 @@ def _derive_parcoursup_criteria(
     if dep in paris_deps or city_norm in big_cities:
         city_vibe = "major_metropolis"
         living_mo = 1100.0 if (dep in paris_deps or city_norm == "paris") else 820.0
-        transit = 9.0
-        part_time = 8.0
-        social = 8.0
+        transit, part_time, social = 9.0, 8.0, 8.0
     elif city_norm in mid_cities:
-        city_vibe = "mid_student_town"
-        living_mo = 700.0
-        transit = 8.0
-        part_time = 7.0
-        social = 7.0
+        city_vibe, living_mo, transit, part_time, social = "mid_student_town", 700.0, 8.0, 7.0, 7.0
     else:
-        city_vibe = "rural_campus"
-        living_mo = 600.0
-        transit = 5.0
-        part_time = 5.0
-        social = 5.0
+        city_vibe, living_mo, transit, part_time, social = "rural_campus", 600.0, 5.0, 5.0, 5.0
 
     caps = [c for r in grp if (c := _to_int(r.get("capa_fin"))) is not None and c > 0]
     avg_class = round(sum(caps) / len(caps), 1) if caps else 45.0
@@ -382,17 +442,40 @@ def _derive_parcoursup_criteria(
     }
 
 
+def _record_dataset_sync(
+    conn: sqlite3.Connection,
+    dataset_id: str,
+    title: str,
+    records_count: int,
+    synced_count: int,
+) -> None:
+    conn.execute(
+        """
+        INSERT INTO parcoursup_datasets (dataset_id, title, records_count, synced_count, synced_at)
+        VALUES (?, ?, ?, ?, datetime('now'))
+        ON CONFLICT(dataset_id) DO UPDATE SET
+            title = CASE WHEN excluded.title != '' THEN excluded.title ELSE parcoursup_datasets.title END,
+            records_count = CASE WHEN excluded.records_count > 0 THEN excluded.records_count ELSE parcoursup_datasets.records_count END,
+            synced_count = excluded.synced_count,
+            synced_at = datetime('now')
+        """,
+        (dataset_id, title, records_count, synced_count),
+    )
+
+
 def sync_parcoursup_to_db(
     conn: sqlite3.Connection,
     *,
     records: list[dict[str, Any]] | None = None,
+    dataset_id: str = PARCOURSUP_DATASET,
+    update_universities: bool = True,
     lang: str = "fr",
     api_key: str | None = None,
-    timeout: int = 120,
+    timeout: int = 180,
 ) -> dict[str, Any]:
-    """Download fr-esr-parcoursup formations (all 118 fields) and upsert into SQLite."""
+    """Download a Parcoursup formations dataset (all raw fields) and upsert into SQLite."""
     rows = records if records is not None else download_all_parcoursup_records(
-        dataset_id=PARCOURSUP_DATASET, lang=lang, api_key=api_key, timeout=timeout
+        dataset_id=dataset_id, lang=lang, api_key=api_key, timeout=timeout
     )
     if not rows:
         return {"formations_synced": 0, "universities_synced": 0, "session": ""}
@@ -402,8 +485,7 @@ def sync_parcoursup_to_db(
     grouped: dict[str, list[dict[str, Any]]] = {}
     for rec in rows:
         uai = str(rec.get("cod_uai") or "").strip()
-        aff = str(rec.get("cod_aff_form") or "").strip()
-        if uai and aff:
+        if uai:
             grouped.setdefault(uai, []).append(rec)
 
     uai_to_uni_id: dict[str, int] = {}
@@ -412,7 +494,7 @@ def sync_parcoursup_to_db(
         inst_name = str(first.get("g_ea_lib_vx") or uai).strip()
         city = str(first.get("ville_etab") or first.get("dep_lib") or "France").strip()
         contrat = str(first.get("contrat_etab") or "").strip()
-        is_public = 1 if contrat.lower() == "public" else 0
+        is_public = 1 if contrat.lower() == "public" or contrat == "" else 0
         cat_code = _pick_category_code(grp, bool(is_public))
         cat_id = cat_map.get(cat_code) or cat_map.get("public_university") or next(iter(cat_map.values()))
 
@@ -437,18 +519,21 @@ def sync_parcoursup_to_db(
         uni_id = existing_by_slug.get(slug) or existing_fr_by_name_city.get(name_city_key)
 
         if uni_id is not None:
-            conn.execute(
-                """
-                UPDATE universities
-                SET acceptance_rate = ?,
-                    min_grade = ?,
-                    website = CASE WHEN website = '' THEN ? ELSE website END,
-                    summary_en = CASE WHEN slug LIKE 'psup-%' OR summary_en = '' THEN ? ELSE summary_en END,
-                    summary_fr = CASE WHEN slug LIKE 'psup-%' OR summary_fr = '' THEN ? ELSE summary_fr END
-                WHERE id = ?
-                """,
-                (acceptance_rate, min_grade, website, summary_en, summary_fr, uni_id),
-            )
+            if update_universities:
+                conn.execute(
+                    """
+                    UPDATE universities
+                    SET category_id = CASE WHEN slug LIKE 'psup-%' THEN ? ELSE category_id END,
+                        is_public = CASE WHEN slug LIKE 'psup-%' THEN ? ELSE is_public END,
+                        acceptance_rate = ?,
+                        min_grade = ?,
+                        website = CASE WHEN website = '' THEN ? ELSE website END,
+                        summary_en = CASE WHEN slug LIKE 'psup-%' OR summary_en = '' THEN ? ELSE summary_en END,
+                        summary_fr = CASE WHEN slug LIKE 'psup-%' OR summary_fr = '' THEN ? ELSE summary_fr END
+                    WHERE id = ?
+                    """,
+                    (cat_id, is_public, acceptance_rate, min_grade, website, summary_en, summary_fr, uni_id),
+                )
         else:
             cur = conn.execute(
                 """
@@ -478,26 +563,35 @@ def sync_parcoursup_to_db(
             existing_fr_by_name_city[name_city_key] = uni_id
 
         uai_to_uni_id[uai] = uni_id
-        _upsert_institution_criteria(
-            conn,
-            uni_id,
-            crit_defs,
-            _derive_parcoursup_criteria(grp, cat_code, bool(is_public), tuition, acceptance_rate),
-        )
+        if update_universities:
+            _upsert_institution_criteria(
+                conn,
+                uni_id,
+                crit_defs,
+                _derive_parcoursup_criteria(grp, cat_code, bool(is_public), tuition, acceptance_rate),
+            )
 
     formation_tuples = []
     sessions: set[str] = set()
-    for rec in rows:
-        aff = str(rec.get("cod_aff_form") or "").strip()
+    for idx, rec in enumerate(rows):
         uai = str(rec.get("cod_uai") or "").strip()
-        if not aff or not uai:
+        if not uai:
             continue
+        aff = _formation_code(rec, idx)
         sess = str(rec.get("session") or "").strip()
         if sess:
             sessions.add(sess)
         contrat = str(rec.get("contrat_etab") or "").strip()
         select_form = str(rec.get("select_form") or "").strip()
         lat, lon = _parse_geo(rec.get("g_olocalisation_des_formations"))
+        prog_name = str(
+            rec.get("lib_for_voe_ins")
+            or rec.get("fil_lib_voe_acc")
+            or rec.get("form_lib_voe_acc")
+            or rec.get("fili")
+            or ""
+        ).strip()
+        city_val = str(rec.get("ville_etab") or rec.get("dep_lib") or "").strip()
 
         formation_tuples.append(
             (
@@ -511,11 +605,11 @@ def sync_parcoursup_to_db(
                 str(rec.get("fili") or "").strip(),
                 select_form,
                 0 if "non sélective" in select_form.lower() else 1,
-                str(rec.get("lib_for_voe_ins") or "").strip(),
+                prog_name,
                 str(rec.get("lib_comp_voe_ins") or "").strip(),
                 str(rec.get("form_lib_voe_acc") or "").strip(),
                 str(rec.get("detail_forma") or "").strip(),
-                str(rec.get("ville_etab") or "").strip(),
+                city_val,
                 str(rec.get("dep") or "").strip(),
                 str(rec.get("dep_lib") or "").strip(),
                 str(rec.get("region_etab_aff") or "").strip(),
@@ -563,9 +657,8 @@ def sync_parcoursup_to_db(
             ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
             ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now')
         )
-        ON CONFLICT(cod_aff_form) DO UPDATE SET
+        ON CONFLICT(cod_aff_form, session) DO UPDATE SET
             cod_uai = excluded.cod_uai,
-            session = excluded.session,
             university_id = excluded.university_id,
             institution_name = excluded.institution_name,
             contrat_etab = excluded.contrat_etab,
@@ -607,6 +700,7 @@ def sync_parcoursup_to_db(
         """,
         formation_tuples,
     )
+    _record_dataset_sync(conn, dataset_id, "", len(rows), len(formation_tuples))
     conn.commit()
     return {
         "formations_synced": len(formation_tuples),
@@ -666,12 +760,12 @@ def sync_cartography_to_db(
     conn: sqlite3.Connection,
     *,
     records: list[dict[str, Any]] | None = None,
-    annee: str = "2026",
+    annee: str | None = None,
     lang: str = "fr",
     api_key: str | None = None,
-    timeout: int = 120,
+    timeout: int = 240,
 ) -> int:
-    """Download fr-esr-cartographie_formations_parcoursup and enrich universities."""
+    """Download fr-esr-cartographie_formations_parcoursup (all years by default) and store in SQLite."""
     rows = records if records is not None else download_all_parcoursup_records(
         dataset_id=PARCOURSUP_CARTO_DATASET,
         lang=lang,
@@ -683,10 +777,11 @@ def sync_cartography_to_db(
         return 0
 
     by_slug, fr_by_name_city, cat_map, crit_defs = _load_uni_lookups(conn)
+    latest_year = max((str(r.get("annee") or "") for r in rows), default="")
     uai_enrich: dict[int, dict[str, Any]] = {}
     tuples = []
-    for rec in rows:
-        gta = str(rec.get("gta") or rec.get("code_formation") or "").strip()
+    for idx, rec in enumerate(rows):
+        gta = str(rec.get("gta") or rec.get("code_formation") or f"row-{idx}").strip()
         yr = str(rec.get("annee") or annee or "").strip()
         if not gta or not yr:
             continue
@@ -717,15 +812,16 @@ def sync_cartography_to_db(
                 fr_by_name_city,
                 cat_map,
             )
-            info = uai_enrich.setdefault(
-                uni_id,
-                {"url": "", "internat": False, "app": False, "amg": False},
-            )
-            if etab_url and not info["url"]:
-                info["url"] = etab_url
-            info["internat"] = info["internat"] or bool(has_int)
-            info["app"] = info["app"] or bool(has_app)
-            info["amg"] = info["amg"] or bool(has_amg)
+            if yr == latest_year:
+                info = uai_enrich.setdefault(
+                    uni_id,
+                    {"url": "", "internat": False, "app": False, "amg": False},
+                )
+                if etab_url and not info["url"]:
+                    info["url"] = etab_url
+                info["internat"] = info["internat"] or bool(has_int)
+                info["app"] = info["app"] or bool(has_app)
+                info["amg"] = info["amg"] or bool(has_amg)
 
         tuples.append(
             (
@@ -799,6 +895,7 @@ def sync_cartography_to_db(
         """,
         tuples,
     )
+    _record_dataset_sync(conn, PARCOURSUP_CARTO_DATASET, "", len(rows), len(tuples))
     conn.commit()
     return len(tuples)
 
@@ -809,7 +906,7 @@ def sync_apprenticeships_to_db(
     records: list[dict[str, Any]] | None = None,
     lang: str = "fr",
     api_key: str | None = None,
-    timeout: int = 120,
+    timeout: int = 180,
 ) -> int:
     """Download fr-esr-parcoursup-apprentissage and store all records in SQLite."""
     rows = records if records is not None else download_all_parcoursup_records(
@@ -908,6 +1005,7 @@ def sync_apprenticeships_to_db(
         """,
         tuples,
     )
+    _record_dataset_sync(conn, PARCOURSUP_APPRENTICE_DATASET, "", len(rows), len(tuples))
     conn.commit()
     return len(tuples)
 
@@ -916,13 +1014,15 @@ def sync_specialties_to_db(
     conn: sqlite3.Connection,
     *,
     records: list[dict[str, Any]] | None = None,
+    dataset_id: str = PARCOURSUP_SPECIALTY_DATASET,
+    default_year: str = "legacy",
     lang: str = "fr",
     api_key: str | None = None,
-    timeout: int = 120,
+    timeout: int = 180,
 ) -> int:
     """Download high-school specialty (doublette) admission statistics into SQLite."""
     rows = records if records is not None else download_all_parcoursup_records(
-        dataset_id=PARCOURSUP_SPECIALTY_DATASET,
+        dataset_id=dataset_id,
         lang=lang,
         api_key=api_key,
         timeout=timeout,
@@ -932,10 +1032,11 @@ def sync_specialties_to_db(
 
     tuples = []
     for rec in rows:
-        yr = str(rec.get("annee_du_bac") or "").strip()
+        yr = str(rec.get("annee_du_bac") or default_year).strip()
         raw_dbl = rec.get("doublette")
         doublette = " + ".join(str(x).strip() for x in raw_dbl) if isinstance(raw_dbl, list) else str(raw_dbl or "").strip()
-        lib = str(rec.get("libelle_complet") or "").strip()
+        formation = str(rec.get("formation") or "").strip()
+        lib = str(rec.get("libelle_complet") or formation).strip()
         if not yr or not doublette or not lib:
             continue
         tuples.append(
@@ -943,7 +1044,7 @@ def sync_specialties_to_db(
                 yr,
                 doublette,
                 str(rec.get("regroupement_de_formations") or "").strip(),
-                str(rec.get("formation") or "").strip(),
+                formation,
                 lib,
                 _to_int(rec.get("voeux")),
                 _to_int(rec.get("propositions_d_admissions")),
@@ -970,6 +1071,7 @@ def sync_specialties_to_db(
         """,
         tuples,
     )
+    _record_dataset_sync(conn, dataset_id, "", len(rows), len(tuples))
     conn.commit()
     return len(tuples)
 
@@ -979,25 +1081,78 @@ def sync_all_parcoursup_datasets(
     *,
     lang: str = "fr",
     api_key: str | None = None,
-    timeout: int = 120,
+    timeout: int = 240,
 ) -> dict[str, Any]:
-    """Download and store all Parcoursup datasets (formations, cartography, apprenticeships, specialties)."""
-    main_summary = sync_parcoursup_to_db(conn, lang=lang, api_key=api_key, timeout=timeout)
-    carto_count = sync_cartography_to_db(conn, lang=lang, api_key=api_key, timeout=timeout)
+    """Discover and download ALL Parcoursup datasets from the API catalog into SQLite."""
+    try:
+        catalog = fetch_parcoursup_catalog(api_key=api_key, timeout=15)
+    except requests.RequestException:
+        catalog = []
+
+    meta_by_id = {item["dataset_id"]: item for item in catalog}
+    all_ids = list(meta_by_id.keys()) if meta_by_id else (
+        KNOWN_FORMATION_DATASETS + [PARCOURSUP_CARTO_DATASET, PARCOURSUP_APPRENTICE_DATASET] + KNOWN_SPECIALTY_DATASETS
+    )
+
+    formation_ids = [PARCOURSUP_DATASET] + [
+        d for d in sorted(all_ids, reverse=True)
+        if d != PARCOURSUP_DATASET
+        and d.startswith("fr-esr-parcoursup")
+        and "apprentissage" not in d
+        and "specialite" not in d
+        and "cartographie" not in d
+    ]
+    specialty_ids = [d for d in sorted(all_ids, reverse=True) if "specialite" in d]
+
+    formations_total = 0
+    latest_summary: dict[str, Any] = {}
+    for did in formation_ids:
+        is_primary = did == PARCOURSUP_DATASET
+        res = sync_parcoursup_to_db(
+            conn,
+            dataset_id=did,
+            update_universities=is_primary,
+            lang=lang,
+            api_key=api_key,
+            timeout=timeout,
+        )
+        if is_primary:
+            latest_summary = res
+        formations_total += res["formations_synced"]
+        if did in meta_by_id:
+            _record_dataset_sync(conn, did, meta_by_id[did]["title"], meta_by_id[did]["records_count"], res["formations_synced"])
+
+    carto_count = sync_cartography_to_db(conn, annee=None, lang=lang, api_key=api_key, timeout=timeout)
+    if PARCOURSUP_CARTO_DATASET in meta_by_id:
+        _record_dataset_sync(conn, PARCOURSUP_CARTO_DATASET, meta_by_id[PARCOURSUP_CARTO_DATASET]["title"], meta_by_id[PARCOURSUP_CARTO_DATASET]["records_count"], carto_count)
+
     app_count = sync_apprenticeships_to_db(conn, lang=lang, api_key=api_key, timeout=timeout)
-    spec_count = sync_specialties_to_db(conn, lang=lang, api_key=api_key, timeout=timeout)
+    if PARCOURSUP_APPRENTICE_DATASET in meta_by_id:
+        _record_dataset_sync(conn, PARCOURSUP_APPRENTICE_DATASET, meta_by_id[PARCOURSUP_APPRENTICE_DATASET]["title"], meta_by_id[PARCOURSUP_APPRENTICE_DATASET]["records_count"], app_count)
+
+    spec_total = 0
+    for did in specialty_ids:
+        cnt = sync_specialties_to_db(conn, dataset_id=did, lang=lang, api_key=api_key, timeout=timeout)
+        spec_total += cnt
+        if did in meta_by_id:
+            _record_dataset_sync(conn, did, meta_by_id[did]["title"], meta_by_id[did]["records_count"], cnt)
+
+    conn.commit()
     total_unis = conn.execute("SELECT COUNT(*) FROM universities").fetchone()[0]
     return {
-        **main_summary,
+        **latest_summary,
+        "datasets_synced": len(formation_ids) + len(specialty_ids) + 2,
+        "formations_synced": formations_total,
         "cartography_synced": carto_count,
         "apprenticeships_synced": app_count,
-        "specialties_synced": spec_count,
+        "specialties_synced": spec_total,
+        "total_records_synced": formations_total + carto_count + app_count + spec_total,
         "total_universities_in_db": int(total_unis),
     }
 
 
 def get_parcoursup_sync_status(conn: sqlite3.Connection) -> dict[str, Any]:
-    """Return local Parcoursup DB sync counts across all stored tables."""
+    """Return local Parcoursup DB sync counts across all stored tables and datasets."""
     row = conn.execute(
         """
         SELECT COUNT(*) AS formations_count,
@@ -1012,6 +1167,9 @@ def get_parcoursup_sync_status(conn: sqlite3.Connection) -> dict[str, Any]:
     sess_rows = conn.execute(
         "SELECT DISTINCT session FROM parcoursup_formations WHERE session != '' ORDER BY session DESC"
     ).fetchall()
+    ds_rows = conn.execute(
+        "SELECT dataset_id, title, records_count, synced_count, synced_at FROM parcoursup_datasets ORDER BY dataset_id"
+    ).fetchall()
     formations_count = int(row["formations_count"]) if row else 0
     return {
         "synced": formations_count > 0 or carto_count > 0 or app_count > 0 or spec_count > 0,
@@ -1019,9 +1177,11 @@ def get_parcoursup_sync_status(conn: sqlite3.Connection) -> dict[str, Any]:
         "cartography_count": int(carto_count),
         "apprenticeships_count": int(app_count),
         "specialties_count": int(spec_count),
+        "total_records": formations_count + int(carto_count) + int(app_count) + int(spec_count),
         "institutions_count": int(row["institutions_count"]) if row else 0,
         "last_synced_at": row["last_synced_at"] if row else None,
         "sessions": [r["session"] for r in sess_rows],
+        "datasets": [dict(d) for d in ds_rows],
     }
 
 
@@ -1095,10 +1255,19 @@ def query_local_parcoursup(
     fili: str | None = None,
     is_public: int | None = None,
     cod_uai: str | None = None,
+    session: str | None = None,
 ) -> dict[str, Any]:
     """Query locally stored Parcoursup formations from SQLite."""
     clauses = ["1 = 1"]
     params: list[Any] = []
+    if session and session.strip().lower() == "all":
+        pass
+    elif session and session.strip():
+        clauses.append("session = ?")
+        params.append(session.strip())
+    else:
+        clauses.append("session = COALESCE((SELECT MAX(session) FROM parcoursup_formations), '')")
+
     if q and q.strip():
         like = f"%{q.strip()}%"
         clauses.append(
@@ -1173,7 +1342,7 @@ def query_local_cartography(
     where_sql = " AND ".join(clauses)
     total = conn.execute(f"SELECT COUNT(*) FROM parcoursup_cartography WHERE {where_sql}", params).fetchone()[0]
     rows = conn.execute(
-        f"SELECT * FROM parcoursup_cartography WHERE {where_sql} ORDER BY id ASC LIMIT ? OFFSET ?",
+        f"SELECT * FROM parcoursup_cartography WHERE {where_sql} ORDER BY annee DESC, id ASC LIMIT ? OFFSET ?",
         [*params, max(1, min(int(limit), 500)), max(0, int(offset))],
     ).fetchall()
     return {"total_count": int(total), "source": "local_db", "results": [_decode_raw_row(r) for r in rows]}
@@ -1231,7 +1400,7 @@ def query_local_specialties(
         f"""
         SELECT * FROM parcoursup_specialties
         WHERE {where_sql}
-        ORDER BY COALESCE(acceptations, 0) DESC, id ASC
+        ORDER BY annee_du_bac DESC, COALESCE(acceptations, 0) DESC, id ASC
         LIMIT ? OFFSET ?
         """,
         [*params, max(1, min(int(limit), 500)), max(0, int(offset))],

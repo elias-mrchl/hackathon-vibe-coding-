@@ -358,13 +358,16 @@ def run_c_search(
     if budget is None and user is not None:
         budget = user.get("budget_max_eur")
 
+    limit = int(payload.get("limit", 50))
+    prefer_city = str(payload.get("prefer_city") or "").strip().lower()
+
     c_query = CSearchQuery(
         category_id=int(payload["category_id"]) if payload.get("category_id") is not None else -1,
         public_filter=-1 if pub_raw is None else (1 if pub_raw else 0),
         country_code=str(payload.get("country_code") or "").strip().upper()[:3].encode("ascii", "ignore"),
         student_grade=float(grade) if grade is not None else -1.0,
         max_budget=float(budget) if budget is not None else -1.0,
-        max_results=int(payload.get("limit", 50)),
+        max_results=len(uni_rows) if prefer_city else limit,
         num_prefs=num_prefs,
         prefs=c_prefs,
     )
@@ -372,4 +375,10 @@ def run_c_search(
     matched = lib.search_universities(c_unis, len(uni_rows), ctypes.byref(c_query), c_results)
     uni_map = {int(u["id"]): u for u in uni_rows}
     formatted = _format_search_results(c_results, matched, uni_map, lang)
+    if prefer_city:
+        for item in formatted:
+            if prefer_city in (item["city"] or "").lower():
+                item["match_score"] = round(min(100.0, item["match_score"] + 15.0), 2)
+        formatted.sort(key=lambda r: (-r["match_score"], r["id"]))
+        formatted = formatted[:limit]
     return 200, {"engine": "c", "count": len(formatted), "results": formatted}

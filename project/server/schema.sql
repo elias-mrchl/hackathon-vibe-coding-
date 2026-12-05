@@ -139,9 +139,17 @@ CREATE TABLE IF NOT EXISTS ai_tutor_sessions (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS parcoursup_datasets (
+    dataset_id TEXT PRIMARY KEY,
+    title TEXT NOT NULL DEFAULT '',
+    records_count INTEGER NOT NULL DEFAULT 0,
+    synced_count INTEGER NOT NULL DEFAULT 0,
+    synced_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS parcoursup_formations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    cod_aff_form TEXT NOT NULL UNIQUE,
+    cod_aff_form TEXT NOT NULL,
     cod_uai TEXT NOT NULL,
     session TEXT NOT NULL DEFAULT '',
     university_id INTEGER DEFAULT NULL,
@@ -182,6 +190,7 @@ CREATE TABLE IF NOT EXISTS parcoursup_formations (
     paysage_id TEXT NOT NULL DEFAULT '',
     raw_json TEXT NOT NULL DEFAULT '{}',
     synced_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (cod_aff_form, session),
     FOREIGN KEY (university_id) REFERENCES universities(id) ON DELETE SET NULL
 );
 
@@ -252,6 +261,7 @@ CREATE INDEX IF NOT EXISTS idx_universities_category ON universities(category_id
 CREATE INDEX IF NOT EXISTS idx_criteria_group ON criteria_definitions(group_id);
 CREATE INDEX IF NOT EXISTS idx_ucv_criterion ON university_criteria_values(criterion_id);
 CREATE INDEX IF NOT EXISTS idx_psup_uai ON parcoursup_formations(cod_uai);
+CREATE INDEX IF NOT EXISTS idx_psup_session ON parcoursup_formations(session);
 CREATE INDEX IF NOT EXISTS idx_psup_uni ON parcoursup_formations(university_id);
 CREATE INDEX IF NOT EXISTS idx_psup_city ON parcoursup_formations(city);
 CREATE INDEX IF NOT EXISTS idx_psup_fili ON parcoursup_formations(fili);
