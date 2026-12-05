@@ -60,6 +60,7 @@
       answers: defaultOnboardingAnswers(),
     },
     exploreTab: "unisup",
+    adminTab: "overview",
   };
 
   function hydrateOnboardingState(revisitAll = false) {
@@ -483,8 +484,11 @@
       dOnb.textContent = `${dOnb.textContent} (dev)`;
     }
 
+    const isAdmin = Boolean(state.user && state.user.role === "admin");
     const navAcc = document.getElementById("nav-account-link");
+    const navAdmin = document.getElementById("nav-admin-link");
     if (navAcc) navAcc.hidden = !signedIn;
+    if (navAdmin) navAdmin.hidden = !isAdmin;
     document.getElementById("header-login-btn").hidden = signedIn;
     document.getElementById("header-register-btn").hidden = signedIn;
 
@@ -497,11 +501,13 @@
       }
     }
     const dAcc = document.getElementById("drawer-account-link");
+    const dAdmin = document.getElementById("drawer-admin-link");
     const dLogout = document.getElementById("drawer-logout-btn");
     const dFooter = document.getElementById("drawer-footer");
     const dLogin = document.getElementById("drawer-login-link");
     const dReg = document.getElementById("drawer-register-link");
     if (dAcc) dAcc.hidden = !signedIn;
+    if (dAdmin) dAdmin.hidden = !isAdmin;
     if (dLogout) dLogout.hidden = !signedIn;
     if (dFooter) dFooter.hidden = !signedIn;
     if (dLogin) dLogin.hidden = signedIn;
@@ -3210,6 +3216,359 @@
     );
   }
 
+  /* ---------------- ADMIN CONSOLE (/admin) ---------------- */
+  async function renderAdminOverview(body) {
+    const feedback = el("div", { "aria-live": "polite" });
+    body.appendChild(feedback);
+    try {
+      const stats = await api.request("/api/admin/stats");
+      const psup = stats.parcoursup || {};
+      const bySrc = Object.entries(stats.universities_by_source || {})
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(" · ");
+
+      const syncBtn = el("button", {
+        type: "button",
+        class: "btn btn-primary",
+        text: t("adm_sync_btn"),
+        onClick: async () => {
+          syncBtn.disabled = true;
+          syncBtn.textContent = t("adm_sync_running");
+          feedback.innerHTML = "";
+          try {
+            const res = await api.request("/api/gov/parcoursup/sync", { method: "POST", body: "{}" });
+            feedback.appendChild(el("div", {
+              class: "alert alert-success",
+              text: `Synced ${res.total_records_synced ?? res.formations_synced ?? 0} records (${res.total_universities_in_db ?? stats.universities_total} institutions).`,
+            }));
+          } catch (err) {
+            feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+          } finally {
+            syncBtn.disabled = false;
+            syncBtn.textContent = t("adm_sync_btn");
+          }
+        },
+      });
+
+      body.appendChild(el("div", { class: "grid-2" }, [
+        el("div", { class: "panel" }, [
+          el("h2", { style: "font-size:19px;", text: "Platform Metrics" }),
+          el("ul", { class: "key-value-list" }, [
+            el("li", {}, [el("span", { text: "Users" }), el("strong", { class: "tabular", text: `${stats.users_total} (${stats.admins_count} admin)` })]),
+            el("li", {}, [el("span", { text: "Universities" }), el("strong", { class: "tabular", text: String(stats.universities_total) })]),
+            el("li", {}, [el("span", { text: "Sources" }), el("strong", { text: bySrc || "—" })]),
+            el("li", {}, [el("span", { text: "Criteria" }), el("strong", { class: "tabular", text: String(stats.criteria_count) })]),
+          ]),
+        ]),
+        el("div", { class: "panel" }, [
+          el("h2", { style: "font-size:19px;", text: "Parcoursup Open Data" }),
+          el("ul", { class: "key-value-list", style: "margin-bottom:16px;" }, [
+            el("li", {}, [el("span", { text: "Status" }), el("strong", { text: psup.synced ? "Synced" : "Not synced" })]),
+            el("li", {}, [el("span", { text: "Formations" }), el("strong", { class: "tabular", text: String(psup.formations_count || 0) })]),
+            el("li", {}, [el("span", { text: "Institutions" }), el("strong", { class: "tabular", text: String(psup.institutions_count || 0) })]),
+            el("li", {}, [el("span", { text: "Last Sync" }), el("strong", { class: "tabular", text: psup.last_synced_at || "—" })]),
+          ]),
+          syncBtn,
+        ]),
+      ]));
+    } catch (err) {
+      feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+    }
+  }
+
+  function renderAdminUniversities(body) {
+    const feedback = el("div", { "aria-live": "polite" });
+    const listSlot = el("div", { style: "margin-top:16px;" });
+    const qInp = el("input", { type: "text", placeholder: "Search universities..." });
+
+    async function loadUnis() {
+      listSlot.innerHTML = "";
+      try {
+        const res = await api.request(`/api/universities?limit=25&q=${encodeURIComponent(qInp.value.trim())}`);
+        const rows = res.universities || [];
+        if (rows.length === 0) {
+          listSlot.appendChild(el("div", { class: "alert alert-info", text: t("no_results") }));
+          return;
+        }
+        listSlot.appendChild(el("div", { class: "results-table-wrap" }, el("table", { class: "results-table" }, [
+          el("thead", {}, el("tr", {}, [
+            el("th", { text: "ID" }),
+            el("th", { text: "Name" }),
+            el("th", { text: "Country / City" }),
+            el("th", { text: "Tuition" }),
+            el("th", { text: "" }),
+          ])),
+          el("tbody", {}, rows.map((u) => el("tr", {}, [
+            el("td", { class: "tabular", text: String(u.id) }),
+            el("td", {}, el("strong", { text: u.name })),
+            el("td", { text: `${u.country_code} · ${u.city}` }),
+            el("td", { class: "tabular", text: fmtTuition(u) }),
+            el("td", {}, el("button", {
+              type: "button",
+              class: "btn btn-danger-outline btn-sm",
+              text: t("adm_delete"),
+              onClick: async () => {
+                feedback.innerHTML = "";
+                try {
+                  await api.request(`/api/universities/${u.id}`, { method: "DELETE" });
+                  loadUnis();
+                } catch (err) {
+                  feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+                }
+              },
+            })),
+          ]))),
+        ])));
+      } catch (err) {
+        listSlot.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+      }
+    }
+
+    const nameInp = el("input", { type: "text", required: true, placeholder: "Université de..." });
+    const cityInp = el("input", { type: "text", required: true, placeholder: "Lyon" });
+    const countrySel = countrySelect("adm-uni-country", "FR", t("choose_country"));
+    const catSel = el("select", {}, state.categories.map((c) => el("option", { value: c.code, text: c.name })));
+    const tuitionInp = el("input", { type: "number", min: "0", value: "0" });
+    const rateInp = el("input", { type: "number", min: "0", max: "100", step: "0.1", value: "50" });
+    const minGradeInp = el("input", { type: "number", min: "0", max: "20", step: "0.1", value: "12" });
+
+    body.appendChild(el("div", { class: "panel" }, [
+      feedback,
+      el("details", { style: "margin-bottom:16px;" }, [
+        el("summary", { style: "cursor:pointer; font-weight:700; font-size:15px;", text: t("adm_add_uni") }),
+        el("form", {
+          class: "form-grid",
+          style: "margin-top:12px;",
+          onSubmit: async (e) => {
+            e.preventDefault();
+            feedback.innerHTML = "";
+            try {
+              const rawName = nameInp.value.trim();
+              const slug = rawName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `uni-${Date.now()}`;
+              await api.request("/api/universities", {
+                method: "POST",
+                body: JSON.stringify({
+                  slug,
+                  name_en: rawName,
+                  name_fr: rawName,
+                  city: cityInp.value.trim(),
+                  country_code: countrySel.value || "FR",
+                  category_code: catSel.value,
+                  tuition_annual_eur: Number(tuitionInp.value || 0),
+                  acceptance_rate: Number(rateInp.value || 50),
+                  min_grade: Number(minGradeInp.value || 12),
+                }),
+              });
+              feedback.appendChild(el("div", { class: "alert alert-success", text: `Added ${nameInp.value.trim()}` }));
+              nameInp.value = "";
+              cityInp.value = "";
+              loadUnis();
+            } catch (err) {
+              feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+            }
+          },
+        }, [
+          el("div", { class: "form-row-2" }, [
+            el("div", { class: "field" }, [el("label", { text: "Name" }), nameInp]),
+            el("div", { class: "field" }, [el("label", { text: "City" }), cityInp]),
+          ]),
+          el("div", { class: "form-row-2" }, [
+            el("div", { class: "field" }, [el("label", { text: "Country" }), countrySel]),
+            el("div", { class: "field" }, [el("label", { text: "Category" }), catSel]),
+          ]),
+          el("div", { class: "form-row-2" }, [
+            el("div", { class: "field" }, [el("label", { text: "Tuition (EUR)" }), tuitionInp]),
+            el("div", { class: "field" }, [el("label", { text: "Acceptance (%)" }), rateInp]),
+          ]),
+          el("div", { class: "field" }, [el("label", { text: "Min Grade (/20)" }), minGradeInp]),
+          el("button", { type: "submit", class: "btn btn-green btn-sm", text: t("adm_add_uni") }),
+        ]),
+      ]),
+      el("form", {
+        class: "form-row-2",
+        onSubmit: (e) => { e.preventDefault(); loadUnis(); },
+      }, [
+        qInp,
+        el("button", { type: "submit", class: "btn btn-secondary", text: "Search" }),
+      ]),
+      listSlot,
+    ]));
+    loadUnis();
+  }
+
+  function renderAdminCriteria(body) {
+    const feedback = el("div", { "aria-live": "polite" });
+    const grpSel = el("select", {}, state.groups.map((g) => el("option", { value: g.code, text: `${g.code}. ${g.name}` })));
+    const codeInp = el("input", { type: "text", placeholder: "bike_lanes_score", required: true });
+    const nameEnInp = el("input", { type: "text", placeholder: "Bike lane safety score", required: true });
+    const typeSel = el("select", {}, [
+      el("option", { value: "numeric", text: "numeric" }),
+      el("option", { value: "boolean", text: "boolean" }),
+    ]);
+
+    body.appendChild(el("div", { class: "grid-2" }, [
+      el("div", { class: "panel" }, [
+        el("h2", { style: "font-size:19px; margin-bottom:12px;", text: t("adm_add_crit") }),
+        el("form", {
+          class: "form-grid",
+          onSubmit: async (e) => {
+            e.preventDefault();
+            feedback.innerHTML = "";
+            try {
+              await api.request("/api/criteria", {
+                method: "POST",
+                body: JSON.stringify({
+                  group_code: grpSel.value,
+                  code: codeInp.value.trim(),
+                  name_en: nameEnInp.value.trim(),
+                  name_fr: nameEnInp.value.trim(),
+                  value_type: typeSel.value,
+                }),
+              });
+              await loadMetadata();
+              renderRoute();
+            } catch (err) {
+              feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+            }
+          },
+        }, [
+          el("div", { class: "form-row-2" }, [
+            el("div", { class: "field" }, [el("label", { text: "Group" }), grpSel]),
+            el("div", { class: "field" }, [el("label", { text: "Type" }), typeSel]),
+          ]),
+          el("div", { class: "field" }, [el("label", { text: "Code" }), codeInp]),
+          el("div", { class: "field" }, [el("label", { text: "Label" }), nameEnInp]),
+          el("button", { type: "submit", class: "btn btn-green", text: t("adm_add_crit") }),
+          feedback,
+        ]),
+      ]),
+      el("div", { class: "panel" }, [
+        el("h2", { style: "font-size:19px; margin-bottom:12px;", text: "Active Criteria" }),
+        ...state.groups.map((g) => el("details", { style: "margin-bottom:8px;" }, [
+          el("summary", { style: "cursor:pointer; font-weight:600;", text: `${g.code}. ${g.name} (${g.criteria.length})` }),
+          el("ul", { class: "key-value-list" }, g.criteria.map((c) => el("li", {}, [
+            el("span", { text: c.name }),
+            el("strong", { text: `${c.code} · ${c.value_type}` }),
+          ]))),
+        ])),
+      ]),
+    ]));
+  }
+
+  function renderAdminUsers(body) {
+    const feedback = el("div", { "aria-live": "polite" });
+    const listSlot = el("div", { style: "margin-top:16px;" });
+    const qInp = el("input", { type: "text", placeholder: "Search email or name..." });
+
+    async function loadUsers() {
+      listSlot.innerHTML = "";
+      try {
+        const res = await api.request(`/api/admin/users?limit=50&q=${encodeURIComponent(qInp.value.trim())}`);
+        const users = res.users || [];
+        listSlot.appendChild(el("div", { class: "results-table-wrap" }, el("table", { class: "results-table" }, [
+          el("thead", {}, el("tr", {}, [
+            el("th", { text: "ID" }),
+            el("th", { text: "Email" }),
+            el("th", { text: "Name" }),
+            el("th", { text: "Role" }),
+            el("th", { text: "" }),
+          ])),
+          el("tbody", {}, users.map((u) => {
+            const nextRole = u.role === "admin" ? "student" : "admin";
+            const isSelf = state.user && u.id === state.user.id;
+            return el("tr", {}, [
+              el("td", { class: "tabular", text: String(u.id) }),
+              el("td", { text: u.email }),
+              el("td", { text: u.full_name || "—" }),
+              el("td", {}, el("strong", { text: u.role })),
+              el("td", {}, isSelf ? el("span", { class: "brand-sub", text: "Current" }) : el("button", {
+                type: "button",
+                class: "btn btn-secondary btn-sm",
+                text: nextRole === "admin" ? t("adm_make_admin") : t("adm_make_student"),
+                onClick: async () => {
+                  feedback.innerHTML = "";
+                  try {
+                    await api.request(`/api/admin/users/${u.id}`, {
+                      method: "PATCH",
+                      body: JSON.stringify({ role: nextRole }),
+                    });
+                    loadUsers();
+                  } catch (err) {
+                    feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+                  }
+                },
+              })),
+            ]);
+          })),
+        ])));
+      } catch (err) {
+        listSlot.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+      }
+    }
+
+    body.appendChild(el("div", { class: "panel" }, [
+      feedback,
+      el("form", {
+        class: "form-row-2",
+        onSubmit: (e) => { e.preventDefault(); loadUsers(); },
+      }, [
+        qInp,
+        el("button", { type: "submit", class: "btn btn-secondary", text: "Search" }),
+      ]),
+      listSlot,
+    ]));
+    loadUsers();
+  }
+
+  function renderAdmin(root) {
+    if (!state.user || state.user.role !== "admin") {
+      root.appendChild(el("section", { class: "page-section container" }, [
+        el("div", { class: "panel", style: "max-width:560px; margin:0 auto;" }, [
+          el("div", { class: "kicker", text: t("adm_kicker") }),
+          el("h1", { style: "font-size:26px; margin-top:6px;", text: t("adm_title") }),
+          el("div", { class: "alert alert-error", style: "margin-top:16px;", text: t("adm_denied") }),
+          el("div", { style: "margin-top:16px;" }, [
+            el("button", {
+              type: "button",
+              class: "btn btn-primary",
+              text: state.user ? t("nav_home") : t("nav_login"),
+              onClick: () => navigate(state.user ? "/" : "/login"),
+            }),
+          ]),
+        ]),
+      ]));
+      return;
+    }
+
+    const tabs = [
+      { id: "overview", label: t("adm_tab_overview") },
+      { id: "universities", label: t("adm_tab_universities") },
+      { id: "criteria", label: t("adm_tab_criteria") },
+      { id: "users", label: t("adm_tab_users") },
+    ];
+    const body = el("div");
+    const tabBar = el("div", { class: "segmented-tabs" }, tabs.map((tab) => el("button", {
+      type: "button",
+      class: `segmented-btn ${state.adminTab === tab.id ? "active" : ""}`,
+      text: tab.label,
+      onClick: () => { state.adminTab = tab.id; renderRoute(); },
+    })));
+
+    root.appendChild(el("section", { class: "page-section container" }, [
+      el("div", { style: "margin-bottom:18px;" }, [
+        el("div", { class: "kicker", text: t("adm_kicker") }),
+        el("h1", { style: "font-size:30px; margin-top:6px;", text: t("adm_title") }),
+      ]),
+      tabBar,
+      body,
+    ]));
+
+    if (state.adminTab === "universities") renderAdminUniversities(body);
+    else if (state.adminTab === "criteria") renderAdminCriteria(body);
+    else if (state.adminTab === "users") renderAdminUsers(body);
+    else renderAdminOverview(body);
+  }
+
   /* ---------------- EXPLORE PAGE (/explore) ---------------- */
   function renderExplore(root) {
     const resultsSlot = el("div", { "aria-live": "polite" });
@@ -3664,6 +4023,7 @@
     else if (path === "/register") renderRegister(root);
     else if (path === "/onboarding") renderOnboarding(root);
     else if (path === "/account") renderAccount(root);
+    else if (path === "/admin") renderAdmin(root);
     else if (path === "/explore") renderExplore(root);
     else if (path === "/tutor") renderTutor(root);
     else renderLanding(root);
