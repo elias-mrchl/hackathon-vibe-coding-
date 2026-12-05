@@ -81,8 +81,28 @@ def _serialize_user(row: sqlite3.Row) -> dict[str, Any]:
         "home_country": row["home_country"],
         "home_city": row["home_city"],
         "onboarding_answers": ob_answers,
+        "university_id": row["university_id"] if "university_id" in row.keys() else None,
         "created_at": row["created_at"],
     }
+
+
+def check_credentials(email: str, password: str, lang: str) -> Optional[tuple[int, dict[str, Any]]]:
+    """Validate an email/password pair for a new account; returns an error response or None."""
+    if not email or not password:
+        return 400, {"error": msg("missing_credentials", lang)}
+    if "@" not in email or "." not in email.split("@")[-1]:
+        return 400, {"error": msg("invalid_email", lang)}
+    if len(password) < 6:
+        return 400, {"error": msg("weak_password", lang)}
+    if len(password) > MAX_PASSWORD_LENGTH:
+        return 400, {"error": msg("bad_request", lang)}
+    return None
+
+
+def new_password_record(password: str) -> tuple[str, str]:
+    """Return (salt, hash) for a new password."""
+    salt = secrets.token_hex(16)
+    return salt, _hash_password(password, salt)
 
 
 def register_user(
@@ -93,14 +113,9 @@ def register_user(
     """Create a new user account and issue a bearer token."""
     email = str(payload.get("email", "")).strip().lower()
     password = str(payload.get("password", ""))
-    if not email or not password:
-        return 400, {"error": msg("missing_credentials", lang)}
-    if "@" not in email or "." not in email.split("@")[-1]:
-        return 400, {"error": msg("invalid_email", lang)}
-    if len(password) < 6:
-        return 400, {"error": msg("weak_password", lang)}
-    if len(password) > MAX_PASSWORD_LENGTH:
-        return 400, {"error": msg("bad_request", lang)}
+    invalid = check_credentials(email, password, lang)
+    if invalid:
+        return invalid
 
     ok_grade, parsed_grade = _parse_optional_finite_float(payload.get("grade_avg"))
     ok_budget, parsed_budget = _parse_optional_finite_float(payload.get("budget_max_eur"))

@@ -88,3 +88,33 @@ The response has `results`, `total_matched` and `meta` (`home`, `notes`, `consid
 * the header keeps brand, call to action and menu on one row (language and sign-in live in the drawer);
 * the university detail opens as a bottom sheet; in the explorer, running a search or switching tab scrolls to the results;
 * desktop and tablet layouts are unchanged. Pinch zoom stays enabled.
+
+## School space and messaging
+
+A **school account** belongs to one university. It is never self-service (anyone could claim to be a
+university): an admin creates it with `POST /api/admin/schools`, or from the command line, which prints a
+generated password once:
+
+```bash
+python3 -m project.server.school_admin create --email admissions@univ.example --university tu-munich
+python3 -m project.server.school_admin demo --university tu-munich     # school login + 6 sample applicants
+```
+
+* **Students** apply from a university's detail dialog. Applying needs an explicit consent to share their name,
+  country, grade, budget and study wishes (`share_profile: true`); withdrawing takes the profile back.
+* **`/school`** lists the university's applicants with filters, a name search and a profile dialog (grade, budget,
+  study wishes, the criteria they weight, and how well they fit the programme according to the matching engine).
+  The school can accept, reject or reopen an application. Emails are never shared.
+* **`/messages`** is a one-to-one inbox per (student, university) shared by all of a university's school accounts,
+  refreshed every 8 seconds, with unread counters in the header. Students can write to any university that has a
+  school account; a school can only write to students who applied (and still share their profile) or wrote first.
+  Messages are limited to 2000 characters and 20 per minute per sender.
+* Threads and applicants of another university answer 404, so ids cannot be probed.
+
+| Endpoint | Who |
+|----------|-----|
+| `POST /api/applications`, `GET /api/applications/mine`, `POST /api/applications/{id}/withdraw` | student |
+| `GET /api/school/overview`, `GET /api/school/students`, `GET` / `PUT /api/school/students/{application_id}` | school |
+| `GET /api/messages/threads`, `GET /api/messages/threads/{id}`, `POST /api/messages`, `POST /api/messages/threads/{id}/messages`, `GET /api/messages/unread` | student, school |
+| `POST /api/admin/schools` | admin |
+

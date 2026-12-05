@@ -395,6 +395,19 @@ summary,
     display: none;
   }
 
+  .main-nav .nav-link[href="/"] {
+    display: none;
+  }
+
+  .main-nav {
+    gap: 2px;
+  }
+
+  .nav-link {
+    padding: 0 8px;
+    font-size: 14px;
+  }
+
   .segmented-tabs {
     flex-direction: column;
     overflow: hidden;
@@ -409,6 +422,12 @@ summary,
 
   .segmented-btn:last-child {
     border-bottom: none;
+  }
+}
+
+@media (max-width: 400px) {
+  #nav-account-link {
+    display: none;
   }
 }
 

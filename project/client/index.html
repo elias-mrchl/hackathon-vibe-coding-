@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/mobile.css">
+  <link rel="stylesheet" href="/css/school.css">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -41,6 +42,10 @@
       <nav class="main-nav" aria-label="Primary navigation">
         <a href="/" data-route="/" class="nav-link" data-i18n="nav_home">Overview</a>
         <a href="/explore" data-route="/explore" class="nav-link" data-i18n="nav_explore">Explore</a>
+        <a href="/school" data-route="/school" id="nav-school-link" class="nav-link" hidden data-i18n="nav_school">School</a>
+        <a href="/messages" data-route="/messages" id="nav-messages-link" class="nav-link" hidden>
+          <span data-i18n="nav_messages">Messages</span><span class="count-badge" id="nav-messages-badge" hidden></span>
+        </a>
         <a href="/account" data-route="/account" id="nav-account-link" class="nav-link" hidden data-i18n="nav_account">Account</a>
       </nav>
 
@@ -114,6 +119,10 @@
       <a href="/explore" data-route="/explore" class="drawer-link" data-i18n="nav_explore">Explore</a>
       <a href="/tutor" data-route="/tutor" id="drawer-tutor-link" class="drawer-link" data-i18n="drawer_tutor">AI Tutor</a>
       <a href="/onboarding" data-route="/onboarding" id="drawer-onboarding-link" class="drawer-link" data-i18n="drawer_onboarding">Guided Onboarding</a>
+      <a href="/school" data-route="/school" id="drawer-school-link" class="drawer-link" hidden data-i18n="nav_school">School</a>
+      <a href="/messages" data-route="/messages" id="drawer-messages-link" class="drawer-link" hidden>
+        <span data-i18n="nav_messages">Messages</span><span class="count-badge" id="drawer-messages-badge" hidden></span>
+      </a>
       <a href="/account" data-route="/account" id="drawer-account-link" class="drawer-link" hidden data-i18n="menu_account_settings">Account Settings</a>
       <a href="/login" data-route="/login" id="drawer-login-link" class="drawer-link" data-i18n="nav_login">Sign In</a>
       <a href="/register" data-route="/register" id="drawer-register-link" class="drawer-link" data-i18n="nav_register">Get Started</a>
@@ -174,6 +183,8 @@
   <script src="/js/i18n.js"></script>
   <script src="/js/api.js"></script>
   <script src="/js/app.js"></script>
+  <script src="/js/school-i18n.js"></script>
+  <script src="/js/school.js"></script>
   <script src="/js/mobile.js"></script>
 </body>
 </html>

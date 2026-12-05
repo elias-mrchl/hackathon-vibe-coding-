@@ -453,6 +453,7 @@
     if (dLogin) dLogin.hidden = signedIn;
     if (dReg) dReg.hidden = signedIn;
 
+    if (window.UniSupSchool) window.UniSupSchool.syncNav();
     syncThemeControls();
   }
 
@@ -698,7 +699,7 @@
           api.setToken(res.token);
           await refreshSession();
           const hasPrefs = state.preferences && state.preferences.preferences.length > 0;
-          navigate(hasPrefs ? "/account" : "/onboarding");
+          navigate((window.UniSupSchool && window.UniSupSchool.redirectAfterLogin()) || (hasPrefs ? "/account" : "/onboarding"));
         } catch (err) {
           feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
         }
@@ -2081,6 +2082,7 @@
             : null,
         ].filter(Boolean))
       );
+      if (window.UniSupSchool) window.UniSupSchool.decorateUniversityDialog(box.querySelector(".modal-body"), u);
     } catch (err) {
       box.innerHTML = "";
       box.appendChild(el("div", { class: "modal-body" }, el("div", { class: "alert alert-error", text: err.message })));
@@ -3073,6 +3075,7 @@
     else if (path === "/account") renderAccount(root);
     else if (path === "/explore") renderExplore(root);
     else if (path === "/tutor") renderTutor(root);
+    else if (window.UniSupRoutes && window.UniSupRoutes[path]) window.UniSupRoutes[path](root);
     else renderLanding(root);
   }
 
@@ -3270,5 +3273,6 @@
     renderRoute();
   }
 
+  window.UniSupApp = { api, el, t, state, navigate };
   document.addEventListener("DOMContentLoaded", init);
 })();
