@@ -1,6 +1,6 @@
 # 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 9 IAs
 > Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.
-> **Dernière mise à jour** : `2026-12-05 15:49:28`
+> **Dernière mise à jour** : `2026-12-05 16:19:31`
 
 ---
 
@@ -22,7 +22,7 @@
 | **Agent 5** | **NA2 : AI Features & Prompt Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 6** | **al1 : DevOps, QA, Seed & Demo** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 7** | **Rôle 7 : Realtime, WebSockets & Integrations** | ⚪ [EN ATTENTE] | `0` (0x) | En attente de mission | *Aucun* | - |
-| **Agent 8** | **Gemini-N1 : Frontend UX, DB & QA (branche Gemini-N1)** | 🟢 [TERMINÉ] | `0` (0x) | [Gemini-N1] Fixed language dropdown UX (fluid full-click custom selector on /register and header) | *Aucun* | - |
+| **Agent 8** | **Gemini-N1 : Frontend UX, DB & QA (branche Gemini-N1)** | 🟢 [TERMINÉ] | `0` (0x) | [Gemini-N1] Add dark/light mode (theme.css + theme.js) and complete right drawer (all pages + Settings: theme + 24 EU languages) | `project/client/index.html`<br>`project/client/css/base.css`<br>`project/client/css/theme.css`<br>`project/client/js/theme.js`<br>`project/client/js/i18n.js`<br>`project/client/js/app.js` | - |
 | **Agent 9** | **Rôle 9 : Frontend Data Viz, Motion & UX Polish** | ⚪ [EN ATTENTE] | `0` (0x) | En attente de mission | *Aucun* | - |
 
 ---

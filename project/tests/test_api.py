@@ -67,6 +67,10 @@ class UniSupApiTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("UNISUP", html)
         self.assertIn('id="lang-select"', html)
+        self.assertIn('id="drawer-theme-light"', html)
+        self.assertIn('id="drawer-theme-dark"', html)
+        self.assertIn('id="drawer-lang-slot"', html)
+        self.assertIn('data-route="/tutor"', html)
         self.assertNotIn("nav_tutor", html)
 
         for route in ("/login", "/register", "/onboarding", "/account", "/explore", "/tutor"):
@@ -81,6 +85,14 @@ class UniSupApiTest(unittest.TestCase):
         status, css = self._req("/css/base.css")
         self.assertEqual(status, 200)
         self.assertIn("--blue-primary", css)
+
+        status, theme_css = self._req("/css/theme.css")
+        self.assertEqual(status, 200)
+        self.assertIn('[data-theme="dark"]', theme_css)
+
+        status, theme_js = self._req("/js/theme.js")
+        self.assertEqual(status, 200)
+        self.assertIn("UniSupTheme", theme_js)
 
         status, _ = self._req("/../../.env.example")
         self.assertEqual(status, 404)
