@@ -670,55 +670,46 @@
       ]),
     ]);
 
-    const featureItems = [
-      ["layers", t("land_f1_title"), t("land_f1_desc")],
-      ["award", t("land_f2_title"), t("land_f2_desc")],
-      ["mapPin", t("land_f3_title"), t("land_f3_desc")],
-      ["wallet", t("land_f4_title"), t("land_f4_desc")],
-      ["chat", t("land_f5_title"), t("land_f5_desc")],
-      ["globe", t("land_f6_title"), t("land_f6_desc")],
-    ];
-    const featList = el(
-      "ul",
-      { class: "key-value-list" },
-      featureItems.map(([iconName, title, desc]) =>
-        el("li", {}, [
-          el("div", { class: "feat-item-row" }, [
-            el("span", { class: "icon-box" }, icon(iconName, 16)),
-            el("div", {}, [
-              el("strong", { text: title }),
-              el("span", { class: "brand-sub", text: desc }),
-            ]),
-          ]),
-        ])
-      )
-    );
-
     const howBand = el("section", { class: "band" }, [
-      el("div", { class: "container band-split" }, [
-        el("div", {}, [
-          el("div", { class: "kicker kicker-green", text: t("land_how_kicker") }),
-          el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_how_title") }),
-          el("ol", { class: "step-list" }, [
-            el("li", { class: "step-item" }, [
-              el("span", { class: "step-num tabular", text: "01" }),
-              el("div", {}, [el("h3", { text: t("land_s1_title") }), el("p", { text: t("land_s1_desc") })]),
+      el("div", { class: "container" }, [
+        el("div", { class: "kicker kicker-green", text: t("land_how_kicker") }),
+        el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_how_title") }),
+        el("ol", { class: "steps-strip" }, [
+          ["01", t("land_s1_title"), t("land_s1_desc")],
+          ["02", t("land_s2_title"), t("land_s2_desc")],
+          ["03", t("land_s3_title"), t("land_s3_desc")],
+        ].map(([num, title, desc]) =>
+          el("li", { class: "step-block" }, [
+            el("span", { class: "step-num tabular", text: num }),
+            el("h3", { text: title }),
+            el("p", { text: desc }),
+          ])
+        )),
+      ]),
+    ]);
+
+    const featureItems = [
+      ["layers", "blue", t("land_f1_title"), t("land_f1_desc")],
+      ["award", "green", t("land_f2_title"), t("land_f2_desc")],
+      ["mapPin", "blue", t("land_f3_title"), t("land_f3_desc")],
+      ["wallet", "green", t("land_f4_title"), t("land_f4_desc")],
+      ["chat", "blue", t("land_f5_title"), t("land_f5_desc")],
+      ["globe", "green", t("land_f6_title"), t("land_f6_desc")],
+    ];
+
+    const featuresBand = el("section", { class: "band band-features" }, [
+      el("div", { class: "container" }, [
+        el("div", { class: "kicker", text: t("land_feat_sub") }),
+        el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_feat_title") }),
+        el("div", { class: "feat-sections-grid" }, featureItems.map(([iconName, tone, title, desc]) =>
+          el("article", { class: "feat-section-card" }, [
+            el("span", { class: tone === "green" ? "feat-icon-wrap green" : "feat-icon-wrap" }, icon(iconName, 20)),
+            el("div", { class: "feat-section-copy" }, [
+              el("h3", { text: title }),
+              el("p", { text: desc }),
             ]),
-            el("li", { class: "step-item" }, [
-              el("span", { class: "step-num tabular", text: "02" }),
-              el("div", {}, [el("h3", { text: t("land_s2_title") }), el("p", { text: t("land_s2_desc") })]),
-            ]),
-            el("li", { class: "step-item" }, [
-              el("span", { class: "step-num tabular", text: "03" }),
-              el("div", {}, [el("h3", { text: t("land_s3_title") }), el("p", { text: t("land_s3_desc") })]),
-            ]),
-          ]),
-        ]),
-        el("aside", { class: "panel" }, [
-          el("div", { class: "kicker", text: t("land_feat_sub") }),
-          el("h3", { style: "margin-top:6px; font-size:19px;", text: t("land_feat_title") }),
-          featList,
-        ]),
+          ])
+        )),
       ]),
     ]);
 
@@ -823,6 +814,7 @@
 
     root.appendChild(hero);
     root.appendChild(howBand);
+    root.appendChild(featuresBand);
     root.appendChild(whyBand);
     root.appendChild(helpBand);
     root.appendChild(ctaBand);
