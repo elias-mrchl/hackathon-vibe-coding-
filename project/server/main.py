@@ -283,6 +283,26 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                     )
                     return
 
+            if path == "/api/eu/institutions":
+                try:
+                    limit = int(query.get("limit", ["25"])[0])
+                    page = int(query.get("page", ["1"])[0])
+                except ValueError:
+                    self._send_json(400, {"error": msg("bad_request", lang)})
+                    return
+                try:
+                    data = gov_api_service.fetch_european_institutions(
+                        limit=limit,
+                        page=page,
+                        q=query.get("q", [None])[0],
+                        country_code=query.get("country_code", [None])[0],
+                    )
+                except requests.RequestException as exc:
+                    self._send_json(502, {"error": str(exc)})
+                    return
+                self._send_json(200, data)
+                return
+
             self._send_json(404, {"error": msg("not_found", lang)})
 
     def do_POST(self) -> None:

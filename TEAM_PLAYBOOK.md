@@ -58,13 +58,30 @@ Chaque personne prend **un rôle unique** et configure son IA avec le prompt cor
 
 ## ⛔ RÈGLE D'OR ABSOLUE : LA ZONE SANCTUAIRE (INTERDITE AUX IAS)
 Pour garantir que l'infrastructure reste 100% stable et opérationnelle pendant les 32 heures, les composants suivants sont **strictement sanctuarisés et verrouillés** :
-- 🔒 **`skills/**`** : Le catalogue de compétences communes (seed-data-forge, token-governor, battle-pitch-forge, safe-branch-merger, metrics-viz-booster).
+- 🔒 **`skills/**`** (exposés via `.agents/skills`, `.claude/skills`, `.cursor/skills`, `.windsurf/skills` et `AGENTS.md`) : Le catalogue complet des compétences communes.
 - 🔒 **`scripts/**`** & **`*.sh`** : Les outils d'automatisation (sync.sh, check.sh, merge.sh, mode.sh, pitch.sh, seed.sh, voice.sh, info.sh, docker.sh, setup_agent.sh, protect.sh).
 - 🔒 **`agent-configs/**`** & **Playbooks** : Les règles d'organisation de l'équipe.
 
 👉 **Bouclier Git Pre-Commit** : Bloque automatiquement tout commit local d'IA touchant à ces fichiers.
 👉 **Bouclier de Fusion (`./merge.sh`)** : Refuse catégoriquement de fusionner toute branche qui touche aux fichiers sanctuaires.
 👉 **Règle absolue** : Tout le code produit doit se trouver exclusivement dans **`project/`** !
+
+---
+
+## 🎯 Catalogue des Skills Actifs (`skills/`)
+
+Chaque IA doit consulter et appliquer le `SKILL.md` correspondant avant de produire ou réviser du code :
+
+| Domaine | Skill à charger |
+| :--- | :--- |
+| Frontend / UI / CSS | `skills/anti-slop-frontend-design/SKILL.md` |
+| Qualité de code (tous langages) | `skills/human-code-craft/SKILL.md` |
+| C & Makefile (`project/c_engine/`) | `skills/epitech-c-coding-style/SKILL.md` |
+| Audit & correctifs sécurité | `skills/deep-security-auditor/SKILL.md` |
+| Tests unitaires & couverture | `skills/incremental-test-runner/SKILL.md` |
+| Documentation technique | `skills/humanly-doc-craft/SKILL.md` |
+| Slides & pitchs | `skills/anti-slop-presentations/SKILL.md` |
+| Hackathon & workflow | `skills/token-governor/`, `seed-data-forge/`, `battle-pitch-forge/`, `safe-branch-merger/`, `metrics-viz-booster/` |
 
 ---
 

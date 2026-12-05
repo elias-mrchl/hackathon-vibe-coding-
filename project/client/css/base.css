@@ -329,7 +329,11 @@ a:focus-visible {
 .hero-content {
   position: relative;
   z-index: 2;
-  max-width: 700px;
+}
+
+/* Le conteneur reste aligné sur le header; seul le texte est limité en largeur */
+.hero-content > * {
+  max-width: 652px;
 }
 
 .hero h1 {
@@ -450,7 +454,9 @@ a:focus-visible {
 
 /* Auth & Centered Page Layouts */
 .page-section {
-  padding: 36px 0 64px;
+  /* padding vertical seulement: ne pas écraser le padding horizontal de .container */
+  padding-top: 36px;
+  padding-bottom: 64px;
 }
 
 .auth-shell {
@@ -732,12 +738,15 @@ a:focus-visible {
   display: inline-flex;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  overflow: hidden;
+  overflow-x: auto;
+  max-width: 100%;
   background: var(--bg-surface);
   margin-bottom: 16px;
 }
 
 .segmented-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
   min-height: 38px;
   padding: 0 14px;
   border: none;
@@ -882,7 +891,9 @@ a:focus-visible {
 @media (max-width: 720px) {
   .header-inner {
     flex-wrap: wrap;
-    padding: 10px 0;
+    /* vertical seulement: garde le padding horizontal du .container */
+    padding-top: 10px;
+    padding-bottom: 10px;
   }
   .main-nav {
     order: 3;

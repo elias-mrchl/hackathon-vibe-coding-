@@ -1920,6 +1920,17 @@
     return Math.min(100, Math.round(((ob.step + currentAnswered) / questions.length) * 100));
   }
 
+  // Third-party data (OpenAlex homepages) must never become a javascript: / data: link.
+  function safeHttpUrl(raw) {
+    if (!raw) return null;
+    try {
+      const parsed = new URL(String(raw), window.location.origin);
+      return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   // ---- result formatting shared by the suggestions page and the explorer ----
   function fmtTuition(u) {
     const v = u.tuition_annual_eur;
@@ -2726,6 +2737,96 @@
 
     async function runSearch() {
       resultsSlot.innerHTML = "";
+      if (state.exploreTab === "europe") {
+        try {
+          const euParams = new URLSearchParams({
+            limit: "100",
+            q: qInp.value.trim(),
+            country_code: countryInp.value.trim(),
+          });
+          const data = await api.request(`/api/eu/institutions?${euParams.toString()}`);
+          const recs = data.results || [];
+          if (recs.length === 0) {
+            resultsSlot.appendChild(el("div", { class: "alert alert-info", text: t("no_results") }));
+            return;
+          }
+
+          let map = null;
+          const markers = [];
+          const mapEl = el("div", { class: "explore-map", "aria-label": "Interactive European universities map" });
+          resultsSlot.appendChild(el("div", { class: "explore-map-wrap" }, mapEl));
+
+          const rowEls = [];
+          const selectRow = (idx, scroll = false) => {
+            rowEls.forEach((tr, i) => tr.classList.toggle("selected-row", i === idx));
+            if (scroll && rowEls[idx]) {
+              rowEls[idx].scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+          };
+
+          const table = el("table", { class: "results-table" }, [
+            el("thead", {}, el("tr", {}, [
+              el("th", { text: "Institution" }),
+              el("th", { text: "City" }),
+              el("th", { text: "Country" }),
+              el("th", { text: "Website" }),
+            ])),
+            el("tbody", {}, recs.map((r, idx) => {
+              const tr = el("tr", {
+                onClick: (e) => {
+                  if (e.target.closest("a")) return;
+                  selectRow(idx, false);
+                  if (map && markers[idx]) {
+                    map.setView(markers[idx].getLatLng(), Math.max(map.getZoom(), 9));
+                    markers[idx].openPopup();
+                  }
+                },
+              }, [
+                el("td", {}, el("strong", { text: r.name || "—" })),
+                el("td", { text: r.city || "—" }),
+                el("td", { class: "tabular", text: r.country_code || "—" }),
+                el("td", {}, safeHttpUrl(r.website)
+                  ? el("a", { href: safeHttpUrl(r.website), target: "_blank", rel: "noopener noreferrer", text: "Site →" })
+                  : el("span", { text: "—" })),
+              ]);
+              rowEls.push(tr);
+              return tr;
+            })),
+          ]);
+          resultsSlot.appendChild(el("div", { class: "results-table-wrap" }, table));
+
+          if (typeof L !== "undefined") {
+            map = L.map(mapEl).setView([48.5, 10.0], 4);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+              attribution: "&copy; OpenStreetMap",
+              maxZoom: 18,
+            }).addTo(map);
+            const bounds = [];
+            recs.forEach((r, idx) => {
+              if (typeof r.lat !== "number" || typeof r.lon !== "number") return;
+              const marker = L.marker([r.lat, r.lon]).addTo(map);
+              const popupNode = el("div", {}, [
+                el("strong", { style: "display:block;", text: r.name || "—" }),
+                el("span", { style: "display:block;font-size:12px;", text: [r.city, r.country_code].filter(Boolean).join(", ") }),
+                safeHttpUrl(r.website)
+                  ? el("a", { href: safeHttpUrl(r.website), target: "_blank", rel: "noopener noreferrer", text: "Website →" })
+                  : null,
+              ].filter(Boolean));
+              marker.bindPopup(popupNode);
+              marker.on("click", () => selectRow(idx, true));
+              markers[idx] = marker;
+              bounds.push([r.lat, r.lon]);
+            });
+            if (bounds.length > 0) {
+              map.fitBounds(bounds, { padding: [30, 30], maxZoom: 10 });
+            }
+          }
+        } catch (err) {
+          resultsSlot.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+        }
+        return;
+      }
+
       if (state.exploreTab === "parcoursup") {
         try {
           const data = await api.request(`/api/gov/parcoursup?limit=100&q=${encodeURIComponent(qInp.value.trim())}`);
@@ -2867,6 +2968,12 @@
         class: `segmented-btn ${state.exploreTab === "parcoursup" ? "active" : ""}`,
         text: t("tab_parcoursup"),
         onClick: () => { state.exploreTab = "parcoursup"; renderRoute(); },
+      }),
+      el("button", {
+        type: "button",
+        class: `segmented-btn ${state.exploreTab === "europe" ? "active" : ""}`,
+        text: t("tab_europe"),
+        onClick: () => { state.exploreTab = "europe"; renderRoute(); },
       }),
     ]);
 

@@ -75,6 +75,26 @@ def _normalize_country_columns(conn: sqlite3.Connection) -> None:
                 conn.execute(f"UPDATE {table} SET {column} = ? WHERE {column} = ?", (normalized, value))
 
 
+def _migrate_parcoursup_formations(conn: sqlite3.Connection) -> bool:
+    """Rename legacy parcoursup_formations (UNIQUE cod_aff_form) before schema_sql recreates it."""
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'parcoursup_formations'"
+    ).fetchone()
+    if not row or not row["sql"] or "UNIQUE (cod_aff_form, session)" in row["sql"]:
+        return False
+    conn.execute("ALTER TABLE parcoursup_formations RENAME TO _parcoursup_formations_old")
+    return True
+
+
+def _finish_parcoursup_migration(conn: sqlite3.Connection) -> None:
+    cols = [r["name"] for r in conn.execute("PRAGMA table_info(_parcoursup_formations_old)").fetchall()]
+    new_cols = {r["name"] for r in conn.execute("PRAGMA table_info(parcoursup_formations)").fetchall()}
+    shared = ", ".join(c for c in cols if c in new_cols and c != "id")
+    if shared:
+        conn.execute(f"INSERT OR IGNORE INTO parcoursup_formations ({shared}) SELECT {shared} FROM _parcoursup_formations_old")
+    conn.execute("DROP TABLE _parcoursup_formations_old")
+
+
 def init_db(db_path: Optional[str] = None, *, seed_universities: bool = False) -> None:
     """Apply schema.sql, migrate older databases and idempotently seed reference data.
 
@@ -89,7 +109,10 @@ def init_db(db_path: Optional[str] = None, *, seed_universities: bool = False) -
 
     schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
     with get_connection(db_path) as conn:
+        migrated_psup = _migrate_parcoursup_formations(conn)
         conn.executescript(schema_sql)
+        if migrated_psup:
+            _finish_parcoursup_migration(conn)
         _ensure_columns(conn, "users", USER_EXTRA_COLUMNS)
         _ensure_columns(conn, "universities", UNIVERSITY_EXTRA_COLUMNS)
         for stmt in POST_MIGRATION_INDEXES:
