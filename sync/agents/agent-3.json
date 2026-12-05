@@ -1,15 +1,15 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Re-run Onboarding -> Explore; Onboarding-Debug in Admin only",
+  "status": "IN_PROGRESS",
+  "current_task": "Suggestions: replace cluttered table with rank/name/acceptance cards",
   "files_touched": [
     "project/client/js/app.js",
-    "project/client/js/i18n.js"
+    "project/client/css/base.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T22:46:46Z",
+  "updated_at": "2026-12-05T22:54:25Z",
   "tokens": {
     "input": 0,
     "output": 0,
