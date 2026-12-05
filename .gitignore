@@ -20,7 +20,8 @@ __pycache__/
 venv/
 env/
 
-# Environnement & secrets
+# Environnement & secrets (chacun garde sa copie locale de .env, jamais commitée)
+.env
 .env.local
 .env.*.local
 *.pem
