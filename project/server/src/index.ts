@@ -15,12 +15,12 @@ app.use(cors());
 app.use(express.json());
 
 const DEFAULT_ROLES: Record<number, string> = {
-  1: 'Rôle 1 : Lead Architect & Shared Contracts',
-  2: 'Rôle 2 : Backend Core & API Engine',
-  3: 'Rôle 3 : Frontend UI / Design System & Shell',
-  4: 'Rôle 4 : Frontend App & User Flows',
-  5: 'Rôle 5 : AI Features & Prompt Engine',
-  6: 'Rôle 6 : DevOps, QA, Seed & Demo',
+  1: 'e1 : Lead Architect & Shared Contracts',
+  2: 'Ar1 : Backend Core & API Engine',
+  3: 'WIWI : Frontend UI / Design System & Shell',
+  4: 'Na1 : Frontend App & User Flows',
+  5: 'NA2 : AI Features & Prompt Engine',
+  6: 'al1 : DevOps, QA, Seed & Demo',
   7: 'Rôle 7 : Realtime, WebSockets & Integrations',
   8: 'Rôle 8 : QA, Automated Tests & Security',
   9: 'Rôle 9 : Frontend Data Viz, Motion & UX Polish',

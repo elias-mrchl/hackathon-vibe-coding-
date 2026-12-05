@@ -1,6 +1,6 @@
 # 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 9 IAs
 > Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.
-> **Dernière mise à jour** : `2026-12-05 10:48:12`
+> **Dernière mise à jour** : `2026-12-05 11:06:05`
 
 ---
 
@@ -15,12 +15,12 @@
 
 | Agent | Rôle | Statut | Tokens | Tâche En Cours | Fichiers Verrouillés / Modifiés | Dépendances / Attentes |
 |---|---|---|---|---|---|---|
-| **Agent 1** | **Rôle 1 : Lead Architect & Shared Contracts** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
-| **Agent 2** | **Rôle 2 : Backend Core & API Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
-| **Agent 3** | **Rôle 3 : Frontend UI / Design System & Shell** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
-| **Agent 4** | **Rôle 4 : Frontend App & User Flows** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
-| **Agent 5** | **Rôle 5 : AI Features & Prompt Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
-| **Agent 6** | **Rôle 6 : DevOps, QA, Seed & Demo** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
+| **Agent 1** | **e1 : Lead Architect & Shared Contracts** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
+| **Agent 2** | **Ar1 : Backend Core & API Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
+| **Agent 3** | **WIWI : Frontend UI / Design System & Shell** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
+| **Agent 4** | **Na1 : Frontend App & User Flows** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
+| **Agent 5** | **NA2 : AI Features & Prompt Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
+| **Agent 6** | **al1 : DevOps, QA, Seed & Demo** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 7** | **Rôle 7 : Realtime, WebSockets & Integrations** | ⚪ [EN ATTENTE] | `0` (0x) | En attente de mission | *Aucun* | - |
 | **Agent 8** | **Rôle 8 : QA, Automated Tests & Security** | ⚪ [EN ATTENTE] | `0` (0x) | En attente de mission | *Aucun* | - |
 | **Agent 9** | **Rôle 9 : Frontend Data Viz, Motion & UX Polish** | ⚪ [EN ATTENTE] | `0` (0x) | En attente de mission | *Aucun* | - |

@@ -18,12 +18,12 @@ if len(sys.argv) < 2:
 
 ROLE = int(sys.argv[1])
 ROLE_NAMES = {
-    1: "Lead Architect",
-    2: "Backend Core",
-    3: "Frontend UI",
-    4: "Frontend App",
-    5: "AI Features",
-    6: "DevOps & Démo",
+    1: "e1 (Lead Architect)",
+    2: "Ar1 (Backend Core)",
+    3: "WIWI (Frontend UI)",
+    4: "Na1 (Frontend App)",
+    5: "NA2 (AI Features)",
+    6: "al1 (DevOps & Démo)",
     7: "Realtime & Integrations",
     8: "QA & Security",
     9: "Frontend Viz & Polish"

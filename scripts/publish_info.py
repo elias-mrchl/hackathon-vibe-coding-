@@ -46,12 +46,12 @@ def build_payload():
             {
                 "name": "👥 Les 9 Rôles de l'Équipe",
                 "value": (
-                    "**Rôle 1** : 📐 Lead Architect & Shared Contracts\n"
-                    "**Rôle 2** : ⚙️ Backend Core & API Engine\n"
-                    "**Rôle 3** : 🎨 Frontend UI / Design System & Shell\n"
-                    "**Rôle 4** : 📱 Frontend App & User Flows\n"
-                    "**Rôle 5** : 🧠 AI Features & Prompt Engine\n"
-                    "**Rôle 6** : 🚀 DevOps, QA, Seed & Demo Specialist\n"
+                    "**1 — e1** : 📐 Lead Architect & Shared Contracts\n"
+                    "**2 — Ar1** : ⚙️ Backend Core & API Engine\n"
+                    "**3 — WIWI** : 🎨 Frontend UI / Design System & Shell\n"
+                    "**4 — Na1** : 📱 Frontend App & User Flows\n"
+                    "**5 — NA2** : 🧠 AI Features & Prompt Engine\n"
+                    "**6 — al1** : 🚀 DevOps, QA, Seed & Demo Specialist\n"
                     "**Rôle 7** : ⚡ Realtime, WebSockets & Integrations\n"
                     "**Rôle 8** : 🛡️ QA, Automated Tests & Security\n"
                     "**Rôle 9** : ✨ Frontend Data Viz, Motion & UX Polish"
