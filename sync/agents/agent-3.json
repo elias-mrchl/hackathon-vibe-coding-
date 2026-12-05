@@ -1,17 +1,16 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "New /lookup page (city+field+country with map) + never-empty search",
+  "status": "IN_PROGRESS",
+  "current_task": "Merge Lookup into Explore with Normal/Advanced toggle",
   "files_touched": [
     "project/client/js/app.js",
-    "project/client/css/base.css",
     "project/client/index.html",
-    "project/client/js/i18n.js"
+    "project/client/css/base.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T22:36:32Z",
+  "updated_at": "2026-12-05T22:42:11Z",
   "tokens": {
     "input": 0,
     "output": 0,
