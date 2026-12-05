@@ -3688,3 +3688,31 @@ html.has-scroll-motion [data-reveal="scale"].is-above {
     padding-left: 16px;
   }
 }
+
+/* Explore Advanced: write the tweaked filters back as the onboarding answers */
+.exp-save {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.exp-save-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.exp-save-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.exp-save-status {
+  font-size: 13px;
+  color: var(--ink-secondary, var(--ink-muted));
+}

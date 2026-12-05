@@ -5117,6 +5117,77 @@
 
     renderFilterGroups();
 
+    // Home town, so every onboarding answer (not just the option lists) can be tweaked here.
+    const homeObProxy = { get answers() { return expAnswers; } };
+    const homeCityField = buildCitySingleAutocomplete(homeObProxy, () => {
+      overriddenKeys.add("home_city");
+      scheduleSearch(600);
+    });
+    const homeCityInput = homeCityField.querySelector("input");
+    homeCityInput.id = "exp-home-city";
+
+    // Saving writes the tweaked filters back as the onboarding answers, so they come back
+    // next time (here, on the suggestions page and when replaying onboarding).
+    const saveStatus = el("span", { class: "exp-save-status", role: "status" });
+    async function saveAsMyAnswers(btn) {
+      const answers = Object.assign({}, state.onboarding.answers, expAnswers);
+      answers.countries = countryInp.value ? [countryInp.value] : (expAnswers.countries || []);
+      // The grade and budget boxes are numbers; onboarding stores them as ranges.
+      if (gradeInp.value !== "") {
+        const g = Number(gradeInp.value);
+        answers.grade_range = g >= 16 ? "high" : g >= 13 ? "good" : "pass";
+      }
+      if (budgetInp.value !== "") {
+        const b = Number(budgetInp.value);
+        answers.tuition_range = b <= 700 ? "700" : b <= 3000 ? "3000" : b <= 10000 ? "10000" : "any";
+      }
+      const mapped = mapAnswersToQuery(answers);
+      btn.disabled = true;
+      saveStatus.textContent = fr ? "Enregistrement..." : "Saving...";
+      try {
+        await api.request("/api/preferences", {
+          method: "PUT",
+          body: JSON.stringify({
+            grade_avg: gradeInp.value !== "" ? Number(gradeInp.value) : mapped.grade_avg,
+            budget_max_eur: budgetInp.value !== "" ? Number(budgetInp.value) : mapped.budget_max_eur,
+            home_city: answers.home_city || undefined,
+            home_country: answers.home_country || undefined,
+            onboarding_answers: answers,
+            preferences: mergePrefs(mapped.preferences, collectPrefs()),
+          }),
+        });
+        await refreshSession();
+        resetOnboarding(); // reloads the saved answers into the onboarding flow
+        expAnswers = cloneAnswers(answers);
+        overriddenKeys.clear();
+        renderFilterGroups();
+        saveStatus.textContent = fr ? "Réponses enregistrées" : "Answers saved";
+      } catch (err) {
+        saveStatus.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+    const saveBlock = state.user
+      ? el("div", { class: "exp-save" }, [
+          el("p", {
+            class: "exp-save-note",
+            text: fr
+              ? "Ces filtres partent de vos réponses d'onboarding. Modifiez-les puis enregistrez."
+              : "These filters start from your onboarding answers. Change them, then save.",
+          }),
+          el("div", { class: "exp-save-row" }, [
+            el("button", {
+              type: "button",
+              class: "btn btn-primary btn-sm",
+              text: fr ? "Enregistrer comme mes réponses" : "Save as my answers",
+              onClick: (e) => saveAsMyAnswers(e.currentTarget),
+            }),
+            saveStatus,
+          ]),
+        ])
+      : null;
+
     const sidebar = el("aside", { class: "panel exp-sidebar" }, [
       el("form", {
         class: "form-grid",
@@ -5124,6 +5195,7 @@
       }, [
         el("div", { class: "field" }, [el("label", { for: "exp-q", text: fr ? "Mot-clé / Ville / Licence" : "Keyword / City / Degree" }), qInp]),
         el("div", { class: "field" }, [el("label", { for: "exp-country", text: fr ? "Pays cible" : "Country" }), countryInp]),
+        el("div", { class: "field" }, [el("label", { for: "exp-home-city", text: fr ? "Ville d'origine" : "Home town" }), homeCityField]),
         el("div", { class: "form-row-2" }, [
           el("div", { class: "field" }, [el("label", { for: "exp-grade", text: fr ? "Moyenne (/20)" : "Grade (/20)" }), gradeInp]),
           el("div", { class: "field" }, [el("label", { for: "exp-budget", text: "Max EUR" }), budgetInp]),
@@ -5138,6 +5210,7 @@
               overriddenKeys.clear();
               qInp.value = "";
               countryInp.value = (expAnswers.countries && expAnswers.countries[0]) || "";
+              homeCityInput.value = expAnswers.home_city || "";
               gradeInp.value = state.user?.grade_avg ?? "";
               budgetInp.value = state.user?.budget_max_eur ?? "";
               psPage = 1;
@@ -5155,6 +5228,7 @@
               overriddenKeys.clear();
               qInp.value = "";
               countryInp.value = "";
+              homeCityInput.value = expAnswers.home_city || "";
               gradeInp.value = "";
               budgetInp.value = "";
               psPage = 1;
@@ -5164,6 +5238,7 @@
             },
           }, [el("span", { text: fr ? "Tout effacer" : "Clear all" })]),
         ]),
+        saveBlock,
         filterGroupsHost,
         el("details", { class: "exp-filter-group" }, [
           el("summary", { class: "exp-filter-summary" }, [
