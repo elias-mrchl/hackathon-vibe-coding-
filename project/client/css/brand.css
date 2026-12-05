@@ -941,26 +941,3 @@ main > * {
 :root[data-theme] .atlas-pin-green .atlas-pin-reticle {
   stroke: #c8161d;
 }
-
-/* Buttons that set their own colours elsewhere: same square, tracked-caps button as .btn-primary */
-:root[data-theme] .tutor-fab {
-  border-color: var(--btn-bg);
-  border-radius: 0;
-  background-color: var(--btn-bg);
-  color: var(--btn-ink);
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  transition: background-color 0.18s ease, border-color 0.18s ease;
-}
-
-:root[data-theme] .tutor-fab:hover {
-  border-color: var(--btn-bg-hover);
-  background-color: var(--btn-bg-hover);
-  color: var(--btn-ink);
-}
-
-:root[data-theme] .ob-mode-btn.active {
-  background-color: var(--btn-bg);
-  color: var(--btn-ink);
-}
