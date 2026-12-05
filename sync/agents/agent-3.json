@@ -1,18 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Implemented animated 1-question onboarding with checkboxes, progress bar, circular arrow/Enter nav, See Suggestions results, and hamburger account drawer",
+  "status": "IN_PROGRESS",
+  "current_task": "Fix [hidden] CSS specificity so Sign In and Get Started buttons hide when logged in",
   "files_touched": [
-    "project/server/search_bridge.py",
-    "project/client/index.html",
-    "project/client/css/base.css",
-    "project/client/js/i18n.js",
-    "project/client/js/app.js"
+    "project/client/css/base.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T12:30:43Z",
+  "updated_at": "2026-12-05T12:32:27Z",
   "tokens": {
     "input": 0,
     "output": 0,
