@@ -1,4 +1,4 @@
-"""Study-orientation tutor answered through OpenRouter, with the stub as fallback."""
+"""Study-orientation tutor answered through the Gemini API, with the stub as fallback."""
 
 import json
 import logging
@@ -13,7 +13,7 @@ from .i18n import msg
 
 log = logging.getLogger(__name__)
 
-OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 # Same limit as the "message_too_long" text.
 MAX_QUESTION_CHARS = 2000
 # (window in seconds, max questions per user): the API key is ours, so cap what one account can spend.
@@ -39,8 +39,8 @@ def advise(
     payload: Mapping[str, Any],
     lang: str,
 ) -> tuple[int, dict[str, Any]]:
-    """Answer a student's question, or fall back to the stub when OpenRouter cannot be used."""
-    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    """Answer a student's question, or fall back to the stub when Gemini cannot be used."""
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
     # No key, or an anonymous visitor: never spend the key on someone we cannot rate-limit.
     if not key or user is None:
         return ai_tutor_stub.generate_tutor_stub_advice(conn, user, payload, lang)
@@ -59,9 +59,9 @@ def advise(
     asked = f"Target career: {career}\n\n{question}" if career else question
 
     try:
-        body = build_response(parse_reply(ask_openrouter(key, system, asked)), lang, career, set(codes))
+        body = build_response(parse_reply(ask_gemini(key, system, asked)), lang, career, set(codes))
     except (requests.RequestException, KeyError, IndexError, TypeError, ValueError) as exc:
-        log.warning("tutor: OpenRouter answer unusable (%s: %s)", type(exc).__name__, exc)
+        log.warning("tutor: Gemini answer unusable (%s: %s)", type(exc).__name__, exc)
         return ai_tutor_stub.generate_tutor_stub_advice(conn, user, payload, lang)
 
     ai_tutor_stub.save_session(conn, user["id"], lang, question, body)
@@ -85,24 +85,29 @@ def home_country(user: Mapping[str, Any]) -> str:
     return code if len(code) == 2 and code.isalpha() else "unknown"
 
 
-def ask_openrouter(key: str, system: str, question: str) -> str:
+def ask_gemini(key: str, system: str, question: str) -> str:
+    # The key goes in a header, not the URL: requests puts the URL in its error messages, which we log.
     resp = requests.post(
-        OPENROUTER_URL,
-        headers={"Authorization": f"Bearer {key}", "X-Title": "UniSup"},
+        GEMINI_URL.format(model=config.GEMINI_MODEL),
+        headers={"x-goog-api-key": key},
         json={
-            "model": config.OPENROUTER_MODEL,
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": question},
-            ],
-            "response_format": {"type": "json_object"},
-            "max_tokens": 700,
-            "temperature": 0.4,
+            "systemInstruction": {"parts": [{"text": system}]},
+            "contents": [{"role": "user", "parts": [{"text": question}]}],
+            "generationConfig": {
+                "responseMimeType": "application/json",
+                "maxOutputTokens": 1024,
+                "temperature": 0.4,
+                # Without this the model "thinks" first: about 10 s more and the tutor does not need it.
+                "thinkingConfig": {"thinkingBudget": 0},
+            },
         },
         timeout=(5, 30),
     )
-    resp.raise_for_status()
-    return resp.json()["choices"][0]["message"]["content"] or ""
+    if resp.status_code >= 400:
+        # Google's error text says what is wrong (retired model, API off), so keep it in the log.
+        raise requests.HTTPError(f"HTTP {resp.status_code} {resp.text[:200]}")
+    parts = resp.json()["candidates"][0]["content"]["parts"]
+    return "".join(part.get("text", "") for part in parts)
 
 
 def parse_reply(text: str) -> dict[str, Any]:

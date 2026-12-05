@@ -21,8 +21,9 @@ PORT = int(os.environ.get("UNISUP_PORT", "8000"))
 TOKEN_TTL_SECONDS = int(os.environ.get("UNISUP_TOKEN_TTL", str(7 * 24 * 3600)))
 # Used by demo_seed.py (feat/n3-front): set UNISUP_DEMO_DATA=0 to disable demo data there.
 DEMO_DATA = os.environ.get("UNISUP_DEMO_DATA", "1").lower() not in ("0", "false", "no")
-# The key itself (OPENROUTER_API_KEY) is read per request; without it the tutor answers in stub mode.
-OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "openai/gpt-4o-mini")
+# The key itself (GEMINI_API_KEY) is read per request; without it the tutor answers in stub mode.
+# The "latest" alias follows Google's current flash model, so it survives model retirements.
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
 DEFAULT_LANG = "en"
 SUPPORTED_LANGS = (
     "bg", "cs", "da", "de", "el", "en", "es", "et",

@@ -1,4 +1,4 @@
-"""Tutor endpoint with OpenRouter: live answers, fallbacks, limits and output checks."""
+"""Tutor endpoint with Gemini: live answers, fallbacks, limits and output checks."""
 
 import json
 import os
@@ -17,11 +17,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from project.server import ai_tutor, db
+from project.server import ai_tutor, config, db
 from project.server.main import create_server
 
 POST = "project.server.ai_tutor.requests.post"
-KEY = {"OPENROUTER_API_KEY": "sk-or-test-key"}
+KEY = {"GEMINI_API_KEY": "test-gemini-key"}
 
 GOOD_REPLY = {
     "answer": "Look at KU Leuven and TU Delft for AI.",
@@ -34,12 +34,9 @@ GOOD_REPLY = {
 
 class FakeResponse:
     def __init__(self, content=None, status=200, raw=None):
-        self.status = status
-        self.raw = raw if raw is not None else {"choices": [{"message": {"content": content}}]}
-
-    def raise_for_status(self):
-        if self.status >= 400:
-            raise requests.HTTPError(f"{self.status} error")
+        self.status_code = status
+        self.text = "fake error body"
+        self.raw = raw if raw is not None else {"candidates": [{"content": {"parts": [{"text": content}]}}]}
 
     def json(self):
         return self.raw
@@ -95,12 +92,12 @@ class TutorTest(unittest.TestCase):
         return self._req("/api/tutor/advice?lang=en", {"prompt": prompt, **extra}, token)
 
     def test_without_key_answers_in_stub_mode(self) -> None:
-        with mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": ""}), mock.patch(POST) as post:
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": ""}), mock.patch(POST) as post:
             status, body = self._ask(self._user())
         self.assertEqual((status, body["status"]), (200, "stub"))
         post.assert_not_called()
 
-    def test_anonymous_visitor_never_reaches_openrouter(self) -> None:
+    def test_anonymous_visitor_never_reaches_gemini(self) -> None:
         with mock.patch.dict(os.environ, KEY), mock.patch(POST) as post:
             status, body = self._ask(None)
         self.assertEqual((status, body["status"]), (200, "stub"))
@@ -118,10 +115,13 @@ class TutorTest(unittest.TestCase):
         self.assertEqual(insight["sample_companies"], ["ASML", "Adyen", "Booking.com"])
 
         args, kwargs = post.call_args
-        self.assertEqual(args[0], ai_tutor.OPENROUTER_URL)
-        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer sk-or-test-key")
-        self.assertIn("Data scientist", kwargs["json"]["messages"][1]["content"])
-        self.assertIn("tuition_annual_eur", kwargs["json"]["messages"][0]["content"])
+        self.assertEqual(args[0], ai_tutor.GEMINI_URL.format(model=config.GEMINI_MODEL))
+        self.assertNotIn("test-gemini-key", args[0])
+        self.assertEqual(kwargs["headers"], {"x-goog-api-key": "test-gemini-key"})
+        sent = kwargs["json"]
+        self.assertIn("Data scientist", sent["contents"][0]["parts"][0]["text"])
+        self.assertIn("tuition_annual_eur", sent["systemInstruction"]["parts"][0]["text"])
+        self.assertEqual(sent["generationConfig"]["responseMimeType"], "application/json")
 
     def test_no_personal_data_sent_upstream(self) -> None:
         with mock.patch.dict(os.environ, KEY), mock.patch(POST, return_value=reply(GOOD_REPLY)) as post:
@@ -152,7 +152,8 @@ class TutorTest(unittest.TestCase):
             mock.Mock(side_effect=requests.ConnectionError("down")),
             mock.Mock(side_effect=requests.Timeout("slow")),
             mock.Mock(return_value=FakeResponse(status=401)),
-            mock.Mock(return_value=FakeResponse(raw={"error": "no choices"})),
+            mock.Mock(return_value=FakeResponse(raw={"error": "no candidates"})),
+            mock.Mock(return_value=FakeResponse(raw={"candidates": [{"finishReason": "SAFETY"}]})),
             mock.Mock(return_value=FakeResponse('{"answer": "cut off')),
             mock.Mock(return_value=FakeResponse("")),
             mock.Mock(return_value=FakeResponse('{"answer": ""}')),
