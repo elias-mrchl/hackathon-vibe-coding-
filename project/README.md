@@ -65,24 +65,27 @@ python3 project/tools/build_eu_dataset.py build
 (`"20"`, `"10"`, `"100"`, `"30"`, `"de"` for the German 1-5 scale), `max_budget_eur`, `is_public`.
 The response has `results`, `total_matched` and `meta` (`home`, `notes`, `considered`).
 
-## Tutor (OpenRouter)
+## Tutor (Gemini)
 
-`POST /api/tutor/advice` sends the student's question to [OpenRouter](https://openrouter.ai) and returns the advice
-plus a career insight (salary, employers, criteria worth weighting). Get a key at https://openrouter.ai/keys, then:
+`POST /api/tutor/advice` sends the student's question to the [Gemini API](https://ai.google.dev) and returns the advice
+plus a career insight (salary, employers, criteria worth weighting). Get a key at https://aistudio.google.com/apikey, then:
 
 ```bash
-export OPENROUTER_API_KEY="sk-or-..."
-export OPENROUTER_MODEL="openai/gpt-4o-mini"   # optional, any model id from openrouter.ai/models
+export GEMINI_API_KEY="..."
+export GEMINI_MODEL="gemini-flash-latest"   # optional, this is the default
 python3 -m project.server
 ```
 
-`OPENROUTER_API_KEY` is read from the process environment (the server does not load `.env` itself).
+`GEMINI_API_KEY` is read from the process environment (the server does not load `.env` itself).
+`gemini-flash-latest` follows Google's current flash model; pinned ids such as `gemini-2.5-flash` get retired
+(it already answers 404 for new keys). The reasoning phase is switched off (`thinkingBudget: 0`): answers take about
+4 s instead of 12 s. Pro models cannot run without it, so keep a flash model.
 
 | Situation | Answer |
 |-----------|--------|
-| No key, or visitor not signed in | `status: "stub"`: canned insight, no call to OpenRouter |
+| No key, or visitor not signed in | `status: "stub"`: canned insight, no call to Gemini |
 | Signed in, key set | `status: "ai"` with `answer`, `career_salary_insight`, `recommended_criteria_codes` |
-| OpenRouter down, timeout, unusable reply | falls back to the stub (the cause is logged as a warning) |
+| Gemini down, timeout, blocked or unusable reply | falls back to the stub (the cause is logged as a warning) |
 | Empty or over 2000 characters question | `400` |
 | More than 6 questions a minute or 100 a day for one account | `429` |
 
