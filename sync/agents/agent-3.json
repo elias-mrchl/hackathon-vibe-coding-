@@ -1,15 +1,17 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Parcoursup GET endpoint now reads strictly from local SQLite DB with no live API fallback",
+  "status": "IN_PROGRESS",
+  "current_task": "Download and store all Parcoursup datasets and full raw JSON fields in SQLite DB",
   "files_touched": [
+    "project/server/schema.sql",
+    "project/server/gov_api_service.py",
     "project/server/main.py",
     "project/tests/test_gov_api.py"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T12:16:02Z",
+  "updated_at": "2026-12-05T12:17:55Z",
   "tokens": {
     "input": 0,
     "output": 0,
