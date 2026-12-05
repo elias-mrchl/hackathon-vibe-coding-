@@ -3923,6 +3923,52 @@
     ["sciences", "Math, Physics, Chemistry & Sports", "Maths, Physique, Chimie & STAPS"],
   ];
   const LOOKUP_MIN_FIELD_FIT = 50;
+  const LOOKUP_PARAMS = ["city", "field", "country", "radius", "budget", "sector"];
+  const EXPLORE_MODE_KEY = "unisup_explore_mode";
+
+  // Explore has two modes on one page: Normal (a few filters, list + map) and Advanced (the full
+  // explorer). The URL decides first (?mode=, or lookup filters in it), then the last choice.
+  function exploreMode() {
+    const params = new URLSearchParams(window.location.search);
+    const m = params.get("mode");
+    if (m === "normal" || m === "advanced") return m;
+    if (LOOKUP_PARAMS.some((k) => params.has(k))) return "normal";
+    try {
+      const saved = localStorage.getItem(EXPLORE_MODE_KEY);
+      if (saved === "normal" || saved === "advanced") return saved;
+    } catch (_) { /* storage blocked */ }
+    return "normal";
+  }
+
+  function renderExplore(root) {
+    const fr = api.getLang() === "fr";
+    const mode = exploreMode();
+    const setMode = (next) => {
+      if (next === mode) return;
+      try { localStorage.setItem(EXPLORE_MODE_KEY, next); } catch (_) { /* storage blocked */ }
+      window.history.replaceState({}, "", next === "advanced" ? "/explore?mode=advanced" : "/explore");
+      renderRoute();
+    };
+    const modeBtn = (value, label) => el("button", {
+      type: "button",
+      class: `explore-mode-btn${mode === value ? " active" : ""}`,
+      "aria-pressed": String(mode === value),
+      text: label,
+      onClick: () => setMode(value),
+    });
+    const header = el("header", { class: "explore-head" }, [
+      el("div", {}, [
+        el("div", { class: "kicker", text: t("exp_kicker") }),
+        el("h1", { text: t("exp_title") }),
+      ]),
+      el("div", { class: "explore-mode", role: "group", "aria-label": fr ? "Mode de recherche" : "Search mode" }, [
+        modeBtn("normal", fr ? "Normale" : "Normal"),
+        modeBtn("advanced", fr ? "Avancée" : "Advanced"),
+      ]),
+    ]);
+    if (mode === "normal") renderLookup(root, header);
+    else renderExploreAdvanced(root, header);
+  }
 
   // Run a search; if it finds nothing, apply each widening step in turn until something comes back.
   async function searchNeverEmpty(base, steps) {
@@ -3940,7 +3986,7 @@
     return { res, body, widened };
   }
 
-  function renderLookup(root) {
+  function renderLookup(root, header) {
     const fr = api.getLang() === "fr";
     const tr = (en, frText) => (fr ? frText : en);
     const params = new URLSearchParams(window.location.search);
@@ -4082,7 +4128,7 @@
       if (f.budget !== null) q.set("budget", String(f.budget));
       if (f.sector) q.set("sector", f.sector);
       const qs = q.toString();
-      window.history.replaceState({}, "", `/lookup${qs ? `?${qs}` : ""}`);
+      window.history.replaceState({}, "", `/explore${qs ? `?${qs}` : ""}`);
     }
 
     function describe(f) {
@@ -4237,22 +4283,16 @@
     }
 
     root.appendChild(el("section", { class: "page-section container lookup-page" }, [
-      el("header", { class: "lookup-intro" }, [
-        el("h1", { text: tr("Lookup", "Recherche rapide") }),
-        el("p", { class: "lookup-sub" }, [
-          tr("Type a city and a field to list every matching school. Not sure yet? ", "Tapez une ville et un domaine pour lister les écoles correspondantes. Pas encore décidé ? "),
-          el("a", { href: "/explore", onClick: (e) => { e.preventDefault(); navigate("/explore"); }, text: tr("Use the guided explorer", "Utilisez l'explorateur guidé") }),
-        ]),
-      ]),
+      header,
       form,
       resultsSlot,
     ]));
 
-    if (params.toString()) run();
+    if (LOOKUP_PARAMS.some((k) => params.has(k))) run();
     else cityInp.focus();
   }
 
-  function renderExplore(root) {
+  function renderExploreAdvanced(root, header) {
     if (!state.onboarding.hydrated) {
       resetOnboarding();
     }
@@ -5082,18 +5122,7 @@
 
     root.appendChild(
       el("section", { class: "page-section container" }, [
-        el("div", { style: "margin-bottom:18px;" }, [
-          el("div", { class: "kicker", text: t("exp_kicker") }),
-          el("h1", { style: "font-size:30px; margin-top:6px;", text: t("exp_title") }),
-          el("p", { class: "lookup-crosslink" }, [
-            fr ? "Vous savez déjà ce que vous cherchez ? " : "Already know what you want? ",
-            el("a", {
-              href: "/lookup",
-              onClick: (e) => { e.preventDefault(); navigate("/lookup"); },
-              text: fr ? "Recherche rapide par ville et domaine" : "Quick lookup by city and field",
-            }),
-          ]),
-        ]),
+        header,
         tabs,
         el("div", { class: "workspace-grid" }, [sidebar, el("div", { class: "exp-main-col" }, resultsSlot)]),
       ])
@@ -5172,7 +5201,10 @@
     else if (path === "/account") renderAccount(root);
     else if (path === "/admin") renderAdmin(root);
     else if (path === "/explore") renderExplore(root);
-    else if (path === "/lookup") renderLookup(root);
+    else if (path === "/lookup") {
+      window.history.replaceState({}, "", `/explore${window.location.search || "?mode=normal"}`);
+      renderExplore(root);
+    }
     else if (path === "/tutor") renderTutor(root);
     else if (window.UniSupRoutes && window.UniSupRoutes[path]) window.UniSupRoutes[path](root);
     else renderLanding(root);

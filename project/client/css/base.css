@@ -3300,22 +3300,57 @@ html.has-scroll-motion [data-reveal="scale"].is-above {
   max-width: 1280px;
 }
 
-.lookup-intro h1 {
-  margin: 0;
-  font-size: 28px;
+/* Explore header: title on the left, Normal / Advanced switch on the right */
+.explore-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
 }
 
-.lookup-sub,
-.lookup-crosslink {
-  margin: 10px 0 0;
-  font-size: 14px;
+.explore-head h1 {
+  margin: 6px 0 0;
+  font-size: 30px;
+}
+
+.explore-mode {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+}
+
+.explore-mode-btn {
+  min-height: 38px;
+  padding: 0 18px;
+  border: none;
+  background: transparent;
   color: var(--ink-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.lookup-sub a,
-.lookup-crosslink a {
-  color: var(--accent-ink);
-  font-weight: 600;
+.explore-mode-btn:hover {
+  color: var(--ink-primary);
+}
+
+.explore-mode-btn.active {
+  background-color: var(--ink-primary);
+  color: var(--bg-canvas);
+}
+
+.explore-mode-btn:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.lookup-page .explore-head {
+  margin-bottom: 0;
 }
 
 .lookup-bar {
