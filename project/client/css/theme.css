@@ -85,16 +85,56 @@
 }
 
 :root[data-theme="dark"] .hero-bg {
-  opacity: 0.22;
+  opacity: 0.16;
   filter: invert(1);
+}
+
+:root[data-theme="dark"] .atlas-graticule line {
+  stroke: #1e293b;
+}
+
+:root[data-theme="dark"] .atlas-coord-label {
+  fill: #64748b;
+}
+
+:root[data-theme="dark"] .atlas-land-shape {
+  fill: #141418;
+  stroke: #2e3440;
+}
+
+:root[data-theme="dark"] .atlas-route {
+  stroke: #1e40af;
+}
+
+:root[data-theme="dark"] .atlas-route.is-active {
+  stroke: #60a5fa;
+}
+
+:root[data-theme="dark"] .atlas-pin-cross {
+  stroke: #71717a;
+}
+
+:root[data-theme="dark"] .atlas-pin-drop {
+  stroke: #09090b;
+}
+
+:root[data-theme="dark"] .atlas-pin-aperture {
+  fill: #09090b;
+}
+
+:root[data-theme="dark"] .atlas-callout {
+  background-color: var(--bg-surface);
+  border-color: var(--border-strong);
+  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.78);
 }
 
 :root[data-theme="dark"] .hero-vignette {
   background: linear-gradient(
     90deg,
-    #09090b 38%,
-    rgba(9, 9, 11, 0.88) 68%,
-    rgba(9, 9, 11, 0.55) 100%
+    #09090b 34%,
+    rgba(9, 9, 11, 0.88) 54%,
+    rgba(9, 9, 11, 0.28) 78%,
+    rgba(9, 9, 11, 0.1) 100%
   );
 }
 

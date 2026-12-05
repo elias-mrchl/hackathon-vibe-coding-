@@ -672,14 +672,20 @@
 
     const howBand = el("section", { class: "band" }, [
       el("div", { class: "container" }, [
-        el("div", { class: "kicker kicker-green", text: t("land_how_kicker") }),
-        el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_how_title") }),
+        el("div", { "data-reveal": "left" }, [
+          el("div", { class: "kicker kicker-green", text: t("land_how_kicker") }),
+          el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_how_title") }),
+        ]),
         el("ol", { class: "steps-strip" }, [
           ["01", t("land_s1_title"), t("land_s1_desc")],
           ["02", t("land_s2_title"), t("land_s2_desc")],
           ["03", t("land_s3_title"), t("land_s3_desc")],
-        ].map(([num, title, desc]) =>
-          el("li", { class: "step-block" }, [
+        ].map(([num, title, desc], i) =>
+          el("li", {
+            class: "step-block",
+            "data-reveal": i === 0 ? "left" : i === 2 ? "right" : "up",
+            "data-reveal-delay": String(i),
+          }, [
             el("span", { class: "step-num tabular", text: num }),
             el("h3", { text: title }),
             el("p", { text: desc }),
@@ -699,10 +705,16 @@
 
     const featuresBand = el("section", { class: "band band-features" }, [
       el("div", { class: "container" }, [
-        el("div", { class: "kicker", text: t("land_feat_sub") }),
-        el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_feat_title") }),
-        el("div", { class: "feat-sections-grid" }, featureItems.map(([iconName, tone, title, desc]) =>
-          el("article", { class: "feat-section-card" }, [
+        el("div", { "data-reveal": "left" }, [
+          el("div", { class: "kicker", text: t("land_feat_sub") }),
+          el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_feat_title") }),
+        ]),
+        el("div", { class: "feat-sections-grid" }, featureItems.map(([iconName, tone, title, desc], i) =>
+          el("article", {
+            class: "feat-section-card",
+            "data-reveal": i % 2 === 0 ? "left" : "right",
+            "data-reveal-delay": String(i % 2),
+          }, [
             el("span", { class: tone === "green" ? "feat-icon-wrap green" : "feat-icon-wrap" }, icon(iconName, 20)),
             el("div", { class: "feat-section-copy" }, [
               el("h3", { text: title }),
@@ -715,7 +727,7 @@
 
     const whyBand = el("section", { class: "band" }, [
       el("div", { class: "container band-split" }, [
-        el("div", { class: "why-copy" }, [
+        el("div", { class: "why-copy", "data-reveal": "left" }, [
           el("div", { class: "kicker", text: t("land_why_kicker") }),
           el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_why_title") }),
           el("p", { text: t("land_why_p1") }),
@@ -726,8 +738,12 @@
           ["navigation", t("land_do_2_t"), t("land_do_2_d")],
           ["award", t("land_do_3_t"), t("land_do_3_d")],
           ["wallet", t("land_do_4_t"), t("land_do_4_d")],
-        ].map(([iconName, title, desc]) =>
-          el("li", { class: "fact-item" }, [
+        ].map(([iconName, title, desc], i) =>
+          el("li", {
+            class: "fact-item",
+            "data-reveal": "right",
+            "data-reveal-delay": String(i % 4),
+          }, [
             el("span", { class: "icon-box green" }, icon(iconName, 16)),
             el("div", {}, [
               el("strong", { text: title }),
@@ -766,10 +782,16 @@
 
     const helpBand = el("section", { class: "band" }, [
       el("div", { class: "container" }, [
-        el("div", { class: "kicker kicker-green", text: t("land_help_kicker") }),
-        el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_help_title") }),
-        el("div", { class: "help-grid" }, helpCards.map((item) =>
-          el("div", { class: "help-col" }, [
+        el("div", { "data-reveal": "left" }, [
+          el("div", { class: "kicker kicker-green", text: t("land_help_kicker") }),
+          el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_help_title") }),
+        ]),
+        el("div", { class: "help-grid" }, helpCards.map((item, i) =>
+          el("div", {
+            class: "help-col",
+            "data-reveal": i === 0 ? "left" : i === 2 ? "right" : "up",
+            "data-reveal-delay": String(i),
+          }, [
             el("div", { class: "help-col-head" }, [item.icon, el("h3", { text: item.title })]),
             el("p", { text: item.desc }),
           ])
@@ -779,7 +801,7 @@
 
     const ctaBand = el("section", { class: "band" }, [
       el("div", { class: "container" }, [
-        el("div", { class: "band-cta-box" }, [
+        el("div", { class: "band-cta-box", "data-reveal": "scale" }, [
           el("div", {}, [
             el("h2", { style: "font-size:24px;", text: t("land_cta_title") }),
             el("p", { text: t("land_cta_desc") }),
@@ -818,6 +840,10 @@
     root.appendChild(whyBand);
     root.appendChild(helpBand);
     root.appendChild(ctaBand);
+
+    if (window.UniSupHeroAtlas) {
+      window.UniSupHeroAtlas.mount(hero);
+    }
   }
 
   /* ---------------- LOGIN PAGE (/login) ---------------- */
@@ -4709,6 +4735,8 @@
 
   function renderRoute() {
     closeOpenLangDropdown();
+    if (window.UniSupHeroAtlas) window.UniSupHeroAtlas.destroy();
+    if (window.UniSupMotion) window.UniSupMotion.destroy();
     updateHeader();
     const root = document.getElementById("main-content");
     root.innerHTML = "";
@@ -4722,6 +4750,8 @@
     else if (path === "/tutor") renderTutor(root);
     else if (window.UniSupRoutes && window.UniSupRoutes[path]) window.UniSupRoutes[path](root);
     else renderLanding(root);
+
+    if (window.UniSupMotion) window.UniSupMotion.observe(root);
   }
 
   function buildTutorWidgetElements() {

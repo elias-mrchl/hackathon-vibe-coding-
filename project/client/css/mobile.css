@@ -109,6 +109,42 @@ summary,
     flex: 1 1 100%;
   }
 
+  .hero-atlas {
+    opacity: 0.7;
+  }
+
+  .hero-vignette {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(255, 255, 255, 0.86) 55%,
+      rgba(255, 255, 255, 0.94) 100%
+    );
+  }
+
+  :root[data-theme="dark"] .hero-vignette {
+    background: linear-gradient(
+      180deg,
+      rgba(9, 9, 11, 0.92) 0%,
+      rgba(9, 9, 11, 0.84) 55%,
+      rgba(9, 9, 11, 0.94) 100%
+    );
+  }
+
+  .atlas-callout {
+    display: none;
+  }
+
+  html.has-scroll-motion [data-reveal="left"].is-below,
+  html.has-scroll-motion [data-reveal="left"].is-above {
+    transform: translate3d(-28px, 12px, 0);
+  }
+
+  html.has-scroll-motion [data-reveal="right"].is-below,
+  html.has-scroll-motion [data-reveal="right"].is-above {
+    transform: translate3d(28px, 12px, 0);
+  }
+
   .field input,
   .field select,
   .field textarea {
