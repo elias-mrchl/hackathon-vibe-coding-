@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Change landing hero title to 'Build your future with Unisup'",
+  "status": "DONE",
+  "current_task": "Landing hero title now 'Build your future with UniSup' in 24 languages",
   "files_touched": [
     "project/client/js/i18n.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T19:37:43Z",
+  "updated_at": "2026-12-05T19:37:59Z",
   "tokens": {
     "input": 0,
     "output": 0,
