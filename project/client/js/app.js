@@ -4909,8 +4909,31 @@
         }
       });
     }
-    await Promise.all([loadMetadata(), refreshSession()]);
-    renderRoute();
+    try {
+      await Promise.all([loadMetadata(), refreshSession()]);
+      renderRoute();
+    } catch (err) {
+      showStartupError(err);
+    }
+  }
+
+  // A blank page tells nobody what failed: say it, and keep the details in the console.
+  function showStartupError(err) {
+    console.error("UniSup failed to start:", err);
+    const root = document.getElementById("main-content");
+    if (!root) return;
+    root.innerHTML = "";
+    root.appendChild(
+      el("section", { class: "page-section container" }, [
+        el("div", { class: "panel", style: "max-width:640px;" }, [
+          el("div", { class: "kicker", text: "UniSup" }),
+          el("h1", { style: "font-size:28px; margin:8px 0 12px;", text: "The page could not load" }),
+          el("p", { text: String((err && err.message) || err) }),
+          el("p", { class: "brand-sub", style: "margin:10px 0 16px;", text: "Check that the server is running (python3 -m project.server) and reload." }),
+          el("button", { type: "button", class: "btn btn-primary", text: "Reload", onClick: () => window.location.reload() }),
+        ]),
+      ])
+    );
   }
 
   window.UniSupApp = { api, el, t, state, navigate };
