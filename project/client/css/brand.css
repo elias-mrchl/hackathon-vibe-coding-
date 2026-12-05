@@ -343,6 +343,20 @@ textarea:focus-visible,
   transition: transform 0.4s var(--ease);
 }
 
+:root[data-theme] .drawer-close-btn {
+  background-color: var(--btn-bg);
+  color: var(--btn-ink);
+}
+
+:root[data-theme] .drawer-close-btn:hover {
+  background-color: var(--btn-bg-hover);
+}
+
+:root[data-theme] .drawer-close-btn:focus-visible {
+  background-color: var(--ink-primary);
+  color: var(--bg-canvas);
+}
+
 .drawer-close-btn:hover svg {
   transform: rotate(90deg);
 }
