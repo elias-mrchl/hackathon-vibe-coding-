@@ -1364,8 +1364,14 @@ def query_local_parcoursup(
         clauses.append("LOWER(city) LIKE ?")
         params.append(f"%{city.strip().lower()}%")
     if fili and fili.strip():
-        clauses.append("fili = ?")
-        params.append(fili.strip())
+        fili_items = [item.strip() for item in fili.split(",") if item.strip()]
+        if len(fili_items) == 1:
+            clauses.append("LOWER(fili) LIKE ?")
+            params.append(f"%{fili_items[0].lower()}%")
+        elif fili_items:
+            or_parts = " OR ".join("LOWER(fili) LIKE ?" for _ in fili_items)
+            clauses.append(f"({or_parts})")
+            params.extend(f"%{item.lower()}%" for item in fili_items)
     if is_public is not None:
         clauses.append("is_public = ?")
         params.append(int(is_public))
@@ -1396,6 +1402,75 @@ def query_local_parcoursup(
         "source": "local_db",
         "results": [format_parcoursup_row(r) for r in rows],
     }
+
+
+def query_parcoursup_with_fallback(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 10,
+    offset: int = 0,
+    q: str | None = None,
+    city: str | None = None,
+    fili: str | None = None,
+    is_public: int | None = None,
+    cod_uai: str | None = None,
+    session: str | None = None,
+    allow_remote_fallback: bool = True,
+) -> dict[str, Any]:
+    """Query local Parcoursup DB first, falling back to live OpenDataSoft API if empty."""
+    local_total = conn.execute("SELECT COUNT(*) FROM parcoursup_formations").fetchone()[0]
+    if local_total > 0 or not allow_remote_fallback:
+        return query_local_parcoursup(
+            conn,
+            limit=limit,
+            offset=offset,
+            q=q,
+            city=city,
+            fili=fili,
+            is_public=is_public,
+            cod_uai=cod_uai,
+            session=session,
+        )
+
+    where_parts: list[str] = []
+    if city and city.strip():
+        safe_city = city.strip().replace('"', '\\"')
+        where_parts.append(f'ville_etab LIKE "%{safe_city}%"')
+    if fili and fili.strip():
+        fili_items = [item.strip().replace('"', '\\"') for item in fili.split(",") if item.strip()]
+        if fili_items:
+            fili_or = " OR ".join(f'fili LIKE "%{item}%"' for item in fili_items)
+            where_parts.append(f"({fili_or})")
+    if is_public is not None:
+        if int(is_public) == 1:
+            where_parts.append('contrat_etab = "Public"')
+        else:
+            where_parts.append('contrat_etab != "Public"')
+    if cod_uai and cod_uai.strip():
+        safe_uai = cod_uai.strip().replace('"', '\\"')
+        where_parts.append(f'cod_uai = "{safe_uai}"')
+
+    where_expr = " AND ".join(where_parts) if where_parts else None
+    try:
+        raw = fetch_parcoursup_records(
+            limit=limit,
+            offset=offset,
+            q=q.strip() if q and q.strip() else None,
+            where=where_expr,
+            timeout=8,
+        )
+        results = raw.get("results") or []
+        return {
+            "total_count": int(raw.get("total_count") or len(results)),
+            "source": "remote_api",
+            "results": results,
+        }
+    except Exception:
+        return {
+            "total_count": 0,
+            "source": "local_db",
+            "results": [],
+        }
 
 
 def _decode_raw_row(r: sqlite3.Row) -> dict[str, Any]:

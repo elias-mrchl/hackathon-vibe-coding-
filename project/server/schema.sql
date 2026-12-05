@@ -335,3 +335,12 @@ CREATE INDEX IF NOT EXISTS idx_applications_university ON applications(universit
 CREATE INDEX IF NOT EXISTS idx_threads_student ON message_threads(student_id);
 CREATE INDEX IF NOT EXISTS idx_messages_thread ON messages(thread_id, id);
 CREATE INDEX IF NOT EXISTS idx_messages_unread ON messages(thread_id, sender_id, read_at);
+
+CREATE TABLE IF NOT EXISTS forbidden_words (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    word TEXT NOT NULL UNIQUE,
+    category TEXT NOT NULL DEFAULT 'profanity',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_forbidden_words_category ON forbidden_words(category);

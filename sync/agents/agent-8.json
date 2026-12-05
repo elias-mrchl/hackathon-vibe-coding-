@@ -15,7 +15,7 @@
     "Custom fluid full-click language dropdown (#reg-lang, #lang-select)"
   ],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T15:19:31Z",
+  "updated_at": "2026-12-05T17:45:30Z",
   "tokens": {
     "input": 0,
     "output": 0,
@@ -23,14 +23,12 @@
     "calls": 0,
     "estimated_cost_usd": 0.0
   },
-  "task": "Menu déroulant droit complet (toutes les pages + paramètres Clair/Sombre + 24 langues UE) implémenté et validé par tests (46 tests Python, moteur C, Chrome E2E).",
+  "task": "Redesign complet de l explorateur (/explore) : correspondance onboarding par defaut, filtres onboarding a cocher prioritaires en direct, Parcoursup BDD locale + fallback API ouverte, layout unifie 3 onglets (valide par 82 tests Python, 11 tests secu, E2E Chrome).",
   "files": [
-    "project/client/index.html",
+    "project/client/js/app.js",
     "project/client/css/base.css",
     "project/client/css/theme.css",
-    "project/client/js/theme.js",
-    "project/client/js/i18n.js",
-    "project/client/js/app.js",
-    "project/tests/test_api.py"
+    "project/server/gov_api_service.py",
+    "project/server/main.py"
   ]
 }

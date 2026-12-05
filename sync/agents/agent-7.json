@@ -2,14 +2,13 @@
   "agent": 7,
   "role": "GN2 : Gemini-N2 (branche Gemini-N2)",
   "status": "DONE",
-  "current_task": "[GN2 / Gemini-N2] Lien Tuteur IA (/tutor) dans la barre principale + 53 nouvelles clés landing (bc4ea32+dd01b52) traduites dans les 22 autres langues UE (240/240 = 100%, 59/59 tests OK)",
+  "current_task": "[GN2 / Gemini-N2] Centrage des icônes .icon-box (section Tout ce que propose UniSup + section Pourquoi c'est important) et alignement mobile des titres sur l'accueil + tests OK",
   "files_touched": [],
   "exposes": [
-    "Lien Tuteur IA (/tutor, nav_tutor) dans la barre principale après Explorer",
-    "Frontend i18n.js 100% (240/240 clés × 24 langues UE) & Backend i18n.py 100% (18/18 messages × 24 langues UE)"
+    "Centrage CSS propre des .icon-box (base.css) et titres mobiles .feat-item-row (mobile.css)"
   ],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T16:44:12Z",
+  "updated_at": "2026-12-05T17:40:10Z",
   "tokens": {
     "input": 0,
     "output": 0,
