@@ -644,7 +644,13 @@
       el("div", { class: "hero-vignette", "aria-hidden": "true" }),
       el("div", { class: "container hero-content" }, [
         el("div", { class: "kicker", text: t("land_kicker") }),
-        el("h1", { text: t("land_title") }),
+        el("h1", {}, (() => {
+          // The product name is drawn in the brand blue; translations may add a suffix (UniSuppal).
+          const title = t("land_title");
+          const at = title.indexOf("UniSup");
+          if (at < 0) return [title];
+          return [title.slice(0, at), el("span", { class: "brand-word", text: "UniSup" }), title.slice(at + 6)];
+        })()),
         el("p", { class: "hero-lead measure", text: t("land_lead") }),
         el("div", { class: "hero-cta-row" }, [
           el("a", {

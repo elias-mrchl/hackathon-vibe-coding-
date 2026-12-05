@@ -48,7 +48,16 @@
       outer.setAttribute("aria-hidden", "true");
       const inner = document.createElement("span");
       inner.style.setProperty("--i", String(i));
-      inner.textContent = word;
+      const at = word.indexOf("UniSup");
+      if (at >= 0) {
+        // Keep the product name in the brand blue after the split.
+        const name = document.createElement("span");
+        name.className = "brand-word";
+        name.textContent = "UniSup";
+        inner.append(word.slice(0, at), name, word.slice(at + 6));
+      } else {
+        inner.textContent = word;
+      }
       outer.appendChild(inner);
       title.appendChild(outer);
       title.appendChild(document.createTextNode(" "));

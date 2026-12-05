@@ -1370,3 +1370,8 @@ main > * {
     display: none;
   }
 }
+
+/* The product name in the landing title, in the logo's blue */
+.hero h1 .brand-word {
+  color: var(--blue-primary);
+}
