@@ -5,6 +5,7 @@ import math
 import sqlite3
 from typing import Any, Mapping, Optional
 
+from .countries import normalize_country
 from .i18n import msg, pick_localized
 
 
@@ -230,7 +231,7 @@ def save_user_preferences(
                 parsed_grade,
                 parsed_budget,
                 str(home_city).strip() if home_city is not None else None,
-                str(home_country).strip().upper()[:3] if home_country is not None else None,
+                normalize_country(home_country) if home_country is not None else None,
                 ob_json,
                 user_id,
             ),

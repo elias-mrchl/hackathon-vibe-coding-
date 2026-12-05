@@ -10,6 +10,36 @@ from .seed_data import seed_initial_metadata
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
 
+# Columns added to existing tables after the first release. executescript() only
+# creates *missing tables*, so databases created by an older version need these
+# ALTERs. Keep in sync with schema.sql.
+USER_EXTRA_COLUMNS = {
+    "onboarding_answers_json": "TEXT NOT NULL DEFAULT '{}'",
+}
+UNIVERSITY_EXTRA_COLUMNS = {
+    "region": "TEXT NOT NULL DEFAULT ''",
+    "lat": "REAL DEFAULT NULL",
+    "lon": "REAL DEFAULT NULL",
+    "source": "TEXT NOT NULL DEFAULT 'curated'",
+    "external_id": "TEXT NOT NULL DEFAULT ''",
+    "ror_id": "TEXT NOT NULL DEFAULT ''",
+    "wikidata_id": "TEXT NOT NULL DEFAULT ''",
+    "students": "INTEGER DEFAULT NULL",
+    "research_works": "INTEGER DEFAULT NULL",
+    "field_profile_json": "TEXT NOT NULL DEFAULT '{}'",
+    "has_admission_data": "INTEGER NOT NULL DEFAULT 1",
+    "tuition_is_estimate": "INTEGER NOT NULL DEFAULT 0",
+    "sector_known": "INTEGER NOT NULL DEFAULT 1",
+    "city_norm": "TEXT NOT NULL DEFAULT ''",
+    "search_text": "TEXT NOT NULL DEFAULT ''",
+}
+# Indexes on the columns above must be created *after* the migration.
+POST_MIGRATION_INDEXES = (
+    "CREATE INDEX IF NOT EXISTS idx_universities_city_norm ON universities(country_code, city_norm)",
+    "CREATE INDEX IF NOT EXISTS idx_universities_source ON universities(source)",
+    "CREATE INDEX IF NOT EXISTS idx_universities_geo ON universities(lat, lon)",
+)
+
 
 @contextmanager
 def get_connection(db_path: Optional[str] = None) -> Iterator[sqlite3.Connection]:
@@ -26,15 +56,49 @@ def get_connection(db_path: Optional[str] = None) -> Iterator[sqlite3.Connection
         conn.close()
 
 
-def init_db(db_path: Optional[str] = None) -> None:
-    """Apply schema.sql and idempotently seed categories and dynamic criteria."""
+def _ensure_columns(conn: sqlite3.Connection, table: str, columns: dict[str, str]) -> None:
+    existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    for name, ddl in columns.items():
+        if name not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
+
+
+def _normalize_country_columns(conn: sqlite3.Connection) -> None:
+    """Rewrite legacy "FRA" / "France" values to ISO-3166 alpha-2 ("FR")."""
+    from .countries import normalize_country
+
+    for table, column in (("users", "home_country"), ("universities", "country_code")):
+        for row in conn.execute(f"SELECT DISTINCT {column} AS v FROM {table}").fetchall():
+            value = row["v"] or ""
+            normalized = normalize_country(value)
+            if normalized and normalized != value:
+                conn.execute(f"UPDATE {table} SET {column} = ? WHERE {column} = ?", (normalized, value))
+
+
+def init_db(db_path: Optional[str] = None, *, seed_universities: bool = False) -> None:
+    """Apply schema.sql, migrate older databases and idempotently seed reference data.
+
+    Always seeds the university categories and dynamic criteria. With
+    ``seed_universities`` it also loads the curated demo universities and the EU
+    higher-education register shipped in ``project/data`` (what the real server
+    does at start-up; tests that need a tiny deterministic database leave it off).
+    """
+    # Local import: eu_registry has no dependency on this module, but keeping the
+    # import here keeps `import db` cheap for tools that only need get_connection.
+    from . import eu_registry, seed_data
+
     schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
     with get_connection(db_path) as conn:
         conn.executescript(schema_sql)
-        cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
-        if "onboarding_answers_json" not in cols:
-            conn.execute(
-                "ALTER TABLE users ADD COLUMN onboarding_answers_json TEXT NOT NULL DEFAULT '{}'"
-            )
+        _ensure_columns(conn, "users", USER_EXTRA_COLUMNS)
+        _ensure_columns(conn, "universities", UNIVERSITY_EXTRA_COLUMNS)
+        for stmt in POST_MIGRATION_INDEXES:
+            conn.execute(stmt)
+        _normalize_country_columns(conn)
         seed_initial_metadata(conn)
+        if seed_universities:
+            seed_data.seed_demo_universities(conn)
+            eu_registry.import_eu_universities(conn)
+        eu_registry.refresh_search_columns(conn)
+        eu_registry.geocode_missing_coordinates(conn)
         conn.commit()

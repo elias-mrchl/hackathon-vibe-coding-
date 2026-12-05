@@ -51,6 +51,23 @@ CREATE TABLE IF NOT EXISTS universities (
     summary_en TEXT NOT NULL DEFAULT '',
     summary_fr TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    -- Added after the first release; db.init_db() also adds them to older databases
+    -- (see UNIVERSITY_EXTRA_COLUMNS in db.py - keep both lists in sync).
+    region TEXT NOT NULL DEFAULT '',
+    lat REAL DEFAULT NULL,
+    lon REAL DEFAULT NULL,
+    source TEXT NOT NULL DEFAULT 'curated',
+    external_id TEXT NOT NULL DEFAULT '',
+    ror_id TEXT NOT NULL DEFAULT '',
+    wikidata_id TEXT NOT NULL DEFAULT '',
+    students INTEGER DEFAULT NULL,
+    research_works INTEGER DEFAULT NULL,
+    field_profile_json TEXT NOT NULL DEFAULT '{}',
+    has_admission_data INTEGER NOT NULL DEFAULT 1,
+    tuition_is_estimate INTEGER NOT NULL DEFAULT 0,
+    sector_known INTEGER NOT NULL DEFAULT 1,
+    city_norm TEXT NOT NULL DEFAULT '',
+    search_text TEXT NOT NULL DEFAULT '',
     FOREIGN KEY (category_id) REFERENCES university_categories(id)
 );
 

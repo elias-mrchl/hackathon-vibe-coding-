@@ -3,6 +3,16 @@
 ** unisup
 ** File description:
 ** Dynamic criteria university filtering, scoring, and admission probability.
+**
+** Design rules
+**  - A missing value is UNKNOWN, never "bad": it passes numeric bounds and is
+**    scored neutrally. Coverage shrinkage pulls a record with little data
+**    towards 50 so a sparsely documented university can neither win nor lose
+**    only because nobody filled in its row.
+**  - An admission probability is only reported when there is data behind it
+**    (ADMISSION_UNKNOWN otherwise) - the old engine invented 50 %.
+**  - Ranking = preference fit, a small prestige/size prior (tie-breaker) and a
+**    realism factor that demotes, but never hides, long-shot schools.
 */
 
 #include <math.h>
@@ -12,20 +22,43 @@
 
 static const double GRADE_LOGIT_SLOPE = 0.55;
 static const double NEUTRAL_SCORE = 50.0;
+/* Tuition marked as an estimate is only rejected beyond this multiple of the
+** budget: it is an indicative figure, not a published fee. */
+static const double ESTIMATE_BUDGET_SLACK = 1.25;
+/* Admission probability (%) from which a school is not demoted for realism. */
+static const double REALISM_TARGET_PROB = 30.0;
+
+typedef struct score_acc_s {
+    double known_sum;
+    double known_weight;
+    double unknown_weight;
+    int known;
+    int unknown;
+} score_acc_t;
+
+static int matches_budget(const university_item_t *uni, double max_budget)
+{
+    double limit = max_budget;
+
+    if (max_budget < 0.0)
+        return 1;
+    if (uni->tuition_estimated)
+        limit = max_budget * ESTIMATE_BUDGET_SLACK;
+    return uni->tuition_eur <= limit;
+}
 
 static int matches_filters(const university_item_t *uni,
     const search_query_t *q)
 {
     if (q->category_id >= 0 && uni->category_id != q->category_id)
         return 0;
-    if (q->public_filter >= 0 && uni->is_public != q->public_filter)
+    if (q->public_filter >= 0 && !uni->sector_unknown &&
+        uni->is_public != q->public_filter)
         return 0;
     if (q->country_code[0] != '\0' &&
         strncmp(uni->country_code, q->country_code, 3) != 0)
         return 0;
-    if (q->max_budget >= 0.0 && uni->tuition_eur > q->max_budget)
-        return 0;
-    return 1;
+    return matches_budget(uni, q->max_budget);
 }
 
 static const criterion_val_t *find_criterion(const university_item_t *uni,
@@ -46,7 +79,7 @@ static int passes_pref_bounds(const criterion_val_t *val,
     if (!pref->enforce_bounds || pref->value_type != CRIT_TYPE_NUM)
         return 1;
     if (val == NULL)
-        return 0;
+        return 1;
     if (val->num_val < pref->min_bound || val->num_val > pref->max_bound)
         return 0;
     return 1;
@@ -77,8 +110,6 @@ static double score_numeric(const criterion_val_t *val,
 static double score_criterion(const criterion_val_t *val,
     const query_pref_t *pref)
 {
-    if (val == NULL)
-        return 0.0;
     if (pref->value_type == CRIT_TYPE_BOOL)
         return (val->bool_val == pref->bool_val) ? 1.0 : 0.0;
     if (pref->value_type == CRIT_TYPE_ENUM)
@@ -86,31 +117,59 @@ static double score_criterion(const criterion_val_t *val,
     return score_numeric(val, pref);
 }
 
-static double compute_match_score(const university_item_t *uni,
-    const search_query_t *q, int *passed)
+static void accumulate_pref(score_acc_t *acc, const criterion_val_t *val,
+    const query_pref_t *pref)
 {
-    double weighted_sum = 0.0;
-    double total_weight = 0.0;
+    if (pref->weight <= 0.0)
+        return;
+    if (val == NULL) {
+        acc->unknown_weight += pref->weight;
+        acc->unknown++;
+        return;
+    }
+    acc->known_sum += score_criterion(val, pref) * pref->weight;
+    acc->known_weight += pref->weight;
+    acc->known++;
+}
+
+static void finish_score(const score_acc_t *acc, search_result_t *res)
+{
+    double total = acc->known_weight + acc->unknown_weight;
+    double known_avg = NEUTRAL_SCORE;
+
+    res->known_prefs = acc->known;
+    res->unknown_prefs = acc->unknown;
+    if (total <= 0.0) {
+        res->match_score = NEUTRAL_SCORE;
+        res->coverage = 1.0;
+        return;
+    }
+    if (acc->known_weight > 0.0)
+        known_avg = acc->known_sum / acc->known_weight * 100.0;
+    res->coverage = acc->known_weight / total;
+    res->match_score = res->coverage * known_avg +
+        (1.0 - res->coverage) * NEUTRAL_SCORE;
+}
+
+static int compute_match_score(const university_item_t *uni,
+    const search_query_t *q, search_result_t *res)
+{
+    score_acc_t acc = {0.0, 0.0, 0.0, 0, 0};
     const criterion_val_t *val = NULL;
 
-    *passed = 1;
-    if (q->num_prefs > 0 && !q->prefs)
-        return NEUTRAL_SCORE;
+    if (q->num_prefs > 0 && !q->prefs) {
+        res->match_score = NEUTRAL_SCORE;
+        res->coverage = 1.0;
+        return 1;
+    }
     for (int i = 0; i < q->num_prefs; i++) {
         val = find_criterion(uni, q->prefs[i].criterion_id);
-        if (!passes_pref_bounds(val, &q->prefs[i])) {
-            *passed = 0;
-            return 0.0;
-        }
-        if (q->prefs[i].weight <= 0.0)
-            continue;
-        weighted_sum += score_criterion(val, &q->prefs[i]) *
-            q->prefs[i].weight;
-        total_weight += q->prefs[i].weight;
+        if (!passes_pref_bounds(val, &q->prefs[i]))
+            return 0;
+        accumulate_pref(&acc, val, &q->prefs[i]);
     }
-    if (total_weight <= 0.0)
-        return NEUTRAL_SCORE;
-    return (weighted_sum / total_weight) * 100.0;
+    finish_score(&acc, res);
+    return 1;
 }
 
 static double compute_admission_prob(const university_item_t *uni,
@@ -121,10 +180,10 @@ static double compute_admission_prob(const university_item_t *uni,
     double logit = 0.0;
     double prob = 0.0;
 
-    if (rate <= 0.0)
-        rate = 50.0;
+    if (uni->admission_unknown || rate <= 0.0)
+        return ADMISSION_UNKNOWN;
     if (grade <= 0.0)
-        return rate;
+        return fmin(100.0, rate);
     base = rate / 100.0;
     base = base < 0.05 ? 0.05 : base;
     base = base > 0.95 ? 0.95 : base;
@@ -134,16 +193,36 @@ static double compute_admission_prob(const university_item_t *uni,
     return fmax(1.0, fmin(99.0, prob));
 }
 
+static double compute_rank_score(const university_item_t *uni,
+    const search_query_t *q, const search_result_t *res)
+{
+    double rank = res->match_score;
+    double shortfall = 0.0;
+
+    rank += q->prior_weight * (uni->prior_offset / 50.0);
+    if (q->realism_weight > 0.0 && q->student_grade > 0.0 &&
+        res->admission_prob >= 0.0) {
+        shortfall = fmax(0.0, (REALISM_TARGET_PROB - res->admission_prob) /
+            REALISM_TARGET_PROB);
+        rank *= 1.0 - fmin(1.0, q->realism_weight) * shortfall;
+    }
+    return rank;
+}
+
 static int compare_results(const void *a, const void *b)
 {
     const search_result_t *ra = (const search_result_t *) a;
     const search_result_t *rb = (const search_result_t *) b;
-    int a_nan = isnan(ra->match_score);
-    int b_nan = isnan(rb->match_score);
+    int a_nan = isnan(ra->rank_score);
+    int b_nan = isnan(rb->rank_score);
 
     if (a_nan != b_nan)
         return a_nan ? 1 : -1;
     if (!a_nan) {
+        if (rb->rank_score > ra->rank_score)
+            return 1;
+        if (rb->rank_score < ra->rank_score)
+            return -1;
         if (rb->match_score > ra->match_score)
             return 1;
         if (rb->match_score < ra->match_score)
@@ -156,18 +235,16 @@ static int compare_results(const void *a, const void *b)
 static void try_add_uni(const university_item_t *uni, const search_query_t *q,
     search_result_t *out, int *count)
 {
-    int passed = 0;
-    double score = 0.0;
+    search_result_t *res = &out[*count];
 
     if (!matches_filters(uni, q))
         return;
-    score = compute_match_score(uni, q, &passed);
-    if (!passed)
+    memset(res, 0, sizeof(*res));
+    if (!compute_match_score(uni, q, res))
         return;
-    out[*count].university_id = uni->id;
-    out[*count].match_score = score;
-    out[*count].admission_prob =
-        compute_admission_prob(uni, q->student_grade);
+    res->university_id = uni->id;
+    res->admission_prob = compute_admission_prob(uni, q->student_grade);
+    res->rank_score = compute_rank_score(uni, q, res);
     (*count)++;
 }
 

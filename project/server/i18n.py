@@ -1,4 +1,4 @@
-"""Bilingual (EN/FR) translation helpers for UniSup backend."""
+"""Translation helpers for the UniSup backend (messages in EN/FR, language tags for all 24 EU languages)."""
 
 from typing import Any, Mapping, Optional
 
@@ -7,6 +7,7 @@ from . import config
 MESSAGES = {
     "en": {
         "invalid_json": "Invalid JSON payload.",
+        "bad_request": "Invalid or missing request parameter.",
         "missing_credentials": "Email and password are required.",
         "invalid_email": "Please provide a valid email address.",
         "weak_password": "Password must be at least 6 characters long.",
@@ -26,6 +27,7 @@ MESSAGES = {
     },
     "fr": {
         "invalid_json": "Corps JSON invalide.",
+        "bad_request": "Paramètre de requête invalide ou manquant.",
         "missing_credentials": "L'email et le mot de passe sont requis.",
         "invalid_email": "Veuillez fournir une adresse email valide.",
         "weak_password": "Le mot de passe doit contenir au moins 6 caractères.",
@@ -47,7 +49,7 @@ MESSAGES = {
 
 
 def normalize_lang(raw: Optional[str]) -> str:
-    """Return 'en' or 'fr' from a language tag."""
+    """Return the supported language code for a tag/Accept-Language header (default: en)."""
     if not raw:
         return config.DEFAULT_LANG
     short = raw.strip().lower().split(",")[0].split(";")[0].split("-")[0]

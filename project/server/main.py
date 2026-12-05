@@ -9,8 +9,20 @@ from urllib.parse import parse_qs, urlparse
 
 import requests
 
-from . import ai_tutor_stub, auth, config, criteria_service, db, gov_api_service, search_bridge, university_service
+from . import (
+    ai_tutor_stub,
+    auth,
+    config,
+    countries,
+    criteria_service,
+    db,
+    gov_api_service,
+    places,
+    search_bridge,
+    university_service,
+)
 from .i18n import msg, resolve_lang
+from .textnorm import fold
 
 
 MAX_JSON_BODY_BYTES = 1_048_576
@@ -77,8 +89,52 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    @staticmethod
+    def _search_places(conn: Any, query: dict[str, list[str]], lang: str) -> list[dict[str, Any]]:
+        """Town autocomplete for the onboarding "where do you live" question."""
+        text = query.get("q", [""])[0][:80]
+        country = countries.normalize_country(query.get("country", [""])[0]) or None
+        try:
+            limit = max(1, min(int(query.get("limit", ["8"])[0]), 25))
+        except ValueError:
+            limit = 8
+        if len(fold(text)) < 1:
+            return []
+        uni_cities = places.university_city_index(conn)
+        found = places.get_gazetteer().search(
+            text, country, limit=limit, boost=lambda p: places.hosts_university(p, uni_cities)
+        )
+        names = [fold(p.name) for p in found]
+        out: list[dict[str, Any]] = []
+        for p, key in zip(found, names):
+            hosts = places.hosts_university(p, uni_cities)
+            hint = None
+            if names.count(key) > 1 and not hosts:
+                near = places.nearest_university_city(conn, p.lat, p.lon, p.country)
+                hint = near[0] if near else None
+            out.append(
+                {
+                    "name": p.name,
+                    "country_code": p.country,
+                    "country": countries.country_name(p.country, lang),
+                    "lat": p.lat,
+                    "lon": p.lon,
+                    "near": hint,
+                    "has_university": hosts,
+                }
+            )
+        return out
+
     def do_OPTIONS(self) -> None:
-        self._send_json(204, {})
+        # CORS pre-flight: a 204 must not carry a body (it corrupts HTTP/1.1 keep-alive).
+        self.send_response(204)
+        self.send_header("Content-Length", "0")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, Accept-Language")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+        self.send_header("Access-Control-Max-Age", "600")
+        self._send_security_headers()
+        self.end_headers()
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
@@ -120,23 +176,46 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(200, criteria_service.get_user_preferences(conn, int(user["id"])))
                 return
 
+            if path == "/api/countries":
+                counts = {
+                    r["country_code"]: int(r["n"])
+                    for r in conn.execute(
+                        "SELECT UPPER(country_code) AS country_code, COUNT(*) AS n FROM universities GROUP BY 1"
+                    ).fetchall()
+                }
+                self._send_json(200, {"countries": countries.list_countries(lang, counts)})
+                return
+
+            if path == "/api/places":
+                self._send_json(200, {"places": self._search_places(conn, query, lang)})
+                return
+
             if path == "/api/universities":
                 cat_raw = query.get("category_id", [None])[0]
                 pub_raw = query.get("is_public", [None])[0]
                 try:
                     cat_id = int(cat_raw) if cat_raw else None
+                    limit = int(query.get("limit", [str(university_service.DEFAULT_PAGE_SIZE)])[0])
+                    offset = int(query.get("offset", ["0"])[0])
                 except ValueError:
                     self._send_json(400, {"error": msg("bad_request", lang)})
                     return
-                unis = university_service.list_universities(
+                limit = max(1, min(limit, university_service.MAX_PAGE_SIZE))
+                offset = max(0, offset)
+                unis, total = university_service.list_universities(
                     conn,
                     lang,
                     category_id=cat_id,
                     country_code=query.get("country_code", [None])[0],
                     is_public=None if pub_raw is None else (1 if pub_raw.lower() in ("1", "true") else 0),
                     query_text=query.get("q", [None])[0],
+                    limit=limit,
+                    offset=offset,
                 )
-                self._send_json(200, {"universities": unis})
+                self._send_json(
+                    200,
+                    {"universities": unis, "total_count": total, "limit": limit, "offset": offset},
+                )
                 return
 
             if path.startswith("/api/universities/"):
@@ -311,10 +390,21 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": msg("not_found", lang)})
 
 
-def create_server(host: str = config.HOST, port: int = config.PORT, db_path: Optional[str] = None) -> ThreadingHTTPServer:
-    """Initialize SQLite + C engine and return a configured HTTP server."""
-    db.init_db(db_path)
+def create_server(
+    host: str = config.HOST,
+    port: int = config.PORT,
+    db_path: Optional[str] = None,
+    seed_universities: bool = False,
+) -> ThreadingHTTPServer:
+    """Initialize SQLite + C engine and return a configured HTTP server.
+
+    ``seed_universities`` loads the curated demo universities and the EU
+    higher-education register; ``main()`` turns it on, tests keep it off for a
+    small deterministic database.
+    """
+    db.init_db(db_path, seed_universities=seed_universities)
     search_bridge.load_c_engine()
+    places.get_gazetteer()  # load the ~59k-town gazetteer now so the first request is not slow
 
     class BoundHandler(UniSupRequestHandler):
         pass
@@ -324,7 +414,7 @@ def create_server(host: str = config.HOST, port: int = config.PORT, db_path: Opt
 
 
 def main() -> None:
-    server = create_server()
+    server = create_server(seed_universities=True)
     host, port = server.server_address
     print(f"UniSup server listening on http://{host}:{port}")
     try:

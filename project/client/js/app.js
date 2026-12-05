@@ -2,7 +2,10 @@
   const api = window.UniSupApi;
   function defaultOnboardingAnswers() {
     return {
+      home_country: "",
       home_city: "",
+      home_lat: null,
+      home_lon: null,
       distance_pref: "",
       countries: [],
       target_cities: [],
@@ -47,6 +50,7 @@
       done: false,
       relaxed: false,
       distanceNote: "",
+      notes: [],
       loading: false,
       lastSearchBody: null,
       suggestions: null,
@@ -68,8 +72,15 @@
         } else if (typeof v === "string" && v.trim() !== "") {
           answers[k] = v;
           savedKeys[k] = true;
+        } else if (typeof v === "number" && Number.isFinite(v)) {
+          answers[k] = v;
+          savedKeys[k] = true;
         }
       });
+    }
+    if (!answers.home_country && u?.home_country) {
+      answers.home_country = u.home_country;
+      savedKeys.home_country = true;
     }
     if (!answers.home_city && u?.home_city) {
       answers.home_city = u.home_city;
@@ -100,6 +111,7 @@
       done: false,
       relaxed: false,
       distanceNote: "",
+      notes: [],
       loading: false,
       lastSearchBody: null,
       suggestions: null,
@@ -448,14 +460,33 @@
     );
   }
 
+  function countrySelect(id, selected, emptyLabel) {
+    const lang = api.getLang();
+    const sel = el("select", { id }, [
+      el("option", { value: "", text: emptyLabel }),
+      ...EU_COUNTRIES.slice()
+        .sort((a, b) => countryName(a, lang).localeCompare(countryName(b, lang), lang))
+        .map((c) => el("option", { value: c.code, text: countryName(c, lang) })),
+    ]);
+    sel.value = selected || "";
+    return sel;
+  }
+
+  // Best-effort default from the browser locale ("fr-FR" -> FR); only if it is a supported country.
+  function guessCountryFromLocale() {
+    const region = String(navigator.language || "").split("-")[1] || "";
+    const code = region.toUpperCase();
+    return EU_COUNTRIES.some((c) => c.code === code) ? code : "";
+  }
+
   /* ---------------- REGISTER PAGE (/register) ---------------- */
   function renderRegister(root) {
     const feedback = el("div", { "aria-live": "polite" });
     const nameInp = el("input", { id: "reg-name", type: "text", required: true });
     const emailInp = el("input", { id: "reg-email", type: "email", required: true });
     const passInp = el("input", { id: "reg-pass", type: "password", minlength: "6", required: true });
-    const countryInp = el("input", { id: "reg-country", type: "text", maxlength: "3", placeholder: "FR" });
-    const cityInp = el("input", { id: "reg-city", type: "text", placeholder: "Lille" });
+    const countryInp = countrySelect("reg-country", guessCountryFromLocale(), t("choose_country"));
+    const cityInp = el("input", { id: "reg-city", type: "text", placeholder: t("q_home_placeholder") });
     const langs = window.UNISUP_EU_LANGS || [
       { code: "en", label: "English (EN)" },
       { code: "fr", label: "Français (FR)" },
@@ -479,7 +510,7 @@
               full_name: nameInp.value.trim(),
               email: emailInp.value.trim(),
               password: passInp.value,
-              home_country: countryInp.value.trim(),
+              home_country: countryInp.value,
               home_city: cityInp.value.trim(),
               preferred_lang: langSel.value,
             }),
@@ -570,70 +601,62 @@
     return s;
   }
 
+  // All EU member states plus the EFTA countries that take part in Erasmus+.
+  // Names are localised with Intl.DisplayNames; en/fr are the fallback.
   const EU_COUNTRIES = [
+    { code: "AT", en: "Austria", fr: "Autriche" },
+    { code: "BE", en: "Belgium", fr: "Belgique" },
+    { code: "BG", en: "Bulgaria", fr: "Bulgarie" },
+    { code: "HR", en: "Croatia", fr: "Croatie" },
+    { code: "CY", en: "Cyprus", fr: "Chypre" },
+    { code: "CZ", en: "Czechia", fr: "Tchéquie" },
+    { code: "DK", en: "Denmark", fr: "Danemark" },
+    { code: "EE", en: "Estonia", fr: "Estonie" },
+    { code: "FI", en: "Finland", fr: "Finlande" },
     { code: "FR", en: "France", fr: "France" },
     { code: "DE", en: "Germany", fr: "Allemagne" },
-    { code: "CH", en: "Switzerland", fr: "Suisse" },
-    { code: "NL", en: "Netherlands", fr: "Pays-Bas" },
-    { code: "BE", en: "Belgium", fr: "Belgique" },
-    { code: "ES", en: "Spain", fr: "Espagne" },
-    { code: "IT", en: "Italy", fr: "Italie" },
-    { code: "AT", en: "Austria", fr: "Autriche" },
-    { code: "SE", en: "Sweden", fr: "Suède" },
-    { code: "DK", en: "Denmark", fr: "Danemark" },
-    { code: "FI", en: "Finland", fr: "Finlande" },
+    { code: "GR", en: "Greece", fr: "Grèce" },
+    { code: "HU", en: "Hungary", fr: "Hongrie" },
     { code: "IE", en: "Ireland", fr: "Irlande" },
-    { code: "PT", en: "Portugal", fr: "Portugal" },
+    { code: "IT", en: "Italy", fr: "Italie" },
+    { code: "LV", en: "Latvia", fr: "Lettonie" },
+    { code: "LT", en: "Lithuania", fr: "Lituanie" },
+    { code: "LU", en: "Luxembourg", fr: "Luxembourg" },
+    { code: "MT", en: "Malta", fr: "Malte" },
+    { code: "NL", en: "Netherlands", fr: "Pays-Bas" },
     { code: "PL", en: "Poland", fr: "Pologne" },
-    { code: "CZ", en: "Czechia", fr: "Tchéquie" },
+    { code: "PT", en: "Portugal", fr: "Portugal" },
+    { code: "RO", en: "Romania", fr: "Roumanie" },
+    { code: "SK", en: "Slovakia", fr: "Slovaquie" },
+    { code: "SI", en: "Slovenia", fr: "Slovénie" },
+    { code: "ES", en: "Spain", fr: "Espagne" },
+    { code: "SE", en: "Sweden", fr: "Suède" },
+    { code: "CH", en: "Switzerland", fr: "Suisse" },
     { code: "NO", en: "Norway", fr: "Norvège" },
+    { code: "IS", en: "Iceland", fr: "Islande" },
+    { code: "LI", en: "Liechtenstein", fr: "Liechtenstein" },
   ];
 
-  const EU_PLACES = [
-    { value: "Paris", label: "Paris", sub: "Île-de-France" },
-    { value: "Lille", label: "Lille", sub: "Hauts-de-France" },
-    { value: "Lyon", label: "Lyon", sub: "Auvergne-Rhône-Alpes" },
-    { value: "Marseille", label: "Marseille", sub: "Provence-Alpes-Côte d'Azur" },
-    { value: "Toulouse", label: "Toulouse", sub: "Occitanie" },
-    { value: "Bordeaux", label: "Bordeaux", sub: "Nouvelle-Aquitaine" },
-    { value: "Nantes", label: "Nantes", sub: "Pays de la Loire" },
-    { value: "Strasbourg", label: "Strasbourg", sub: "Grand-Est" },
-    { value: "Nice", label: "Nice", sub: "Provence-Alpes-Côte d'Azur" },
-    { value: "Rennes", label: "Rennes", sub: "Bretagne" },
-    { value: "Grenoble", label: "Grenoble", sub: "Auvergne-Rhône-Alpes" },
-    { value: "Montpellier", label: "Montpellier", sub: "Occitanie" },
-    { value: "Reims", label: "Reims", sub: "Grand-Est" },
-    { value: "Rouen", label: "Rouen", sub: "Normandie" },
-    { value: "Nancy", label: "Nancy", sub: "Grand-Est" },
-    { value: "Dijon", label: "Dijon", sub: "Bourgogne-Franche-Comté" },
-    { value: "Tours", label: "Tours", sub: "Centre-Val de Loire" },
-    { value: "Angers", label: "Angers", sub: "Pays de la Loire" },
-    { value: "Caen", label: "Caen", sub: "Normandie" },
-    { value: "Brest", label: "Brest", sub: "Bretagne" },
-    { value: "Poitiers", label: "Poitiers", sub: "Nouvelle-Aquitaine" },
-    { value: "Clermont-Ferrand", label: "Clermont-Ferrand", sub: "Auvergne-Rhône-Alpes" },
-    { value: "Aix-en-Provence", label: "Aix-en-Provence", sub: "Provence-Alpes-Côte d'Azur" },
-    { value: "Île-de-France", label: "Île-de-France", sub: "Région" },
-    { value: "Hauts-de-France", label: "Hauts-de-France", sub: "Région" },
-    { value: "Auvergne-Rhône-Alpes", label: "Auvergne-Rhône-Alpes", sub: "Région" },
-    { value: "Occitanie", label: "Occitanie", sub: "Région" },
-    { value: "Nouvelle-Aquitaine", label: "Nouvelle-Aquitaine", sub: "Région" },
-    { value: "Grand-Est", label: "Grand-Est", sub: "Région" },
-    { value: "Bretagne", label: "Bretagne", sub: "Région" },
-    { value: "Zürich", label: "Zürich", sub: "CH" },
-    { value: "Munich", label: "Munich", sub: "DE" },
-    { value: "Delft", label: "Delft", sub: "NL" },
-    { value: "Leuven", label: "Leuven", sub: "BE" },
-    { value: "Berlin", label: "Berlin", sub: "DE" },
-    { value: "Amsterdam", label: "Amsterdam", sub: "NL" },
-    { value: "Brussels", label: "Brussels / Bruxelles", sub: "BE" },
-    { value: "Madrid", label: "Madrid", sub: "ES" },
-    { value: "Barcelona", label: "Barcelona", sub: "ES" },
-    { value: "Milan", label: "Milan", sub: "IT" },
-    { value: "Vienna", label: "Vienna", sub: "AT" },
-    { value: "Dublin", label: "Dublin", sub: "IE" },
-    { value: "Stockholm", label: "Stockholm", sub: "SE" },
-  ];
+  // Town autocomplete is served by GET /api/places (GeoNames gazetteer, whole EU).
+  async function fetchPlaces(query, countryCode) {
+    const q = String(query || "").trim();
+    if (!q) return [];
+    const params = new URLSearchParams({ q, limit: "8" });
+    if (countryCode) params.set("country", countryCode);
+    try {
+      const data = await api.request(`/api/places?${params.toString()}`);
+      return data.places || [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function placeSubLabel(p) {
+    const parts = [];
+    if (p.near) parts.push(t("place_near").replace("{city}", p.near));
+    parts.push(p.country || p.country_code);
+    return parts.join(" · ");
+  }
 
   function sanitizeDependentAnswers(a) {
     if (a.distance_pref === "35") {
@@ -690,7 +713,7 @@
         })
         .filter(Boolean),
       ...state.categories
-        .filter((c) => !specializedCodes.includes(c.code) && c.code !== "public_university" && c.code !== "private_university")
+        .filter((c) => !specializedCodes.includes(c.code) && c.code !== "public_university" && c.code !== "private_university" && c.code !== "general_university")
         .map((c) => ({ value: c.code, label: c.name })),
     ];
 
@@ -710,6 +733,14 @@
 
     const allQuestions = [
       {
+        key: "home_country",
+        type: "country_single",
+        kicker: fr ? "Votre point de départ" : "Your Location",
+        title: t("q_home_country_title"),
+        desc: t("q_home_country_desc"),
+        when: (_ans, u, stateOb) => stateOb.revisitAll || !(u?.home_country || "").trim(),
+      },
+      {
         key: "home_city",
         type: "city_single",
         kicker: fr ? "Votre point de départ" : "Your Location",
@@ -727,7 +758,7 @@
         options: [
           { value: "35", label: fr ? "Même ville / trajet quotidien (< 35 km)" : "Same city / daily commute (< 35 km)" },
           { value: "150", label: fr ? "Même région (< 150 km)" : "Same region (< 150 km)" },
-          { value: "national", label: fr ? "Partout dans mon pays" : "Anywhere in my country" },
+          { value: "national", label: fr ? "Partout dans mon pays de résidence" : "Anywhere in my home country" },
           { value: "europe", label: fr ? "Partout en Europe" : "Anywhere in Europe" },
         ],
       },
@@ -755,15 +786,20 @@
         title: t("q_diploma_title"),
         desc: t("q_diploma_desc"),
         options: [
-          { value: "Licence", label: fr ? "Licence / Bachelor (3 ans)" : "Licence / Bachelor (3 yrs)" },
-          { value: "BUT", label: "BUT (3 ans · IUT)" },
-          { value: "BTS", label: "BTS (2 ans)" },
-          { value: "CPGE", label: fr ? "CPGE / Classe Prépa (2 ans)" : "CPGE / Prep Class (2 yrs)" },
-          { value: "Ecole d'Ingénieur", label: fr ? "Diplôme d'Ingénieur (Bac+5)" : "Engineering Degree (5 yrs)" },
-          { value: "Ecole de Commerce", label: fr ? "École de Commerce / Master (Bac+5)" : "Business / Master (5 yrs)" },
-          { value: "PASS", label: fr ? "PASS / LAS / Santé / IFSI" : "Medicine, Health & Nursing (PASS/IFSI)" },
-          { value: "Art", label: fr ? "Art / Architecture / Design (DN MADE)" : "Art, Design & Architecture" },
-        ],
+          { value: "Licence", label: fr ? "Licence / Bachelor (3 ans)" : "Bachelor's degree (3 yrs)" },
+          { value: "BUT", label: fr ? "Université de sciences appliquées / BUT / IUT" : "Applied sciences degree (University of Applied Sciences, BUT)" },
+          { value: "BTS", label: fr ? "Cycle court professionnel (BTS, 2 ans)" : "Short vocational cycle (BTS / HND, 2 yrs)" },
+          { value: "CPGE", label: fr ? "Classe préparatoire / grande école" : "Preparatory classes / grande école (France)" },
+          { value: "Ecole d'Ingénieur", label: fr ? "Diplôme d'ingénieur (Bac+5)" : "Engineering degree (5 yrs)" },
+          { value: "Ecole de Commerce", label: fr ? "École de commerce / Master (Bac+5)" : "Business school / Master (5 yrs)" },
+          { value: "PASS", label: fr ? "Santé : médecine, pharmacie, soins infirmiers" : "Health: medicine, pharmacy, nursing" },
+          { value: "Art", label: fr ? "Art / Architecture / Design" : "Art, Design & Architecture" },
+        ].filter((opt) => {
+          // Prep classes and BTS/BUT are French diplomas: only offer them to students who could use them.
+          const country = (a.home_country || state.user?.home_country || "").toUpperCase();
+          if (["CPGE", "BTS"].includes(opt.value)) return country === "FR" || a.countries.includes("FR");
+          return true;
+        }),
       },
       {
         key: "fields",
@@ -793,7 +829,7 @@
         desc: t("q_tuition_desc"),
         when: (_ans, u, stateOb) => stateOb.revisitAll || u?.budget_max_eur === null || u?.budget_max_eur === undefined,
         options: [
-          { value: "700", label: fr ? "Moins de 700 € / an" : "Under €700 / yr", sub: fr ? "Public / gratuit (incl. ingé 601 €)" : "Public / free (incl. €601 eng.)" },
+          { value: "700", label: fr ? "Moins de 700 € / an" : "Under €700 / yr", sub: fr ? "Public / gratuit dans une grande partie de l'Europe" : "Public / free in much of Europe" },
           { value: "3000", label: fr ? "700 € – 3 000 € / an" : "€700 – €3,000 / yr", sub: fr ? "Frais modérés" : "Low tuition" },
           { value: "10000", label: fr ? "3 000 € – 10 000 € / an" : "€3,000 – €10,000 / yr", sub: fr ? "Écoles privées" : "Mid-range private" },
           { value: "any", label: fr ? "10 000 €+ / Tout budget" : "€10,000+ / Any", sub: fr ? "Toutes écoles" : "All schools" },
@@ -808,7 +844,7 @@
         desc: t("q_housing_desc"),
         options: [
           { value: "with_parents", label: fr ? "Chez mes parents (trajet quotidien)" : "Living with parents (commuting)" },
-          { value: "dorms", label: fr ? "Logement sur campus / CROUS" : "On-campus dorms / CROUS" },
+          { value: "dorms", label: fr ? "Logement universitaire (CROUS en France)" : "University dorms (CROUS in France)" },
           { value: "rental_ease", label: fr ? "Loyers privés faciles à trouver" : "Easy off-campus rentals" },
           { value: "meals", label: fr ? "Restauration universitaire" : "Campus meal plans" },
           { value: "walkable", label: fr ? "Proche à pied des amphis" : "Walking distance to classes" },
@@ -992,9 +1028,9 @@
         desc: t("q_grade_desc"),
         when: (_ans, u, stateOb) => stateOb.revisitAll || u?.grade_avg === null || u?.grade_avg === undefined,
         options: [
-          { value: "high", label: "16 – 20 / 20", sub: fr ? "Mention Très Bien" : "Top honors" },
-          { value: "good", label: "13 – 15.9 / 20", sub: fr ? "Mention Assez Bien / Bien" : "Above average" },
-          { value: "pass", label: "10 – 12.9 / 20", sub: fr ? "Niveau moyen" : "Passing average" },
+          { value: "high", label: fr ? "Excellent (≈ 16–20 / 20)" : "Excellent (≈ 16–20 / 20)", sub: fr ? "DE 1,0–1,5 · ES 9–10 · IT 28–30 · PL 4,5–5" : "DE 1.0–1.5 · ES 9–10 · IT 28–30 · PL 4.5–5" },
+          { value: "good", label: fr ? "Bon (≈ 13–15,9 / 20)" : "Good (≈ 13–15.9 / 20)", sub: fr ? "DE 1,6–2,5 · ES 7–8,9 · IT 24–27 · PL 3,5–4,4" : "DE 1.6–2.5 · ES 7–8.9 · IT 24–27 · PL 3.5–4.4" },
+          { value: "pass", label: fr ? "Moyen (≈ 10–12,9 / 20)" : "Average (≈ 10–12.9 / 20)", sub: fr ? "DE 2,6–4,0 · ES 5–6,9 · IT 18–23 · PL 3–3,4" : "DE 2.6–4.0 · ES 5–6.9 · IT 18–23 · PL 3–3.4" },
         ],
       },
       {
@@ -1091,7 +1127,7 @@
     const expandedCatCodes = [];
     a.category_codes.forEach((code) => {
       if (code === "general_university") {
-        expandedCatCodes.push("public_university", "private_university");
+        expandedCatCodes.push("public_university", "private_university", "general_university");
       } else {
         expandedCatCodes.push(code);
       }
@@ -1194,15 +1230,12 @@
       ? Number(a.distance_pref)
       : null;
 
-    const homeCity = (a.home_city || state.user?.home_city || a.target_cities[0] || "").trim();
-    const matchedHome = EU_CITIES.find(
-      (c) => c.value.toLowerCase() === homeCity.toLowerCase() || c.label.toLowerCase() === homeCity.toLowerCase()
-    );
-    const inferredCountry = (state.user?.home_country || matchedHome?.sub || "").toUpperCase();
+    const homeCity = (a.home_city || state.user?.home_city || "").trim();
+    const homeCountry = (a.home_country || state.user?.home_country || "").toUpperCase();
 
     let country_codes = a.countries.slice();
-    if (country_codes.length === 0 && a.distance_pref === "national" && inferredCountry) {
-      country_codes = [inferredCountry];
+    if (country_codes.length === 0 && a.distance_pref === "national" && homeCountry) {
+      country_codes = [homeCountry];
     }
 
     const diplomas = [];
@@ -1214,9 +1247,16 @@
       }
     });
 
-    const preferCity = (a.housing_prefs.includes("with_parents") || a.distance_pref === "35" || a.distance_pref === "150")
-      ? homeCity
-      : "";
+    // How much closeness matters: living with parents / a stated radius -> a lot, "anywhere in
+    // Europe" -> almost nothing. The server turns this into the weight of the location score.
+    let distance_importance = 1;
+    if (a.housing_prefs.includes("with_parents") || a.distance_pref === "35") distance_importance = 4;
+    else if (a.distance_pref === "150") distance_importance = 3;
+    else if (a.distance_pref === "national") distance_importance = 1.5;
+    else if (a.distance_pref === "europe") distance_importance = 0.3;
+
+    const hasPickedCoords =
+      Number.isFinite(a.home_lat) && Number.isFinite(a.home_lon) && homeCity === (a.home_city || "").trim();
 
     return {
       grade_avg,
@@ -1227,10 +1267,32 @@
       target_cities: a.target_cities.slice(),
       diplomas,
       fields: a.fields.slice(),
+      home_country: homeCountry,
       home_city: homeCity,
+      home_lat: hasPickedCoords ? a.home_lat : null,
+      home_lon: hasPickedCoords ? a.home_lon : null,
       max_distance_km,
-      prefer_city: preferCity,
+      distance_importance,
       preferences: prefs,
+    };
+  }
+
+  // Shared by both town pickers: debounced, stale-response-safe suggestions from /api/places.
+  function createPlaceSuggester(getCountry, onPick, isExcluded) {
+    let timer = null;
+    let seq = 0;
+    return function suggest(query, render) {
+      clearTimeout(timer);
+      const mySeq = ++seq;
+      if (!query.trim()) {
+        render([]);
+        return;
+      }
+      timer = setTimeout(async () => {
+        const found = await fetchPlaces(query, getCountry());
+        if (mySeq !== seq) return; // a newer keystroke superseded this answer
+        render(found.filter((p) => !(isExcluded && isExcluded(p))));
+      }, 180);
     };
   }
 
@@ -1243,66 +1305,72 @@
       autocomplete: "off",
     });
     const list = el("div", { class: "ob-auto-list", role: "listbox", hidden: true });
-    let activeIdx = -1;
+    let activeIdx = 0;
     let matches = [];
 
-    function renderList() {
-      const q = inp.value.trim().toLowerCase();
-      matches = EU_PLACES.filter((p) => p.sub !== "Région" && (!q || p.label.toLowerCase().includes(q)));
+    function pick(p) {
+      inp.value = p.name;
+      ob.answers.home_city = p.name;
+      ob.answers.home_lat = p.lat;
+      ob.answers.home_lon = p.lon;
+      if (!ob.answers.home_country) ob.answers.home_country = p.country_code;
+      list.hidden = true;
+      refreshProgressBar();
+    }
+
+    const suggest = createPlaceSuggester(() => ob.answers.home_country || "", pick);
+
+    function renderList(found) {
+      matches = found;
       list.innerHTML = "";
       if (matches.length === 0) {
         list.hidden = true;
         return;
       }
       if (activeIdx >= matches.length) activeIdx = matches.length - 1;
-      matches.slice(0, 8).forEach((p, idx) => {
-        const btn = el("button", {
-          type: "button",
-          class: `ob-auto-item ${idx === activeIdx ? "active" : ""}`,
-          role: "option",
-          onMouseDown: (e) => {
-            e.preventDefault();
-            inp.value = p.value;
-            ob.answers.home_city = p.value;
-            list.hidden = true;
-            refreshProgressBar();
-          },
-        }, [
-          el("span", { text: p.label }),
-          el("span", { class: "brand-sub", text: p.sub }),
-        ]);
-        list.appendChild(btn);
+      matches.forEach((p, idx) => {
+        list.appendChild(
+          el("button", {
+            type: "button",
+            class: `ob-auto-item ${idx === activeIdx ? "active" : ""}`,
+            role: "option",
+            onMouseDown: (e) => {
+              e.preventDefault();
+              pick(p);
+            },
+          }, [
+            el("span", { text: p.name }),
+            el("span", { class: "brand-sub", text: placeSubLabel(p) }),
+          ])
+        );
       });
       list.hidden = false;
     }
 
-    inp.addEventListener("focus", () => { activeIdx = 0; renderList(); });
+    inp.addEventListener("focus", () => { activeIdx = 0; suggest(inp.value, renderList); });
     inp.addEventListener("input", () => {
+      // Typing again invalidates a previously picked place: the server re-resolves the text.
       ob.answers.home_city = inp.value.trim();
+      ob.answers.home_lat = null;
+      ob.answers.home_lon = null;
       activeIdx = 0;
-      renderList();
+      suggest(inp.value, renderList);
       refreshProgressBar();
     });
     inp.addEventListener("blur", () => { setTimeout(() => { list.hidden = true; }, 120); });
     inp.addEventListener("keydown", (e) => {
-      const visibleCount = Math.min(matches.length, 8);
-      if (e.key === "ArrowDown" && visibleCount > 0) {
+      const n = matches.length;
+      if (e.key === "ArrowDown" && n > 0) {
         e.preventDefault();
-        activeIdx = (activeIdx + 1) % visibleCount;
-        renderList();
-      } else if (e.key === "ArrowUp" && visibleCount > 0) {
+        activeIdx = (activeIdx + 1) % n;
+        renderList(matches);
+      } else if (e.key === "ArrowUp" && n > 0) {
         e.preventDefault();
-        activeIdx = (activeIdx - 1 + visibleCount) % visibleCount;
-        renderList();
-      } else if (e.key === "Enter" && !list.hidden && visibleCount > 0 && activeIdx >= 0 && inp.value.trim() !== "") {
-        const picked = matches[activeIdx];
-        if (picked && picked.value.toLowerCase() !== inp.value.trim().toLowerCase()) {
-          e.preventDefault();
-          inp.value = picked.value;
-          ob.answers.home_city = picked.value;
-          list.hidden = true;
-          refreshProgressBar();
-        }
+        activeIdx = (activeIdx - 1 + n) % n;
+        renderList(matches);
+      } else if (e.key === "Enter" && !list.hidden && n > 0) {
+        e.preventDefault();
+        pick(matches[Math.max(0, activeIdx)]);
       } else if (e.key === "Escape") {
         list.hidden = true;
       }
@@ -1321,7 +1389,7 @@
     });
     const list = el("div", { class: "ob-auto-list", role: "listbox", hidden: true });
     const tagsRow = el("div", { class: "ob-tag-row" });
-    let activeIdx = -1;
+    let activeIdx = 0;
     let matches = [];
 
     function renderTags() {
@@ -1338,7 +1406,6 @@
               onClick: () => {
                 ob.answers.target_cities = ob.answers.target_cities.filter((c) => c !== place);
                 renderTags();
-                renderList();
                 refreshProgressBar();
               },
             }),
@@ -1352,61 +1419,64 @@
         ob.answers.target_cities.push(place);
       }
       inp.value = "";
-      activeIdx = -1;
+      activeIdx = 0;
       list.hidden = true;
       renderTags();
       refreshProgressBar();
     }
 
-    function renderList() {
-      const q = inp.value.trim().toLowerCase();
-      matches = EU_PLACES.filter(
-        (p) => !ob.answers.target_cities.includes(p.value) && (!q || p.label.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q))
-      );
+    // Search where the student wants to study: the chosen study country, else their home country.
+    const studyCountry = () => (ob.answers.countries.length === 1 ? ob.answers.countries[0] : "");
+    const suggest = createPlaceSuggester(
+      studyCountry,
+      (p) => addPlace(p.name),
+      (p) => ob.answers.target_cities.includes(p.name)
+    );
+
+    function renderList(found) {
+      matches = found;
       list.innerHTML = "";
       if (matches.length === 0) {
         list.hidden = true;
         return;
       }
       if (activeIdx >= matches.length) activeIdx = matches.length - 1;
-      matches.slice(0, 8).forEach((p, idx) => {
-        const btn = el("button", {
-          type: "button",
-          class: `ob-auto-item ${idx === activeIdx ? "active" : ""}`,
-          role: "option",
-          onMouseDown: (e) => {
-            e.preventDefault();
-            addPlace(p.value);
-          },
-        }, [
-          el("span", { text: p.label }),
-          el("span", { class: "brand-sub", text: p.sub }),
-        ]);
-        list.appendChild(btn);
+      matches.forEach((p, idx) => {
+        list.appendChild(
+          el("button", {
+            type: "button",
+            class: `ob-auto-item ${idx === activeIdx ? "active" : ""}`,
+            role: "option",
+            onMouseDown: (e) => {
+              e.preventDefault();
+              addPlace(p.name);
+            },
+          }, [
+            el("span", { text: p.name }),
+            el("span", { class: "brand-sub", text: placeSubLabel(p) }),
+          ])
+        );
       });
       list.hidden = false;
     }
 
-    inp.addEventListener("focus", () => { activeIdx = 0; renderList(); });
-    inp.addEventListener("input", () => { activeIdx = 0; renderList(); });
+    inp.addEventListener("focus", () => { activeIdx = 0; suggest(inp.value, renderList); });
+    inp.addEventListener("input", () => { activeIdx = 0; suggest(inp.value, renderList); });
     inp.addEventListener("blur", () => { setTimeout(() => { list.hidden = true; }, 120); });
     inp.addEventListener("keydown", (e) => {
-      const visibleCount = Math.min(matches.length, 8);
-      if (e.key === "ArrowDown" && visibleCount > 0) {
+      const n = matches.length;
+      if (e.key === "ArrowDown" && n > 0) {
         e.preventDefault();
-        activeIdx = (activeIdx + 1) % visibleCount;
-        renderList();
-      } else if (e.key === "ArrowUp" && visibleCount > 0) {
+        activeIdx = (activeIdx + 1) % n;
+        renderList(matches);
+      } else if (e.key === "ArrowUp" && n > 0) {
         e.preventDefault();
-        activeIdx = (activeIdx - 1 + visibleCount) % visibleCount;
-        renderList();
+        activeIdx = (activeIdx - 1 + n) % n;
+        renderList(matches);
       } else if (e.key === "Enter" && inp.value.trim() !== "") {
         e.preventDefault();
-        if (!list.hidden && visibleCount > 0) {
-          addPlace(matches[Math.max(0, activeIdx)].value);
-        } else {
-          addPlace(inp.value.trim());
-        }
+        if (!list.hidden && n > 0) addPlace(matches[Math.max(0, activeIdx)].name);
+        else addPlace(inp.value.trim());
       } else if (e.key === "Escape") {
         list.hidden = true;
       }
@@ -1427,12 +1497,16 @@
     }
   }
 
-  function buildCountryAutocomplete(ob, refreshProgressBar) {
+  // opts.key    answers key to edit ("countries" = study countries, "home_country" = residence)
+  // opts.single store one code as a string instead of a list
+  function buildCountryAutocomplete(ob, refreshProgressBar, opts = {}) {
+    const key = opts.key || "countries";
+    const single = Boolean(opts.single);
     const lang = api.getLang();
     const wrap = el("div", { class: "ob-auto-wrap" });
     const inp = el("input", {
       type: "text",
-      placeholder: t("q_country_placeholder"),
+      placeholder: single ? t("q_home_country_placeholder") : t("q_country_placeholder"),
       autocapitalize: "none",
       autocorrect: "off",
       autocomplete: "off",
@@ -1443,9 +1517,14 @@
     let activeIdx = -1;
     let matches = [];
 
+    const getCodes = () => (single ? (ob.answers[key] ? [ob.answers[key]] : []) : ob.answers[key]);
+    const setCodes = (codes) => { ob.answers[key] = single ? (codes[0] || "") : codes; };
+    const byName = (a, b) => countryName(a, lang).localeCompare(countryName(b, lang), lang);
+    const norm = (v) => String(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
     function renderTags() {
       tagsRow.innerHTML = "";
-      ob.answers.countries.forEach((code) => {
+      getCodes().forEach((code) => {
         const entry = EU_COUNTRIES.find((c) => c.code === code);
         const label = entry ? `${countryName(entry, lang)} (${entry.code})` : code;
         tagsRow.appendChild(
@@ -1457,7 +1536,12 @@
               "aria-label": `Remove ${label}`,
               text: "×",
               onClick: () => {
-                ob.answers.countries = ob.answers.countries.filter((c) => c !== code);
+                setCodes(getCodes().filter((c) => c !== code));
+                if (key === "home_country") {
+                  ob.answers.home_city = "";
+                  ob.answers.home_lat = null;
+                  ob.answers.home_lon = null;
+                }
                 renderTags();
                 renderList();
                 refreshProgressBar();
@@ -1469,8 +1553,16 @@
     }
 
     function addCountry(code) {
-      if (!ob.answers.countries.includes(code)) {
-        ob.answers.countries.push(code);
+      if (single) {
+        // A different residence country invalidates the town picked for the previous one.
+        if (key === "home_country" && ob.answers.home_country !== code) {
+          ob.answers.home_city = "";
+          ob.answers.home_lat = null;
+          ob.answers.home_lon = null;
+        }
+        setCodes([code]);
+      } else if (!getCodes().includes(code)) {
+        setCodes([...getCodes(), code]);
       }
       inp.value = "";
       activeIdx = -1;
@@ -1480,17 +1572,17 @@
     }
 
     function renderList() {
-      const q = inp.value.trim().toLowerCase();
+      const q = norm(inp.value.trim());
       matches = EU_COUNTRIES.filter((c) => {
-        if (ob.answers.countries.includes(c.code)) return false;
+        if (getCodes().includes(c.code)) return false;
         if (!q) return true;
         return (
-          countryName(c, lang).toLowerCase().includes(q) ||
-          c.en.toLowerCase().includes(q) ||
-          c.fr.toLowerCase().includes(q) ||
-          c.code.toLowerCase().includes(q)
+          norm(countryName(c, lang)).includes(q) ||
+          norm(c.en).includes(q) ||
+          norm(c.fr).includes(q) ||
+          c.code.toLowerCase() === q
         );
-      });
+      }).sort(byName);
       list.innerHTML = "";
       if (matches.length === 0) {
         list.hidden = true;
@@ -1536,11 +1628,9 @@
         e.preventDefault();
         activeIdx = (activeIdx - 1 + visibleCount) % visibleCount;
         renderList();
-      } else if (e.key === "Enter" && !list.hidden && visibleCount > 0 && (inp.value.trim() || activeIdx >= 0)) {
-        if (inp.value.trim() !== "") {
-          e.preventDefault();
-          addCountry(matches[Math.max(0, activeIdx)].code);
-        }
+      } else if (e.key === "Enter" && !list.hidden && visibleCount > 0 && inp.value.trim() !== "") {
+        e.preventDefault();
+        addCountry(matches[Math.max(0, activeIdx)].code);
       } else if (e.key === "Escape") {
         list.hidden = true;
       }
@@ -1561,6 +1651,73 @@
     if (ob.done) return 100;
     const currentAnswered = hasQuestionAnswer(questions[ob.step]) ? 1 : 0;
     return Math.min(100, Math.round(((ob.step + currentAnswered) / questions.length) * 100));
+  }
+
+  // ---- result formatting shared by the suggestions page and the explorer ----
+  function fmtTuition(u) {
+    const v = u.tuition_annual_eur;
+    if (v === null || v === undefined) return t("sug_na");
+    return `${u.tuition_is_estimate ? "~" : ""}€${Math.round(v).toLocaleString(api.getLang())}`;
+  }
+
+  function admissionCell(u) {
+    const p = u.admission_probability;
+    if (p === null || p === undefined) {
+      return el("td", { class: "tabular", title: t("sug_no_admission"), text: t("sug_na") });
+    }
+    const band = u.admission_band ? ` · ${t("sug_band_" + u.admission_band)}` : "";
+    return el("td", { class: "tabular", text: `${p}%${band}` });
+  }
+
+  function placeLine(u) {
+    const entry = EU_COUNTRIES.find((c) => c.code === u.country_code);
+    const country = entry ? countryName(entry, api.getLang()) : u.country_code;
+    const parts = [`${u.city}, ${country}`];
+    if (u.distance_km !== undefined && u.distance_km !== null) parts.push(`${u.distance_km} km`);
+    return parts.join(" · ");
+  }
+
+  function lowDataBadge(u) {
+    const total = (u.known_criteria || 0) + (u.unknown_criteria || 0);
+    if (total === 0 || u.coverage === undefined || u.coverage >= 0.5) return null;
+    return el("span", { class: "brand-sub", title: t("sug_low_data"), style: "margin-left:6px; font-style:italic;", text: `· ${t("sug_low_data_short")}` });
+  }
+
+  const FIELD_LABELS = {
+    cs_ai: ["Computer science & AI", "Informatique & IA"],
+    engineering: ["Engineering", "Ingénierie"],
+    business: ["Business & economics", "Commerce & économie"],
+    health: ["Health & life sciences", "Santé & sciences du vivant"],
+    law: ["Law & politics", "Droit & politique"],
+    arts: ["Arts & design", "Arts & design"],
+    humanities: ["Humanities & social sciences", "Lettres & sciences humaines"],
+    sciences: ["Natural sciences", "Sciences"],
+  };
+
+  function fieldProfileLine(u) {
+    const profile = u.field_profile || {};
+    const top = Object.entries(profile)
+      .filter(([k, v]) => FIELD_LABELS[k] && v >= 0.12)
+      .sort((x, y) => y[1] - x[1])
+      .slice(0, 3)
+      .map(([k]) => FIELD_LABELS[k][api.getLang() === "fr" ? 1 : 0]);
+    if (top.length === 0) return null;
+    return el("li", {}, [el("span", { text: t("sug_research") }), el("strong", { text: top.join(", ") })]);
+  }
+
+  function resultRow(u, idx, onClick) {
+    return el("tr", onClick ? { onClick: () => onClick(u) } : {}, [
+      el("td", { class: "tabular", text: String(idx + 1) }),
+      el("td", {}, [
+        el("strong", { style: "display:block;", text: u.name }),
+        el("span", { class: "brand-sub", text: placeLine(u) }),
+        lowDataBadge(u),
+      ].filter(Boolean)),
+      el("td", { text: u.category_name }),
+      el("td", { class: "tabular", title: u.tuition_is_estimate ? t("sug_estimate_hint") : "", text: fmtTuition(u) }),
+      el("td", { class: `tabular ${u.match_score >= 75 ? "score-good" : "score-mid"}`, text: `${u.match_score}%` }),
+      admissionCell(u),
+    ]);
   }
 
   async function openUniversityModal(uniId) {
@@ -1608,9 +1765,20 @@
         el("div", { class: "modal-body" }, [
           u.summary ? el("p", { style: "margin-bottom:14px;", text: u.summary }) : null,
           el("ul", { class: "key-value-list" }, [
-            el("li", {}, [el("span", { text: "Tuition / yr" }), el("strong", { class: "tabular", text: `€${u.tuition_annual_eur}` })]),
-            el("li", {}, [el("span", { text: "Acceptance rate" }), el("strong", { class: "tabular", text: `${u.acceptance_rate}%` })]),
-            el("li", {}, [el("span", { text: "Estimated min grade" }), el("strong", { class: "tabular", text: `${u.min_grade} / 20` })]),
+            el("li", {}, [el("span", { text: "Tuition / yr" }), el("strong", { class: "tabular", title: u.tuition_is_estimate ? t("sug_estimate_hint") : "", text: fmtTuition(u) })]),
+            el("li", {}, [
+              el("span", { text: "Acceptance rate" }),
+              el("strong", { class: "tabular", title: u.has_admission_data ? "" : t("sug_no_admission"), text: u.acceptance_rate === null || u.acceptance_rate === undefined ? t("sug_na") : `${u.acceptance_rate}%` }),
+            ]),
+            el("li", {}, [
+              el("span", { text: "Estimated min grade" }),
+              el("strong", { class: "tabular", text: u.min_grade === null || u.min_grade === undefined ? t("sug_na") : `${u.min_grade} / 20` }),
+            ]),
+            u.students ? el("li", {}, [el("span", { text: t("sug_students") }), el("strong", { class: "tabular", text: Number(u.students).toLocaleString(api.getLang()) })]) : null,
+            u.is_public === null || u.is_public === undefined
+              ? el("li", {}, [el("span", { text: "Sector" }), el("strong", { text: t("sug_sector_unknown") })])
+              : null,
+            fieldProfileLine(u),
             websiteHref
               ? el("li", {}, [
                   el("span", { text: "Website" }),
@@ -1667,13 +1835,19 @@
         ? `Aucun établissement trouvé à moins de ${baseSearch.max_distance_km} km de ${baseSearch.home_city} dans la base active.`
         : `No institution found within ${baseSearch.max_distance_km} km of ${baseSearch.home_city} in the active database.`;
     }
-    return { results: searchRes.results || [], relaxed, distanceNote };
+    return {
+      results: searchRes.results || [],
+      total: searchRes.total_matched ?? (searchRes.results || []).length,
+      relaxed,
+      distanceNote,
+      notes: (searchRes.meta && searchRes.meta.notes) || [],
+    };
   }
 
   function renderSuggestions(root) {
     const ob = state.onboarding;
     const rows = ob.suggestions || [];
-    const subText = t("sug_sub").replace("{count}", String(rows.length));
+    const subText = t("sug_sub").replace("{count}", String(ob.total || rows.length));
     const lastBody = ob.lastSearchBody;
     const fr = api.getLang() === "fr";
 
@@ -1705,6 +1879,8 @@
             ob.suggestions = out.results;
             ob.relaxed = out.relaxed;
             ob.distanceNote = out.distanceNote;
+            ob.notes = out.notes;
+        ob.total = out.total;
             renderRoute();
           },
         })
@@ -1723,6 +1899,8 @@
             ob.suggestions = out.results;
             ob.relaxed = out.relaxed;
             ob.distanceNote = out.distanceNote;
+            ob.notes = out.notes;
+        ob.total = out.total;
             renderRoute();
           },
         })
@@ -1752,24 +1930,7 @@
               el("th", { text: "Match" }),
               el("th", { text: "Admission" }),
             ])),
-            el("tbody", {}, rows.map((u, idx) =>
-              el("tr", { onClick: () => openUniversityModal(u.id) }, [
-                el("td", { class: "tabular", text: String(idx + 1) }),
-                el("td", {}, [
-                  el("strong", { style: "display:block;", text: u.name }),
-                  el("span", {
-                    class: "brand-sub",
-                    text: u.distance_km !== undefined
-                      ? `${u.city}, ${u.country_code} · ${u.distance_km} km`
-                      : `${u.city}, ${u.country_code}`,
-                  }),
-                ]),
-                el("td", { text: u.category_name }),
-                el("td", { class: "tabular", text: `€${u.tuition_annual_eur}` }),
-                el("td", { class: `tabular ${u.match_score >= 75 ? "score-good" : "score-mid"}`, text: `${u.match_score}%` }),
-                el("td", { class: "tabular", text: `${u.admission_probability}%` }),
-              ])
-            )),
+            el("tbody", {}, rows.map((u, idx) => resultRow(u, idx, (row) => openUniversityModal(row.id)))),
           ]),
         ]);
 
@@ -1809,7 +1970,18 @@
             style: "margin-bottom:16px;",
             text: ob.distanceNote || t("sug_relaxed"),
           }) : null,
+          ...(ob.notes || []).map((n) => {
+            const key = `sug_note_${n.code === "distance_bound_ignored" ? "distance_ignored" : n.code}`;
+            return el("div", {
+              class: "alert alert-info",
+              style: "margin-bottom:12px;",
+              text: t(key).replace("{detail}", n.detail || ""),
+            });
+          }),
           content,
+          rows.length > 0
+            ? el("p", { class: "brand-sub", style: "margin-top:12px;", text: `${t("sug_estimate_hint")}. ${t("sug_data_credit")}` })
+            : null,
         ]),
       ])
     );
@@ -1855,6 +2027,8 @@
     let bodyControl;
     if (q.type === "country_autofill") {
       bodyControl = buildCountryAutocomplete(ob, refreshProgressBar);
+    } else if (q.type === "country_single") {
+      bodyControl = buildCountryAutocomplete(ob, refreshProgressBar, { key: "home_country", single: true });
     } else if (q.type === "city_single") {
       bodyControl = buildCitySingleAutocomplete(ob, refreshProgressBar);
     } else if (q.type === "city_multi") {
@@ -1928,6 +2102,7 @@
             grade_avg: mapped.grade_avg,
             budget_max_eur: mapped.budget_max_eur,
             home_city: mapped.home_city || undefined,
+            home_country: mapped.home_country || undefined,
             onboarding_answers: ob.answers,
             preferences: mapped.preferences,
           }),
@@ -1940,9 +2115,12 @@
           target_cities: mapped.target_cities,
           diplomas: mapped.diplomas,
           fields: mapped.fields,
+          home_country: mapped.home_country || undefined,
           home_city: mapped.home_city || undefined,
+          home_lat: mapped.home_lat ?? undefined,
+          home_lon: mapped.home_lon ?? undefined,
           max_distance_km: mapped.max_distance_km,
-          prefer_city: mapped.prefer_city || undefined,
+          distance_importance: mapped.distance_importance,
           student_grade: mapped.grade_avg,
           max_budget_eur: mapped.budget_max_eur,
           preferences: mapped.preferences,
@@ -1952,6 +2130,8 @@
         const out = await runOnboardingSearch(baseSearch);
         ob.relaxed = out.relaxed;
         ob.distanceNote = out.distanceNote;
+        ob.notes = out.notes;
+        ob.total = out.total;
         ob.suggestions = out.results;
         ob.done = true;
         renderRoute();
@@ -2188,13 +2368,7 @@
       el("option", { value: "true", text: t("public_only") }),
       el("option", { value: "false", text: t("private_only") }),
     ]);
-    const countryInp = el("input", {
-      id: "exp-country",
-      type: "text",
-      maxlength: "3",
-      value: state.onboarding.answers?.countries?.[0] || "",
-      placeholder: "FR, DE, NL...",
-    });
+    const countryInp = countrySelect("exp-country", state.onboarding.answers?.countries?.[0] || "", t("sug_all_countries"));
     const gradeInp = el("input", {
       id: "exp-grade",
       type: "number",
@@ -2382,7 +2556,7 @@
           body: JSON.stringify({
             category_id: catSel.value ? Number(catSel.value) : null,
             is_public: pubSel.value === "" ? null : pubSel.value === "true",
-            country_code: countryInp.value.trim() || null,
+            country_code: countryInp.value || null,
             student_grade: gradeInp.value !== "" ? Number(gradeInp.value) : null,
             max_budget_eur: budgetInp.value !== "" ? Number(budgetInp.value) : null,
             query: qInp.value.trim(),
@@ -2396,23 +2570,18 @@
         }
         const table = el("table", { class: "results-table" }, [
           el("thead", {}, el("tr", {}, [
+            el("th", { text: "#" }),
             el("th", { text: "University" }),
             el("th", { text: "Category" }),
             el("th", { text: "Tuition" }),
             el("th", { text: "Match" }),
             el("th", { text: "Admission" }),
           ])),
-          el("tbody", {}, rows.map((u) => el("tr", {}, [
-            el("td", {}, [
-              el("strong", { style: "display:block;", text: u.name }),
-              el("span", { class: "brand-sub", text: `${u.city}, ${u.country_code}` }),
-            ]),
-            el("td", { text: u.category_name }),
-            el("td", { class: "tabular", text: `€${u.tuition_annual_eur}` }),
-            el("td", { class: `tabular ${u.match_score >= 75 ? "score-good" : "score-mid"}`, text: `${u.match_score}%` }),
-            el("td", { class: "tabular", text: `${u.admission_probability}%` }),
-          ]))),
+          el("tbody", {}, rows.map((u, idx) => resultRow(u, idx, (row) => openUniversityModal(row.id)))),
         ]);
+        if (data.total_matched > rows.length) {
+          resultsSlot.appendChild(el("p", { class: "brand-sub", text: `${rows.length} / ${data.total_matched}` }));
+        }
         resultsSlot.appendChild(el("div", { class: "results-table-wrap" }, table));
       } catch (err) {
         resultsSlot.appendChild(el("div", { class: "alert alert-error", text: err.message }));

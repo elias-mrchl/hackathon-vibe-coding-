@@ -130,6 +130,15 @@ UNIVERSITY_CATEGORIES = [
         "Sports science faculties, athletic training, and physical-education schools.",
         "UFR STAPS, management du sport et centres d'entraînement sportif.",
     ),
+    # Appended last so existing category ids never change. Used for universities whose
+    # public/private status is not published (most of the EU register).
+    (
+        "general_university",
+        "University (sector not specified)",
+        "Université (secteur non précisé)",
+        "Comprehensive university whose public or private status is not published.",
+        "Université pluridisciplinaire dont le statut public ou privé n'est pas publié.",
+    ),
 ]
 
 CRITERIA_GROUPS = [
@@ -328,9 +337,9 @@ def seed_demo_universities(conn: sqlite3.Connection) -> None:
         ("sorbonne-universite", "Sorbonne University", "Sorbonne Université", "FR", "Paris", "public_university", 1, 35.0, 14.0, 170.0, "https://www.sorbonne-universite.fr", "Leading French research university in sciences, medicine, and humanities.", "Université de recherche majeure en sciences, médecine et humanités."),
         ("paris-saclay", "Université Paris-Saclay", "Université Paris-Saclay", "FR", "Gif-sur-Yvette", "public_university", 1, 28.0, 15.0, 170.0, "https://www.universite-paris-saclay.fr", "Top-ranked French science and engineering research university.", "Université d'excellence en sciences, ingénierie et mathématiques."),
         ("ecole-polytechnique", "École Polytechnique", "École Polytechnique", "FR", "Palaiseau", "grande_ecole", 1, 8.0, 17.5, 12000.0, "https://www.polytechnique.edu", "Premier French engineering Grande École.", "Grande École d'ingénieurs française de premier plan."),
-        ("sciences-po-paris", "Sciences Po Paris", "Sciences Po Paris", "FR", "Paris", "grande_ecole", 1, 12.0, 16.0, 14500.0, "https://www.sciencespo.fr", "Selective university for political science, law, and economics.", "Institut d'études politiques sélectif en sciences sociales et droit."),
+        ("sciences-po-paris", "Sciences Po Paris", "Sciences Po Paris", "FR", "Paris", "law_political", 1, 12.0, 16.0, 14500.0, "https://www.sciencespo.fr", "Selective university for political science, law, and economics.", "Institut d'études politiques sélectif en sciences sociales et droit."),
         ("universite-claude-bernard-lyon-1", "Claude Bernard University Lyon 1", "Université Claude Bernard Lyon 1", "FR", "Lyon", "public_university", 1, 48.0, 12.5, 170.0, "https://www.univ-lyon1.fr", "Public university specializing in science, health, and sports.", "Université publique spécialisée en sciences, santé et STAPS."),
-        ("insa-lyon", "INSA Lyon", "INSA Lyon", "FR", "Lyon", "grande_ecole", 1, 18.0, 15.5, 601.0, "https://www.insa-lyon.fr", "Leading five-year public engineering school in France.", "Grande École publique d'ingénieurs en 5 ans."),
+        ("insa-lyon", "INSA Lyon", "INSA Lyon", "FR", "Lyon", "engineering_school", 1, 18.0, 15.5, 601.0, "https://www.insa-lyon.fr", "Leading five-year public engineering school in France.", "Grande École publique d'ingénieurs en 5 ans."),
         ("eth-zurich", "ETH Zürich", "ETH Zürich", "CH", "Zürich", "public_university", 1, 27.0, 16.5, 1500.0, "https://ethz.ch", "World-leading science and technology university in Switzerland.", "Université suisse de référence mondiale en sciences et technologies."),
         ("tu-munich", "Technical University of Munich", "Université Technique de Munich", "DE", "Munich", "public_university", 1, 32.0, 14.5, 300.0, "https://www.tum.de", "Top German technical university with strong industry ties.", "Grande université technique allemande reconnue en ingénierie."),
         ("tu-delft", "Delft University of Technology", "Université de Technologie de Delft", "NL", "Delft", "public_university", 1, 38.0, 14.0, 2530.0, "https://www.tudelft.nl", "Leading Dutch engineering and design university.", "Université néerlandaise majeure en ingénierie et architecture."),
@@ -378,6 +387,16 @@ def seed_demo_universities(conn: sqlite3.Connection) -> None:
                 summary_fr,
             ),
         )
+    # Databases seeded by older versions filed these two under "grande_ecole".
+    for slug, old_code, new_code in (
+        ("sciences-po-paris", "grande_ecole", "law_political"),
+        ("insa-lyon", "grande_ecole", "engineering_school"),
+    ):
+        if cat_map.get(old_code) and cat_map.get(new_code):
+            conn.execute(
+                "UPDATE universities SET category_id = ? WHERE slug = ? AND category_id = ?",
+                (cat_map[new_code], slug, cat_map[old_code]),
+            )
     seed_demo_university_criteria(conn)
 
 
@@ -407,7 +426,7 @@ def seed_demo_university_criteria(conn: sqlite3.Connection) -> None:
             "merit_scholarships_available": True, "alternance_available": True, "part_time_work_availability": 7,
             "wanted_salary_start_eur": 41000, "graduate_employment_rate_pct": 92, "mandatory_internships_score": 8,
             "alumni_network_score": 8, "on_campus_recruiting_score": 8, "further_study_pathway_pct": 90,
-            "teaching_style": "mixed", "assessment_method": "mixed", "instruction_language": "bilingual",
+            "teaching_style": "flipped_hybrid", "assessment_method": "mixed", "instruction_language": "bilingual",
             "undergrad_research_opportunities": True, "erasmus_bilateral_partners_count": 260,
             "double_degree_international": True, "international_student_ratio_pct": 24, "language_learning_support": True,
             "acceptance_rate_pct": 28, "typical_class_size": 90, "faculty_student_ratio_score": 8,
@@ -561,8 +580,6 @@ def seed_demo_university_criteria(conn: sqlite3.Connection) -> None:
             if not meta:
                 continue
             cid, vtype = meta
-            if vtype == "enum" and code == "teaching_style" and val == "mixed":
-                val = "flipped_hybrid"
             rows.append((
                 uid,
                 cid,

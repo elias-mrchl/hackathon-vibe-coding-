@@ -10,6 +10,7 @@ import sqlite3
 from typing import Any, Mapping, Optional
 
 from . import config
+from .countries import normalize_country
 from .i18n import msg, normalize_lang
 
 PBKDF2_ITERATIONS = 120_000
@@ -114,7 +115,7 @@ def register_user(
     pw_hash = _hash_password(password, salt)
     pref_lang = normalize_lang(payload.get("preferred_lang") or lang)
     full_name = str(payload.get("full_name", "")).strip()
-    home_country = str(payload.get("home_country", "")).strip().upper()[:3]
+    home_country = normalize_country(payload.get("home_country", ""))
     home_city = str(payload.get("home_city", "")).strip()
 
     cur = conn.execute(

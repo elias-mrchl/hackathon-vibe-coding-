@@ -6,8 +6,32 @@ import sqlite3
 from typing import Any, Mapping, Optional
 from urllib.parse import urlparse
 
+from . import places
+from .countries import normalize_country
+from .eu_registry import search_text_for
 from .gov_api_service import format_parcoursup_row
 from .i18n import msg, pick_localized
+from .textnorm import fold, query_tokens
+
+MAX_PAGE_SIZE = 200
+DEFAULT_PAGE_SIZE = 50
+
+
+def _as_bool(value: Any) -> bool:
+    """Interpret JSON booleans and the strings forms clients sometimes send."""
+    if isinstance(value, str):
+        return value.strip().lower() in ("1", "true", "yes", "y", "on")
+    return bool(value)
+
+
+def _valid_coords(lat: Any, lon: Any) -> Optional[tuple[float, float]]:
+    try:
+        la, lo = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    if math.isfinite(la) and math.isfinite(lo) and -90.0 <= la <= 90.0 and -180.0 <= lo <= 180.0:
+        return la, lo
+    return None
 
 
 def _is_valid_http_url(raw: str) -> bool:
@@ -35,6 +59,37 @@ def list_categories(conn: sqlite3.Connection, lang: str) -> list[dict[str, Any]]
     ]
 
 
+def _university_summary(r: sqlite3.Row, lang: str) -> dict[str, Any]:
+    keys = r.keys()
+    return {
+        "id": r["id"],
+        "slug": r["slug"],
+        "name": pick_localized(r, "name", lang),
+        "name_en": r["name_en"],
+        "name_fr": r["name_fr"],
+        "country_code": r["country_code"],
+        "city": r["city"],
+        "region": r["region"],
+        "lat": r["lat"],
+        "lon": r["lon"],
+        "category_id": r["category_id"],
+        "category_code": r["category_code"],
+        "category_name": r[f"cat_{lang}"] if f"cat_{lang}" in keys and r[f"cat_{lang}"] else r["cat_en"],
+        "is_public": bool(r["is_public"]) if r["sector_known"] else None,
+        "sector_known": bool(r["sector_known"]),
+        "source": r["source"],
+        # Unknown admission statistics are reported as null, never as a made-up 50 %.
+        "has_admission_data": bool(r["has_admission_data"]),
+        "acceptance_rate": r["acceptance_rate"] if r["has_admission_data"] else None,
+        "min_grade": r["min_grade"] if r["has_admission_data"] else None,
+        "tuition_annual_eur": r["tuition_annual_eur"],
+        "tuition_is_estimate": bool(r["tuition_is_estimate"]),
+        "students": r["students"],
+        "website": r["website"],
+        "summary": pick_localized(r, "summary", lang),
+    }
+
+
 def list_universities(
     conn: sqlite3.Connection,
     lang: str,
@@ -42,52 +97,46 @@ def list_universities(
     country_code: Optional[str] = None,
     is_public: Optional[int] = None,
     query_text: Optional[str] = None,
-) -> list[dict[str, Any]]:
-    """List universities filtered by basic attributes."""
-    sql = """
-        SELECT u.*, c.code AS category_code, c.name_en AS cat_en, c.name_fr AS cat_fr
-        FROM universities u
-        JOIN university_categories c ON c.id = u.category_id
-        WHERE 1 = 1
+    limit: Optional[int] = None,
+    offset: int = 0,
+) -> tuple[list[dict[str, Any]], int]:
+    """Filtered, paginated university directory. Returns ``(page, total_matching)``.
+
+    Text search is accent/case-insensitive and token based ("zurich" finds
+    "Universität Zürich"); it also matches the stored city and region.
     """
+    where = ["1 = 1"]
     params: list[Any] = []
     if category_id is not None:
-        sql += " AND u.category_id = ?"
+        where.append("u.category_id = ?")
         params.append(category_id)
     if country_code:
-        sql += " AND UPPER(u.country_code) = ?"
-        params.append(country_code.strip().upper())
+        cc = normalize_country(country_code) or country_code.strip().upper()
+        where.append("UPPER(u.country_code) = ?")
+        params.append(cc)
     if is_public is not None:
-        sql += " AND u.is_public = ?"
+        where.append("u.is_public = ? AND u.sector_known = 1")
         params.append(is_public)
-    if query_text:
-        like = f"%{query_text.strip()}%"
-        sql += " AND (u.name_en LIKE ? OR u.name_fr LIKE ? OR u.city LIKE ?)"
-        params.extend([like, like, like])
-    sql += " ORDER BY u.id ASC"
+    for tok in query_tokens(query_text):
+        where.append("(' ' || u.search_text || ' ') LIKE ?")
+        params.append(f"% {tok}%")
 
-    rows = conn.execute(sql, params).fetchall()
-    return [
-        {
-            "id": r["id"],
-            "slug": r["slug"],
-            "name": pick_localized(r, "name", lang),
-            "name_en": r["name_en"],
-            "name_fr": r["name_fr"],
-            "country_code": r["country_code"],
-            "city": r["city"],
-            "category_id": r["category_id"],
-            "category_code": r["category_code"],
-            "category_name": r[f"cat_{lang}"] if f"cat_{lang}" in r.keys() and r[f"cat_{lang}"] else r["cat_en"],
-            "is_public": bool(r["is_public"]),
-            "acceptance_rate": r["acceptance_rate"],
-            "min_grade": r["min_grade"],
-            "tuition_annual_eur": r["tuition_annual_eur"],
-            "website": r["website"],
-            "summary": pick_localized(r, "summary", lang),
-        }
-        for r in rows
-    ]
+    base = (
+        "FROM universities u JOIN university_categories c ON c.id = u.category_id WHERE "
+        + " AND ".join(where)
+    )
+    total = int(conn.execute(f"SELECT COUNT(*) {base}", params).fetchone()[0])
+    sql = (
+        "SELECT u.*, c.code AS category_code, c.name_en AS cat_en, c.name_fr AS cat_fr "
+        + base
+        + " ORDER BY u.country_code ASC, u.name_en COLLATE NOCASE ASC, u.id ASC"
+    )
+    page_params = list(params)
+    if limit is not None:
+        sql += " LIMIT ? OFFSET ?"
+        page_params.extend([max(1, min(int(limit), MAX_PAGE_SIZE)), max(0, int(offset))])
+    rows = conn.execute(sql, page_params).fetchall()
+    return [_university_summary(r, lang) for r in rows], total
 
 
 def get_university_detail(
@@ -137,21 +186,16 @@ def get_university_detail(
         (uni_id,),
     ).fetchall()
 
+    try:
+        field_profile = json.loads(r["field_profile_json"] or "{}")
+    except (TypeError, ValueError):
+        field_profile = {}
     return {
-        "id": r["id"],
-        "slug": r["slug"],
-        "name": pick_localized(r, "name", lang),
-        "country_code": r["country_code"],
-        "city": r["city"],
-        "category_id": r["category_id"],
-        "category_code": r["category_code"],
-        "category_name": r[f"cat_{lang}"] if r[f"cat_{lang}"] else r["cat_en"],
-        "is_public": bool(r["is_public"]),
-        "acceptance_rate": r["acceptance_rate"],
-        "min_grade": r["min_grade"],
-        "tuition_annual_eur": r["tuition_annual_eur"],
-        "website": r["website"],
-        "summary": pick_localized(r, "summary", lang),
+        **_university_summary(r, lang),
+        "field_profile": field_profile if isinstance(field_profile, dict) else {},
+        "research_works": r["research_works"],
+        "wikidata_id": r["wikidata_id"] or None,
+        "ror_id": r["ror_id"] or None,
         "criteria_values": [
             {
                 "criterion_id": cr["id"],
@@ -190,8 +234,9 @@ def create_university(
     """Insert a university and optional dynamic criteria values into SQLite."""
     slug = str(payload.get("slug", "")).strip().lower()
     name_en = str(payload.get("name_en", "")).strip()
-    name_fr = str(payload.get("name_fr", name_en)).strip()
-    country_code = str(payload.get("country_code", "")).strip().upper()[:3]
+    name_fr = str(payload.get("name_fr") or name_en).strip()
+    # Accept "FR", "FRA" or "France"; always store the ISO-3166 alpha-2 code.
+    country_code = normalize_country(payload.get("country_code", ""))
     city = str(payload.get("city", "")).strip()
     cat_code = str(payload.get("category_code", "")).strip().lower()
     cat_id = payload.get("category_id")
@@ -222,6 +267,8 @@ def create_university(
         return 400, {"error": msg("bad_request", lang)}
     if not (math.isfinite(acc_rate) and math.isfinite(min_grade) and math.isfinite(tuition)):
         return 400, {"error": msg("bad_request", lang)}
+    if not (0.0 <= acc_rate <= 100.0) or not (0.0 <= min_grade <= 20.0) or tuition < 0.0:
+        return 400, {"error": msg("bad_request", lang)}
 
     try:
         cur = conn.execute(
@@ -229,8 +276,8 @@ def create_university(
             INSERT INTO universities
                 (slug, name_en, name_fr, country_code, city, category_id,
                  is_public, acceptance_rate, min_grade, tuition_annual_eur,
-                 website, summary_en, summary_fr)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 website, summary_en, summary_fr, city_norm, search_text, region, source)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'curated')
             """,
             (
                 slug,
@@ -239,18 +286,30 @@ def create_university(
                 country_code,
                 city,
                 int_cat_id,
-                1 if payload.get("is_public", True) else 0,
+                1 if _as_bool(payload.get("is_public", True)) else 0,
                 acc_rate,
                 min_grade,
                 tuition,
                 website,
                 str(payload.get("summary_en", "")),
                 str(payload.get("summary_fr", "")),
+                fold(city),
+                search_text_for(name_en, name_fr, city, payload.get("region", "")),
+                str(payload.get("region", "")).strip(),
             ),
         )
     except sqlite3.IntegrityError:
         return 400, {"error": msg("bad_request", lang)}
     uni_id = int(cur.lastrowid)
+
+    # Geolocate the new institution: explicit coordinates win, otherwise the gazetteer.
+    coords = _valid_coords(payload.get("lat"), payload.get("lon"))
+    if coords is None:
+        hit = places.resolve_home(conn, city, country_code)
+        if hit:
+            coords = (float(hit["lat"]), float(hit["lon"]))  # type: ignore[arg-type]
+    if coords is not None:
+        conn.execute("UPDATE universities SET lat = ?, lon = ? WHERE id = ?", (coords[0], coords[1], uni_id))
 
     crit_values = payload.get("criteria_values")
     if isinstance(crit_values, dict):
@@ -262,8 +321,15 @@ def create_university(
             d = defs.get(code)
             if not d:
                 continue
-            num_val = float(val) if d["value_type"] == "numeric" and val is not None else None
-            bool_val = int(bool(val)) if d["value_type"] == "boolean" and val is not None else None
+            try:
+                num_val = float(val) if d["value_type"] == "numeric" and val is not None else None
+            except (TypeError, ValueError):
+                conn.rollback()
+                return 400, {"error": msg("bad_request", lang)}
+            if num_val is not None and not math.isfinite(num_val):
+                conn.rollback()
+                return 400, {"error": msg("bad_request", lang)}
+            bool_val = int(_as_bool(val)) if d["value_type"] == "boolean" and val is not None else None
             txt_val = str(val) if d["value_type"] in ("enum", "text") and val is not None else None
             conn.execute(
                 """

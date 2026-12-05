@@ -13,6 +13,9 @@ from urllib.parse import parse_qs, urlparse
 
 import requests
 
+from .eu_registry import _ExistingIndex, geocode_missing_coordinates, refresh_search_columns, search_text_for
+from .textnorm import fold
+
 OPENDATA_BASE = "https://data.enseignementsup-recherche.gouv.fr/api/explore/v2.1/catalog/datasets"
 PARCOURSUP_DATASET = "fr-esr-parcoursup"
 PARCOURSUP_CARTO_DATASET = "fr-esr-cartographie_formations_parcoursup"
@@ -506,6 +509,7 @@ def sync_parcoursup_to_db(
         return {"formations_synced": 0, "universities_synced": 0, "session": ""}
 
     existing_by_slug, existing_fr_by_name_city, cat_map, crit_defs = _load_uni_lookups(conn)
+    register_index = _ExistingIndex(conn)
 
     grouped: dict[str, list[dict[str, Any]]] = {}
     for rec in rows:
@@ -524,8 +528,14 @@ def sync_parcoursup_to_db(
         cat_id = cat_map.get(cat_code) or cat_map.get("public_university") or next(iter(cat_map.values()))
 
         rates = [r_val for rec in grp if (r_val := _to_float(rec.get("taux_acces_ens"))) is not None]
+        has_rates = bool(rates)
+        # Without a published access rate there is no admission data: 50.0 is only a column
+        # filler and the row is flagged so the search engine never reports it as a probability.
         acceptance_rate = round(sum(rates) / len(rates), 1) if rates else 50.0
         min_grade = _estimate_min_grade(grp, acceptance_rate)
+        geos = [g for rec in grp if (g := _parse_geo(rec.get("g_olocalisation_des_formations"))) and g[0] is not None]
+        g_lat = round(sum(g[0] for g in geos) / len(geos), 5) if geos else None
+        g_lon = round(sum(g[1] for g in geos) / len(geos), 5) if geos else None
         tuition = _estimate_tuition(contrat, cat_code, bool(is_public))
         website = next(
             (str(rec.get("lien_form_psup")).strip() for rec in grp if rec.get("lien_form_psup")),
@@ -542,6 +552,15 @@ def sync_parcoursup_to_db(
         slug = f"psup-{uai.lower()}"
         name_city_key = (_norm_text(inst_name), _norm_text(city))
         uni_id = existing_by_slug.get(slug) or existing_fr_by_name_city.get(name_city_key)
+        if uni_id is None:
+            # Same institution under another spelling (e.g. the EU register's "University of Lille")?
+            uni_id = register_index.find(
+                {
+                    "id": f"PSUP-{uai}", "country": "FR", "name": inst_name, "name_en": inst_name,
+                    "name_fr": inst_name, "city": city, "lat": g_lat, "lon": g_lon, "acronyms": [],
+                    "_foreign": True,
+                }
+            )
 
         if uni_id is not None:
             if update_universities:
@@ -549,15 +568,22 @@ def sync_parcoursup_to_db(
                     """
                     UPDATE universities
                     SET category_id = CASE WHEN slug LIKE 'psup-%' THEN ? ELSE category_id END,
-                        is_public = CASE WHEN slug LIKE 'psup-%' THEN ? ELSE is_public END,
-                        acceptance_rate = ?,
-                        min_grade = ?,
+                        is_public = CASE WHEN slug LIKE 'psup-%' OR sector_known = 0 THEN ? ELSE is_public END,
+                        sector_known = 1,
+                        acceptance_rate = CASE WHEN ? THEN ? ELSE acceptance_rate END,
+                        min_grade = CASE WHEN ? THEN ? ELSE min_grade END,
+                        has_admission_data = CASE WHEN ? THEN 1 ELSE has_admission_data END,
+                        lat = COALESCE(lat, ?),
+                        lon = COALESCE(lon, ?),
                         website = CASE WHEN website = '' THEN ? ELSE website END,
                         summary_en = CASE WHEN slug LIKE 'psup-%' OR summary_en = '' THEN ? ELSE summary_en END,
                         summary_fr = CASE WHEN slug LIKE 'psup-%' OR summary_fr = '' THEN ? ELSE summary_fr END
                     WHERE id = ?
                     """,
-                    (cat_id, is_public, acceptance_rate, min_grade, website, summary_en, summary_fr, uni_id),
+                    (
+                        cat_id, is_public, int(has_rates), acceptance_rate, int(has_rates), min_grade,
+                        int(has_rates), g_lat, g_lon, website, summary_en, summary_fr, uni_id,
+                    ),
                 )
         else:
             cur = conn.execute(
@@ -565,8 +591,9 @@ def sync_parcoursup_to_db(
                 INSERT INTO universities
                     (slug, name_en, name_fr, country_code, city, category_id,
                      is_public, acceptance_rate, min_grade, tuition_annual_eur,
-                     website, summary_en, summary_fr)
-                VALUES (?, ?, ?, 'FR', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     website, summary_en, summary_fr, region, lat, lon, source, external_id,
+                     has_admission_data, tuition_is_estimate, sector_known, city_norm, search_text)
+                VALUES (?, ?, ?, 'FR', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'parcoursup', ?, ?, 1, 1, ?, ?)
                 """,
                 (
                     slug,
@@ -581,6 +608,13 @@ def sync_parcoursup_to_db(
                     website,
                     summary_en,
                     summary_fr,
+                    str(first.get("region_etab_aff") or "").strip(),
+                    g_lat,
+                    g_lon,
+                    uai,
+                    int(has_rates),
+                    fold(city),
+                    search_text_for(inst_name, city, first.get("region_etab_aff")),
                 ),
             )
             uni_id = int(cur.lastrowid)
@@ -726,12 +760,33 @@ def sync_parcoursup_to_db(
         formation_tuples,
     )
     _record_dataset_sync(conn, dataset_id, "", len(rows), len(formation_tuples))
+    _finish_parcoursup_universities(conn)
     conn.commit()
     return {
         "formations_synced": len(formation_tuples),
         "universities_synced": len(uai_to_uni_id),
         "session": max(sessions) if sessions else "",
     }
+
+
+def _finish_parcoursup_universities(conn: sqlite3.Connection) -> None:
+    """Give institutions linked to Parcoursup data coordinates and search columns.
+
+    Coordinates come from the average of their formations / cartography records; towns
+    are geocoded through the gazetteer as a last resort. Never overwrites a known position.
+    """
+    for table in ("parcoursup_formations", "parcoursup_cartography"):
+        conn.execute(
+            f"""
+            UPDATE universities
+            SET lat = (SELECT AVG(f.lat) FROM {table} f WHERE f.university_id = universities.id AND f.lat IS NOT NULL AND f.lon IS NOT NULL),
+                lon = (SELECT AVG(f.lon) FROM {table} f WHERE f.university_id = universities.id AND f.lat IS NOT NULL AND f.lon IS NOT NULL)
+            WHERE (lat IS NULL OR lon IS NULL)
+              AND EXISTS (SELECT 1 FROM {table} f WHERE f.university_id = universities.id AND f.lat IS NOT NULL AND f.lon IS NOT NULL)
+            """
+        )
+    refresh_search_columns(conn)
+    geocode_missing_coordinates(conn)
 
 
 def _ensure_institution_for_uai(
@@ -759,8 +814,9 @@ def _ensure_institution_for_uai(
         INSERT INTO universities
             (slug, name_en, name_fr, country_code, city, category_id,
              is_public, acceptance_rate, min_grade, tuition_annual_eur,
-             website, summary_en, summary_fr)
-        VALUES (?, ?, ?, 'FR', ?, ?, ?, 50.0, 11.0, ?, ?, ?, ?)
+             website, summary_en, summary_fr, source, external_id,
+             has_admission_data, tuition_is_estimate, sector_known, city_norm, search_text)
+        VALUES (?, ?, ?, 'FR', ?, ?, ?, 50.0, 11.0, ?, ?, ?, ?, 'parcoursup', ?, 0, 1, 1, ?, ?)
         """,
         (
             slug,
@@ -773,6 +829,9 @@ def _ensure_institution_for_uai(
             website,
             summary_fr,
             summary_fr,
+            uai,
+            fold(city or "France"),
+            search_text_for(name or uai, city),
         ),
     )
     uni_id = int(cur.lastrowid)
@@ -921,6 +980,7 @@ def sync_cartography_to_db(
         tuples,
     )
     _record_dataset_sync(conn, PARCOURSUP_CARTO_DATASET, "", len(rows), len(tuples))
+    _finish_parcoursup_universities(conn)
     conn.commit()
     return len(tuples)
 
