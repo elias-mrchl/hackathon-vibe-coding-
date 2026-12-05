@@ -11,6 +11,25 @@ from . import auth, db, gov_api_service
 from .i18n import msg
 
 ALLOWED_ROLES = ("student", "admin")
+DEFAULT_ADMIN_EMAIL = "admin@unisup.eu"
+DEFAULT_ADMIN_HASH = "7b202846e8241ae1a06b8a368be3b00342f3ef4b217e1bdd3859043757c5f7d7"
+DEFAULT_ADMIN_SALT = "e7954882568754bc2e26a2d977ac25df"
+
+
+def ensure_default_admin(conn: sqlite3.Connection) -> None:
+    """Create or update the default admin account on live/seeded databases."""
+    conn.execute(
+        """
+        INSERT INTO users (email, password_hash, password_salt, full_name, role, preferred_lang)
+        VALUES (?, ?, ?, 'Admin', 'admin', 'fr')
+        ON CONFLICT(email) DO UPDATE SET
+            role = 'admin',
+            password_hash = excluded.password_hash,
+            password_salt = excluded.password_salt
+        """,
+        (DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_HASH, DEFAULT_ADMIN_SALT),
+    )
+    conn.commit()
 
 
 def get_admin_stats(conn: sqlite3.Connection) -> dict[str, Any]:
