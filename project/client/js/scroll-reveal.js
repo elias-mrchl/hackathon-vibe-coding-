@@ -22,6 +22,7 @@
     cleanupFns = [];
     tracked = [];
     heroEl = null;
+    heroContent = null;
   }
 
   function tagSubpageElements(root) {
@@ -66,34 +67,50 @@
     return y;
   }
 
-  function classify(el, vh, scrollY) {
+  // Read every position first, then write classes: interleaving the two forces a
+  // layout per element on each scroll frame.
+  function nextState(el, vh, scrollY) {
     const top = layoutTop(el) - scrollY;
     const bottom = top + el.offsetHeight;
     const wasIn = el.classList.contains("is-in-view");
     // Hysteresis: enter a bit inside the viewport, leave only once fully out
     const inView = wasIn ? top < vh && bottom > 0 : top < vh - 40 && bottom > 40;
-    const next = inView ? "is-in-view" : bottom <= 40 ? "is-above" : "is-below";
+    return inView ? "is-in-view" : bottom <= 40 ? "is-above" : "is-below";
+  }
+
+  function applyState(el, next) {
     if (el.classList.contains(next)) return;
     el.classList.remove("is-in-view", "is-above", "is-below");
     el.classList.add(next);
+  }
+
+  function classify(el, vh, scrollY) {
+    applyState(el, nextState(el, vh, scrollY));
   }
 
   function setInitialState(el, vh) {
     classify(el, vh, window.scrollY);
   }
 
+  let heroContent = null;
+  let lastHeroValue = "";
+
   function updateHeroScroll() {
     if (!heroEl) return;
     const h = heroEl.offsetHeight || 520;
-    const progress = Math.max(0, Math.min(1, window.scrollY / (h * 0.92)));
-    heroEl.style.setProperty("--hero-scroll", progress.toFixed(4));
+    const value = Math.max(0, Math.min(1, window.scrollY / (h * 0.92))).toFixed(3);
+    if (value === lastHeroValue) return;
+    lastHeroValue = value;
+    // Set it on the content only: on .hero it restyles the whole atlas every frame
+    (heroContent || heroEl).style.setProperty("--hero-scroll", value);
   }
 
   function syncScrollEdges() {
     const vh = window.innerHeight || 800;
     const scrollY = window.scrollY;
-    tracked.forEach((el) => classify(el, vh, scrollY));
+    const states = tracked.map((el) => nextState(el, vh, scrollY));
     updateHeroScroll();
+    tracked.forEach((el, i) => applyState(el, states[i]));
   }
 
   function observe(root) {
@@ -116,6 +133,8 @@
     }
 
     heroEl = scope.querySelector(".hero");
+    heroContent = heroEl ? heroEl.querySelector(".hero-content") : null;
+    lastHeroValue = "";
     if (heroEl) updateHeroScroll();
 
     tracked = Array.from(document.querySelectorAll("[data-reveal]"));

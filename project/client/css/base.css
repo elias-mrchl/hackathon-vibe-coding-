@@ -41,7 +41,9 @@ html, body {
   margin: 0;
   padding: 0;
   max-width: 100%;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden on both html and body turns body into its own scroll
+     container, which makes the wheel catch mid-page and breaks the sticky header */
+  overflow-x: clip;
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-sans);
@@ -1414,6 +1416,9 @@ a:focus-visible {
   padding: 24px 0;
   font-size: 13px;
   color: var(--ink-muted);
+  /* The footer reveal starts 56px low: without clipping that offset adds scroll height,
+     which vanishes once it animates in and yanks the page back at the bottom */
+  overflow: clip;
 }
 
 .footer-inner {
