@@ -1,16 +1,17 @@
 {
   "agent": 1,
   "role": "e1 : Lead Architect & Shared Contracts",
-  "status": "DONE",
-  "current_task": "Interface épurée : 6 résultats max, filtres repliés, pagination Voir plus",
+  "status": "IN_PROGRESS",
+  "current_task": "Ajout d'une carte interactive Leaflet pour les choix d'écoles",
   "files_touched": [
     "project/client/index.html",
     "project/client/css/base.css",
-    "project/client/js/app.js"
+    "project/client/js/app.js",
+    "project/client/js/i18n.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T10:55:23Z",
+  "updated_at": "2026-12-05T11:03:53Z",
   "tokens": {
     "input": 0,
     "output": 0,
