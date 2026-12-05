@@ -3575,3 +3575,116 @@ html.has-scroll-motion [data-reveal="scale"].is-above {
   gap: 16px;
   margin-bottom: 18px;
 }
+
+/* Suggestions: rank / name / acceptance cards; one opens at a time to show a few facts */
+.sug-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  align-items: start;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sug-card {
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface);
+  transition: border-color 0.15s ease;
+}
+
+.sug-card:hover,
+.sug-card.is-open {
+  border-color: var(--border-strong);
+}
+
+.sug-card-head {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 14px 16px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sug-card-head:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -2px;
+}
+
+.sug-rank {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink-muted);
+}
+
+.sug-card:nth-child(-n + 3) .sug-rank {
+  color: var(--accent-ink);
+}
+
+.sug-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink-primary);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.sug-accept {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.sug-accept strong {
+  font-size: 19px;
+  line-height: 1;
+  color: var(--ink-primary);
+}
+
+.sug-accept span {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.sug-card-body {
+  padding: 2px 16px 16px calc(16px + 2.5rem + 14px);
+}
+
+.sug-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0 0 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+  font-size: 14px;
+}
+
+.sug-facts dt {
+  color: var(--ink-muted);
+}
+
+.sug-facts dd {
+  margin: 0;
+  color: var(--ink-primary);
+}
+
+@media (max-width: 600px) {
+  .sug-card-body {
+    padding-left: 16px;
+  }
+}

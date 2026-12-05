@@ -2543,6 +2543,62 @@
     };
   }
 
+  // One result: rank, name and acceptance rate. Opening it shows a handful of facts and a link
+  // to the full sheet; only one card is open at a time so the list stays readable.
+  function suggestionCard(u, idx, fr) {
+    const bodyId = `sug-card-${u.id}`;
+    const pct = (v) => (v === null || v === undefined ? "—" : `${Math.round(Number(v))}%`);
+    const place = [u.city, countryNames(u.country_code)].filter(Boolean).join(", ");
+    const dist = Number.isFinite(u.distance_km) ? ` · ${u.distance_km} km` : "";
+    const chance = u.admission_probability === null || u.admission_probability === undefined
+      ? "—"
+      : `${pct(u.admission_probability)}${u.admission_band ? ` · ${t("sug_band_" + u.admission_band)}` : ""}`;
+
+    const facts = [
+      [fr ? "Lieu" : "Location", `${place}${dist}`],
+      [fr ? "Type" : "Type", u.category_name],
+      [fr ? "Frais annuels" : "Tuition / year", fmtTuition(u)],
+      [fr ? "Vos chances" : "Your chances", chance],
+    ];
+    const body = el("div", { id: bodyId, class: "sug-card-body", hidden: true }, [
+      el("dl", { class: "sug-facts" }, facts.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { class: "tabular", text: v || "—" })])),
+      el("button", {
+        type: "button",
+        class: "btn btn-secondary btn-sm",
+        text: fr ? "Fiche complète" : "Full details",
+        onClick: () => openUniversityModal(u.id),
+      }),
+    ]);
+    const head = el("button", {
+      type: "button",
+      class: "sug-card-head",
+      "aria-expanded": "false",
+      "aria-controls": bodyId,
+      onClick: () => {
+        const open = head.getAttribute("aria-expanded") !== "true";
+        const list = head.closest(".sug-cards");
+        if (list && open) {
+          list.querySelectorAll('.sug-card-head[aria-expanded="true"]').forEach((other) => {
+            other.setAttribute("aria-expanded", "false");
+            other.closest(".sug-card").classList.remove("is-open");
+            document.getElementById(other.getAttribute("aria-controls")).hidden = true;
+          });
+        }
+        head.setAttribute("aria-expanded", String(open));
+        head.closest(".sug-card").classList.toggle("is-open", open);
+        body.hidden = !open;
+      },
+    }, [
+      el("span", { class: "sug-rank tabular", text: String(idx + 1) }),
+      el("span", { class: "sug-name", text: u.name }),
+      el("span", { class: "sug-accept" }, [
+        el("strong", { class: "tabular", text: pct(u.acceptance_rate) }),
+        el("span", { text: fr ? "admis" : "accepted" }),
+      ]),
+    ]);
+    return el("li", { class: "sug-card" }, [head, body]);
+  }
+
   function renderSuggestions(root) {
     const ob = state.onboarding;
     const rows = ob.suggestions || [];
@@ -2626,19 +2682,7 @@
           el("p", { text: ob.distanceNote || t("sug_empty") }),
           el("div", { style: "margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;" }, emptyActions),
         ])
-      : el("div", { class: "results-table-wrap" }, [
-          el("table", { class: "results-table" }, [
-            el("thead", {}, el("tr", {}, [
-              el("th", { text: "#" }),
-              el("th", { text: "University" }),
-              el("th", { text: "Category" }),
-              el("th", { text: "Tuition" }),
-              el("th", { text: "Match" }),
-              el("th", { text: "Admission" }),
-            ])),
-            el("tbody", {}, rows.map((u, idx) => resultRow(u, idx, (row) => openUniversityModal(row.id)))),
-          ]),
-        ]);
+      : el("ol", { class: "sug-cards" }, rows.map((u, idx) => suggestionCard(u, idx, fr)));
 
     root.appendChild(
       el("section", { class: "page-section container" }, [
