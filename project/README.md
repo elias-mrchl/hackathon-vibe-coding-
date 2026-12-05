@@ -5,10 +5,19 @@ It suggests universities for a student living **anywhere in the EU** (plus CH, N
 
 ## Run
 
+From the repository root (Python 3.10+ and `gcc` for the C engine):
+
 ```bash
-make -C project/c_engine          # builds project/build/libunisup_search.so (also done on demand)
+pip install -r project/requirements.txt   # only `requests`, used by the Parcoursup / OpenAlex endpoints
+python3 -m project.server                 # http://localhost:8000 - seeds demo + EU register on first start
+```
+
+The server compiles `project/build/libunisup_search.so` itself the first time. Without `gcc` (typically plain Windows)
+the site and sign-in still work but searches answer 503; use WSL or install MinGW/MSYS2. On Windows, `python3` is
+usually `python` or `py`. If port 8000 is taken: `UNISUP_PORT=8010 python3 -m project.server`.
+
+```bash
 make -C project/c_engine test     # C unit tests
-python3 -m project.server         # http://localhost:8000 - seeds demo + EU register on first start
 python3 -m pytest project/tests   # backend + engine tests
 ```
 
@@ -77,3 +86,44 @@ The response has `results`, `total_matched` and `meta` (`home`, `notes`, `consid
      demotes (but never hides) schools with an admission probability under 30 %;
    * estimated tuition is only rejected by a budget when it exceeds the budget by more than 25 %.
 5. Hard filters are applied once and reported in `meta`, never silently relaxed.
+
+## Phone layout
+
+`client/css/mobile.css` (loaded after `theme.css`) and `client/js/mobile.js` make every page usable on a phone:
+
+* below 768 px the result tables turn into one card per row; `mobile.js` copies each column title onto its
+  cells (`data-label`) because the cards need it;
+* touch targets are at least 44 px, form fields are 16 px so iOS Safari does not zoom on focus;
+* the header keeps brand, call to action and menu on one row (language and sign-in live in the drawer);
+* the university detail opens as a bottom sheet; in the explorer, running a search or switching tab scrolls to the results;
+* desktop and tablet layouts are unchanged. Pinch zoom stays enabled.
+
+## School space and messaging
+
+A **school account** belongs to one university. It is never self-service (anyone could claim to be a
+university): an admin creates it with `POST /api/admin/schools`, or from the command line, which prints a
+generated password once:
+
+```bash
+python3 -m project.server.school_admin create --email admissions@univ.example --university tu-munich
+python3 -m project.server.school_admin demo --university tu-munich     # school login + 6 sample applicants
+```
+
+* **Students** apply from a university's detail dialog. Applying needs an explicit consent to share their name,
+  country, grade, budget and study wishes (`share_profile: true`); withdrawing takes the profile back.
+* **`/school`** lists the university's applicants with filters, a name search and a profile dialog (grade, budget,
+  study wishes, the criteria they weight, and how well they fit the programme according to the matching engine).
+  The school can accept, reject or reopen an application. Emails are never shared.
+* **`/messages`** is a one-to-one inbox per (student, university) shared by all of a university's school accounts,
+  refreshed every 8 seconds, with unread counters in the header. Students can write to any university that has a
+  school account; a school can only write to students who applied (and still share their profile) or wrote first.
+  Messages are limited to 2000 characters and 20 per minute per sender.
+* Threads and applicants of another university answer 404, so ids cannot be probed.
+
+| Endpoint | Who |
+|----------|-----|
+| `POST /api/applications`, `GET /api/applications/mine`, `POST /api/applications/{id}/withdraw` | student |
+| `GET /api/school/overview`, `GET /api/school/students`, `GET` / `PUT /api/school/students/{application_id}` | school |
+| `GET /api/messages/threads`, `GET /api/messages/threads/{id}`, `POST /api/messages`, `POST /api/messages/threads/{id}/messages`, `GET /api/messages/unread` | student, school |
+| `POST /api/admin/schools` | admin |
+

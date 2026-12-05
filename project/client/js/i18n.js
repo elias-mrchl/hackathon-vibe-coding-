@@ -27,6 +27,8 @@ window.UNISUP_EU_LANGS = [
 
 window.UNISUP_I18N = {
   en: {
+    nav_school: "School",
+    nav_messages: "Messages",
     brand_sub: "EU Higher Education",
     nav_home: "Overview",
     nav_explore: "Explore",
@@ -289,6 +291,8 @@ window.UNISUP_I18N = {
     adm_make_student: "Set Student",
   },
   fr: {
+    nav_school: "École",
+    nav_messages: "Messages",
     brand_sub: "Enseignement Supérieur UE",
     nav_home: "Accueil",
     nav_explore: "Explorer",
@@ -811,6 +815,8 @@ window.UNISUP_I18N = {
     adm_delete: "Löschen",
     adm_make_admin: "Zum Admin",
     adm_make_student: "Zum Studierenden",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   es: {
     brand_sub: "Educación Superior UE",
@@ -1073,6 +1079,8 @@ window.UNISUP_I18N = {
     adm_delete: "Eliminar",
     adm_make_admin: "Hacer Admin",
     adm_make_student: "Pasar a Estudiante",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   it: {
     brand_sub: "Istruzione Superiore UE",
@@ -1335,6 +1343,8 @@ window.UNISUP_I18N = {
     adm_delete: "Elimina",
     adm_make_admin: "Rendi Admin",
     adm_make_student: "Imposta Studente",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   pt: {
     brand_sub: "Ensino Superior UE",
@@ -1597,6 +1607,8 @@ window.UNISUP_I18N = {
     adm_delete: "Eliminar",
     adm_make_admin: "Tornar Admin",
     adm_make_student: "Definir Estudante",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   nl: {
     brand_sub: "EU Hoger Onderwijs",
@@ -1859,6 +1871,8 @@ window.UNISUP_I18N = {
     adm_delete: "Verwijderen",
     adm_make_admin: "Maak Admin",
     adm_make_student: "Maak Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   pl: {
     brand_sub: "Szkolnictwo Wyższe UE",
@@ -2121,6 +2135,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   ro: {
     brand_sub: "Învățământ Superior UE",
@@ -2383,6 +2399,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   el: {
     brand_sub: "Ανώτατη Εκπαίδευση ΕΕ",
@@ -2645,6 +2663,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   cs: {
     brand_sub: "Vysoké školství EU",
@@ -2907,6 +2927,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   hu: {
     brand_sub: "EU Felsőoktatás",
@@ -3169,6 +3191,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   sv: {
     brand_sub: "EU Högre Utbildning",
@@ -3431,6 +3455,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   bg: {
     brand_sub: "Висше образование в ЕС",
@@ -3693,6 +3719,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   da: {
     brand_sub: "EU Videregående Uddannelse",
@@ -3955,6 +3983,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   fi: {
     brand_sub: "EU-korkeakoulutus",
@@ -4217,6 +4247,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   sk: {
     brand_sub: "Vysoké školstvo EÚ",
@@ -4479,6 +4511,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   hr: {
     brand_sub: "Visoko obrazovanje EU",
@@ -4741,6 +4775,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   lt: {
     brand_sub: "ES Aukštasis Mokslas",
@@ -5003,6 +5039,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   sl: {
     brand_sub: "Visoko šolstvo EU",
@@ -5265,6 +5303,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   lv: {
     brand_sub: "ES Augstākā Izglītība",
@@ -5527,6 +5567,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   et: {
     brand_sub: "EL Kõrgharidus",
@@ -5789,6 +5831,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   ga: {
     brand_sub: "Ardoideachas an AE",
@@ -6051,6 +6095,8 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
   mt: {
     brand_sub: "Edukazzjoni Għolja tal-UE",
@@ -6313,5 +6359,7 @@ window.UNISUP_I18N = {
     adm_delete: "Delete",
     adm_make_admin: "Make Admin",
     adm_make_student: "Set Student",
+    nav_school: "School",
+    nav_messages: "Messages",
   },
 };

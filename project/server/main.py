@@ -20,6 +20,7 @@ from . import (
     db,
     gov_api_service,
     places,
+    school_api,
     search_bridge,
     university_service,
 )
@@ -73,7 +74,7 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
         return data if isinstance(data, dict) else None
 
     def _serve_static(self, req_path: str) -> None:
-        spa_routes = {"", "/", "/login", "/register", "/onboarding", "/account", "/admin", "/explore", "/tutor"}
+        spa_routes = {"", "/", "/login", "/register", "/onboarding", "/account", "/admin", "/explore", "/tutor", "/school", "/messages"}
         rel = "index.html" if req_path in spa_routes else req_path.lstrip("/")
         client_root = config.CLIENT_DIR.resolve()
         target = (client_root / rel).resolve()
@@ -334,6 +335,11 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(200, data)
                 return
 
+            result = school_api.handle(conn, "GET", path, query, None, user, lang)
+            if result:
+                self._send_json(*result)
+                return
+
             self._send_json(404, {"error": msg("not_found", lang)})
 
     def do_POST(self) -> None:
@@ -415,6 +421,11 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(status, body)
                 return
 
+            result = school_api.handle(conn, "POST", path, query, payload, user, lang)
+            if result:
+                self._send_json(*result)
+                return
+
             self._send_json(404, {"error": msg("not_found", lang)})
 
     def do_PUT(self) -> None:
@@ -446,6 +457,11 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
             if parsed.path == "/api/auth/password":
                 status, body = auth.change_password(conn, int(user["id"]), token, payload, lang)
                 self._send_json(status, body)
+                return
+
+            result = school_api.handle(conn, "PUT", parsed.path, query, payload, user, lang)
+            if result:
+                self._send_json(*result)
                 return
 
             self._send_json(404, {"error": msg("not_found", lang)})

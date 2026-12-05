@@ -368,9 +368,13 @@ def _fetch_candidates(
     text_filter: str,
     category_ids: Optional[list[int]],
     country_codes: Optional[list[str]],
+    university_ids: Optional[list[int]] = None,
 ) -> list[sqlite3.Row]:
     where = ["1 = 1"]
     params: list[Any] = []
+    if university_ids:
+        where.append("u.id IN (%s)" % ",".join("?" for _ in university_ids))
+        params.extend(university_ids)
     if category_ids:
         where.append("u.category_id IN (%s)" % ",".join("?" for _ in category_ids))
         params.extend(int(c) for c in category_ids)
@@ -919,7 +923,13 @@ def run_c_search(
     public_filter = -1 if pub_raw is None else (1 if pub_raw in (True, 1, "1", "true", "True") else 0)
 
     # ---- candidates ----------------------------------------------------------------
-    uni_rows = _fetch_candidates(conn, str(payload.get("query", "")).strip(), cat_ids, country_codes)
+    raw_uni_ids = payload.get("university_ids")
+    uni_ids = (
+        [x for x in raw_uni_ids[:200] if isinstance(x, int) and not isinstance(x, bool)]
+        if isinstance(raw_uni_ids, list)
+        else []
+    )
+    uni_rows = _fetch_candidates(conn, str(payload.get("query", "")).strip(), cat_ids, country_codes, uni_ids)
     considered = len(uni_rows)
     notes: list[dict[str, str]] = []
     meta: dict[str, Any] = {"considered": considered, "notes": notes, "home": None}
