@@ -536,7 +536,16 @@ a:focus-visible {
   }
 }
 
-/* Le conteneur reste aligné sur le header; seul le texte est limité en largeur */
+/* Hero plus large que le header: le bloc texte se cale plus à gauche sur grand écran */
+@media (min-width: 768px) {
+  .hero .hero-content {
+    max-width: 1440px;
+    padding-left: clamp(24px, 3vw, 56px);
+    padding-right: clamp(24px, 3vw, 56px);
+  }
+}
+
+/* Seul le texte est limité en largeur */
 .hero-content > * {
   max-width: 652px;
 }
