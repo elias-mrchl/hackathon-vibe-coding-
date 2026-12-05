@@ -456,5 +456,31 @@ class UniSupApiTest(unittest.TestCase):
         )
         self.assertEqual(status, 401)
 
+    def test_save_preferences_deduplicates_duplicate_criterion_ids(self) -> None:
+        status, reg = self._req(
+            "/api/auth/register",
+            method="POST",
+            body={"email": "dup-prefs@example.eu", "password": "secret-password", "full_name": "Dup Test"},
+        )
+        self.assertEqual(status, 201)
+        token = reg["token"]
+
+        _, crit_body = self._req("/api/criteria")
+        crit_id = crit_body["groups"][0]["criteria"][0]["id"]
+        status, saved = self._req(
+            "/api/preferences",
+            method="PUT",
+            body={
+                "preferences": [
+                    {"criterion_id": crit_id, "weight": 1.6},
+                    {"criterion_id": crit_id, "weight": 2.1},
+                ],
+            },
+            token=token,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(len(saved["data"]["preferences"]), 1)
+        self.assertEqual(saved["data"]["preferences"][0]["weight"], 2.1)
+
 if __name__ == "__main__":
     unittest.main()
