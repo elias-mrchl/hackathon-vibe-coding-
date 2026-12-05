@@ -1,14 +1,16 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Fixed [hidden] CSS rule so Sign In / Get Started buttons hide properly when signed in",
+  "status": "IN_PROGRESS",
+  "current_task": "Add show/hide password eye toggle button to all password fields",
   "files_touched": [
-    "project/client/css/base.css"
+    "project/client/css/base.css",
+    "project/client/js/i18n.js",
+    "project/client/js/app.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T12:32:31Z",
+  "updated_at": "2026-12-05T12:33:14Z",
   "tokens": {
     "input": 0,
     "output": 0,
