@@ -19,6 +19,7 @@ PARCOURSUP_SPECIALTY_DATASET = "fr-esr-parcoursup-enseignements-de-specialite-ba
 
 PARCOURSUP_API_URL = f"{OPENDATA_BASE}/{PARCOURSUP_DATASET}/records/"
 PARCOURSUP_EXPORT_URL = f"{OPENDATA_BASE}/{PARCOURSUP_DATASET}/exports/jsonl"
+OPENALEX_INSTITUTIONS_URL = "https://api.openalex.org/institutions"
 
 
 def _auth_headers(api_key: str | None = None) -> dict[str, str]:
@@ -1237,6 +1238,61 @@ def query_local_specialties(
         [*params, max(1, min(int(limit), 500)), max(0, int(offset))],
     ).fetchall()
     return {"total_count": int(total), "source": "local_db", "results": [_decode_raw_row(r) for r in rows]}
+
+
+def fetch_european_institutions(
+    *,
+    limit: int = 25,
+    page: int = 1,
+    q: str | None = None,
+    country_code: str | None = None,
+    timeout: int = 10,
+) -> dict[str, Any]:
+    """Fetch European higher-education institutions from OpenAlex API."""
+    filters = ["continent:europe", "type:education"]
+    if country_code:
+        clean_cc = country_code.strip().upper()
+        if clean_cc:
+            filters.append(f"country_code:{clean_cc}")
+
+    params: dict[str, Any] = {
+        "filter": ",".join(filters),
+        "per-page": max(1, min(int(limit), 100)),
+        "page": max(1, int(page)),
+        "sort": "cited_by_count:desc",
+    }
+    if q and q.strip():
+        params["search"] = q.strip()
+
+    response = requests.get(
+        OPENALEX_INSTITUTIONS_URL,
+        params=params,
+        headers={"User-Agent": "UniSup/1.0 (mailto:contact@unisup.eu)"},
+        timeout=timeout,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    results = []
+    for item in payload.get("results", []):
+        geo = item.get("geo") or {}
+        results.append(
+            {
+                "id": item.get("id"),
+                "name": item.get("display_name") or "",
+                "country_code": item.get("country_code") or geo.get("country_code") or "",
+                "city": geo.get("city") or "",
+                "lat": geo.get("latitude"),
+                "lon": geo.get("longitude"),
+                "website": item.get("homepage_url") or "",
+                "works_count": item.get("works_count") or 0,
+                "cited_by_count": item.get("cited_by_count") or 0,
+            }
+        )
+    return {
+        "total_count": int((payload.get("meta") or {}).get("count") or len(results)),
+        "source": "openalex_europe",
+        "results": results,
+    }
 
 
 if __name__ == "__main__":
