@@ -23,6 +23,8 @@ from project.server.main import create_server
 
 POST = "project.server.ai_tutor.requests.post"
 KEY = {"OPENROUTER_API_KEY": "sk-or-test-key"}
+NO_KEY = {"OPENROUTER_API_KEY": "", "GEMINI_API_KEY": ""}
+GEMINI = {"OPENROUTER_API_KEY": "", "GEMINI_API_KEY": "gm-test-key"}
 
 GOOD_REPLY = {
     "answer": "Look at KU Leuven and TU Delft for AI.",
@@ -96,7 +98,7 @@ class TutorTest(unittest.TestCase):
         return self._req("/api/tutor/advice?lang=en", {"prompt": prompt, **extra}, token)
 
     def test_without_key_answers_in_stub_mode(self) -> None:
-        with mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": ""}), mock.patch(POST) as post:
+        with mock.patch.dict(os.environ, NO_KEY), mock.patch(POST) as post:
             status, body = self._ask(self._user())
         self.assertEqual((status, body["status"]), (200, "stub"))
         post.assert_not_called()
@@ -165,10 +167,29 @@ class TutorTest(unittest.TestCase):
             self.assertEqual(body["message"], msg("tutor_unavailable", "en"))
 
     def test_stub_says_why_it_is_not_a_live_answer(self) -> None:
-        with mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": ""}):
+        with mock.patch.dict(os.environ, NO_KEY):
             self.assertEqual(self._ask(self._user())[1]["message"], msg("tutor_no_key", "en"))
         with mock.patch.dict(os.environ, KEY), mock.patch(POST):
             self.assertEqual(self._ask(None)[1]["message"], msg("tutor_login_required", "en"))
+
+    def test_gemini_key_is_used_when_there_is_no_openrouter_key(self) -> None:
+        gemini_reply = FakeResponse(raw={"candidates": [{"content": {"parts": [
+            {"text": "thinking...", "thought": True},
+            {"text": json.dumps(GOOD_REPLY)},
+        ]}}]})
+        with mock.patch.dict(os.environ, GEMINI), mock.patch(POST, return_value=gemini_reply) as post:
+            status, body = self._ask(self._user())
+        self.assertEqual((status, body["status"]), (200, "ai"))
+        self.assertEqual(body["answer"], GOOD_REPLY["answer"])
+        url = post.call_args.args[0]
+        self.assertIn("generativelanguage.googleapis.com", url)
+        self.assertIn(ai_tutor.DEFAULT_GEMINI_MODEL, url)
+        self.assertEqual(post.call_args.kwargs["headers"], {"x-goog-api-key": "gm-test-key"})
+
+    def test_openrouter_wins_when_both_keys_are_set(self) -> None:
+        with mock.patch.dict(os.environ, {**GEMINI, **KEY}), mock.patch(POST, return_value=reply(GOOD_REPLY)) as post:
+            self._ask(self._user())
+        self.assertEqual(post.call_args.args[0], ai_tutor.OPENROUTER_URL)
 
     def test_dotenv_is_loaded_without_overriding_the_shell(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

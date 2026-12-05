@@ -22,7 +22,8 @@ python3 -m pytest project/tests   # backend + engine tests
 ```
 
 Environment: `UNISUP_DB_PATH`, `UNISUP_HOST`, `UNISUP_PORT`, `UNISUP_C_LIB_PATH`.
-AI tutor: put `OPENROUTER_API_KEY` (and optionally `OPENROUTER_MODEL`) in `.env` at the repo root or in `project/.env`;
+AI tutor: put `GEMINI_API_KEY` (optional `GEMINI_MODEL`, default `gemini-flash-lite-latest`) or `OPENROUTER_API_KEY`
+(optional `OPENROUTER_MODEL`; used first when set) in `.env` at the repo root or in `project/.env`;
 `main()` loads it, shell variables win. Without a key, or for a visitor who is not signed in, the tutor shows sample advice
 and says why.
 `create_server(..., seed_universities=False)` (used by most tests) starts from an empty

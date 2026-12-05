@@ -1,10 +1,10 @@
-"""Study-orientation tutor answered through OpenRouter, with the stub as fallback."""
+"""Study-orientation tutor answered through OpenRouter or Gemini, with the stub as fallback."""
 
 import json
 import logging
 import os
 import sqlite3
-from typing import Any, Mapping, Optional
+from typing import Any, Callable, Mapping, Optional
 
 import requests
 
@@ -14,6 +14,9 @@ from .i18n import msg
 log = logging.getLogger(__name__)
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+# The "lite" alias answers in about a second; the plain flash alias thinks for 30-40 s.
+DEFAULT_GEMINI_MODEL = "gemini-flash-lite-latest"
 # Same limit as the "message_too_long" text.
 MAX_QUESTION_CHARS = 2000
 # (window in seconds, max questions per user): the API key is ours, so cap what one account can spend.
@@ -39,10 +42,10 @@ def advise(
     payload: Mapping[str, Any],
     lang: str,
 ) -> tuple[int, dict[str, Any]]:
-    """Answer a student's question, or fall back to the stub when OpenRouter cannot be used."""
-    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-    if not key:
-        log.warning("tutor: OPENROUTER_API_KEY is not set, answering in stub mode")
+    """Answer a student's question, or fall back to the stub when no AI provider can be used."""
+    ask = pick_provider()
+    if ask is None:
+        log.warning("tutor: neither OPENROUTER_API_KEY nor GEMINI_API_KEY is set, answering in stub mode")
         return ai_tutor_stub.generate_tutor_stub_advice(conn, user, payload, lang, "tutor_no_key")
     # Never spend the key on someone we cannot rate-limit.
     if user is None:
@@ -62,9 +65,9 @@ def advise(
     asked = f"Target career: {career}\n\n{question}" if career else question
 
     try:
-        body = build_response(parse_reply(ask_openrouter(key, system, asked)), lang, career, set(codes))
+        body = build_response(parse_reply(ask(system, asked)), lang, career, set(codes))
     except (requests.RequestException, KeyError, IndexError, TypeError, ValueError) as exc:
-        log.warning("tutor: OpenRouter answer unusable (%s: %s)", type(exc).__name__, exc)
+        log.warning("tutor: AI answer unusable (%s: %s)", type(exc).__name__, exc)
         return ai_tutor_stub.generate_tutor_stub_advice(conn, user, payload, lang, "tutor_unavailable")
 
     ai_tutor_stub.save_session(conn, user["id"], lang, question, body)
@@ -86,6 +89,39 @@ def home_country(user: Mapping[str, Any]) -> str:
     # Goes into the system message, so only a plain ISO code is allowed through.
     code = str(user.get("home_country") or "").strip().upper()
     return code if len(code) == 2 and code.isalpha() else "unknown"
+
+
+def pick_provider() -> Optional[Callable[[str, str], str]]:
+    """OpenRouter when its key is set, else Gemini, else None (stub mode)."""
+    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if key:
+        return lambda system, question: ask_openrouter(key, system, question)
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if key:
+        return lambda system, question: ask_gemini(key, system, question)
+    return None
+
+
+def ask_gemini(key: str, system: str, question: str) -> str:
+    model = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL
+    resp = requests.post(
+        GEMINI_URL.format(model=model),
+        headers={"x-goog-api-key": key},
+        json={
+            "systemInstruction": {"parts": [{"text": system}]},
+            "contents": [{"role": "user", "parts": [{"text": question}]}],
+            "generationConfig": {
+                "responseMimeType": "application/json",
+                "maxOutputTokens": 700,
+                "temperature": 0.4,
+            },
+        },
+        timeout=(5, 30),
+    )
+    resp.raise_for_status()
+    # Thinking models may put a reasoning part first; the answer is the last text part.
+    parts = resp.json()["candidates"][0]["content"]["parts"]
+    return [p["text"] for p in parts if "text" in p][-1]
 
 
 def ask_openrouter(key: str, system: str, question: str) -> str:
