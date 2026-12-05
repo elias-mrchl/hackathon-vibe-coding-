@@ -426,6 +426,34 @@ def _diploma_filter(conn: sqlite3.Connection, rows: list[sqlite3.Row], diplomas:
     return kept
 
 
+# Parcoursup lists BTS and CPGE classes under the lycée (secondary school) that teaches them,
+# so the register holds thousands of lycées. They only belong in results for a student who
+# asked for one of those two programmes, and only if the lycée actually runs it.
+LYCEE_DIPLOMAS = {"BTS", "CPGE"}
+_LYCEE_PREFIXES = ("lycee", "lp ", "lpo ", "lgt ", "lyc ", "erea ")
+
+
+def _is_lycee(u: sqlite3.Row) -> bool:
+    name = fold(u["name_fr"] or u["name_en"] or "")
+    return name.startswith(_LYCEE_PREFIXES)
+
+
+def _drop_lycees(conn: sqlite3.Connection, rows: list[sqlite3.Row], diplomas: list[str]) -> list[sqlite3.Row]:
+    wanted = LYCEE_DIPLOMAS & set(diplomas)
+    lycee_ids = [int(u["id"]) for u in rows if _is_lycee(u)]
+    if not lycee_ids:
+        return rows
+    allowed: set[int] = set()
+    if wanted:
+        for r in conn.execute(
+            f"SELECT DISTINCT university_id FROM parcoursup_formations "
+            f"WHERE university_id IS NOT NULL AND fili IN ({','.join('?' for _ in wanted)}) AND {_latest_psup_clause()}",
+            sorted(wanted),
+        ).fetchall():
+            allowed.add(int(r["university_id"]))
+    return [u for u in rows if not _is_lycee(u) or int(u["id"]) in allowed]
+
+
 # --------------------------------------------------------------------------------------
 # location
 # --------------------------------------------------------------------------------------
@@ -935,6 +963,8 @@ def run_c_search(
     meta: dict[str, Any] = {"considered": considered, "notes": notes, "home": None}
     if diplomas:
         uni_rows = _diploma_filter(conn, uni_rows, diplomas)
+    if not uni_ids:  # an explicit id lookup (school pages) must still find a lycée
+        uni_rows = _drop_lycees(conn, uni_rows, diplomas)
     if not uni_rows:
         return 200, {"engine": "c", "count": 0, "total_matched": 0, "results": [], "meta": meta}
 
