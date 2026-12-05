@@ -1,22 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Removed AI Tutor buttons and added 24-language EU dropdown selector",
+  "status": "IN_PROGRESS",
+  "current_task": "Fix distance filtering, fallback order, and Parcoursup category inference",
   "files_touched": [
-    "project/server/config.py",
-    "project/server/i18n.py",
-    "project/server/university_service.py",
-    "project/server/search_bridge.py",
-    "project/client/index.html",
-    "project/client/css/base.css",
-    "project/client/js/api.js",
-    "project/client/js/i18n.js",
-    "project/client/js/app.js"
+    "project/client/js/app.js project/server/search_bridge.py project/server/gov_api_service.py project/tests/test_api.py"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T13:15:08Z",
+  "updated_at": "2026-12-05T13:27:04Z",
   "tokens": {
     "input": 0,
     "output": 0,
