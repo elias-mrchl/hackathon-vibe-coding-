@@ -1057,6 +1057,7 @@
     chat: [["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" }]],
     search: [["circle", { cx: "11", cy: "11", r: "8" }], ["line", { x1: "21", y1: "21", x2: "16.65", y2: "16.65" }]],
     rotateCcw: [["polyline", { points: "1 4 1 10 7 10" }], ["path", { d: "M3.51 15a9 9 0 1 0 2.13-9.36L1 10" }]],
+    sliders: [["line", { x1: "4", y1: "6", x2: "20", y2: "6" }], ["line", { x1: "4", y1: "12", x2: "20", y2: "12" }], ["line", { x1: "4", y1: "18", x2: "20", y2: "18" }], ["circle", { cx: "9", cy: "6", r: "2" }], ["circle", { cx: "15", cy: "12", r: "2" }], ["circle", { cx: "7", cy: "18", r: "2" }]],
     arrowRight: [["line", { x1: "5", y1: "12", x2: "19", y2: "12" }], ["polyline", { points: "12 5 19 12 12 19" }]],
     arrowLeft: [["line", { x1: "19", y1: "12", x2: "5", y2: "12" }], ["polyline", { points: "12 19 5 12 12 5" }]],
     code: [["polyline", { points: "16 18 22 12 16 6" }], ["polyline", { points: "8 6 2 12 8 18" }]],
@@ -2372,17 +2373,28 @@
   }
 
   function resultRow(u, idx, onClick) {
-    return el("tr", onClick ? { onClick: () => onClick(u) } : {}, [
-      el("td", { class: "tabular", text: String(idx + 1) }),
+    const rowAttrs = onClick
+      ? {
+          tabindex: "0",
+          class: "is-clickable",
+          onClick: () => onClick(u),
+          onKeydown: (e) => {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(u); }
+          },
+        }
+      : {};
+    const admission = admissionCell(u);
+    admission.classList.add("num");
+    return el("tr", rowAttrs, [
       el("td", {}, [
         el("strong", { style: "display:block;", text: u.name }),
         el("span", { class: "brand-sub", text: placeLine(u) }),
         lowDataBadge(u),
       ].filter(Boolean)),
       el("td", { text: u.category_name }),
-      el("td", { class: "tabular", title: u.tuition_is_estimate ? t("sug_estimate_hint") : "", text: fmtTuition(u) }),
-      el("td", { class: `tabular ${u.match_score >= 75 ? "score-good" : "score-mid"}`, text: `${u.match_score}%` }),
-      admissionCell(u),
+      el("td", { class: "tabular num", title: u.tuition_is_estimate ? t("sug_estimate_hint") : "", text: fmtTuition(u) }),
+      el("td", { class: `tabular num ${u.match_score >= 75 ? "score-good" : "score-mid"}`, text: `${u.match_score}%` }),
+      admission,
     ]);
   }
 
@@ -4010,14 +4022,17 @@
       text: label,
       onClick: () => setMode(value),
     });
+    const lead = mode === "normal"
+      ? (fr ? "Cherchez par ville, domaine et pays." : "Search by city, field and country.")
+      : (fr ? "On part de vos réponses ; changez ce que vous voulez." : "Start from your answers and adjust anything.");
     const header = el("header", { class: "explore-head" }, [
       el("div", {}, [
-        el("div", { class: "kicker", text: t("exp_kicker") }),
         el("h1", { text: t("exp_title") }),
+        el("p", { class: "explore-lead", text: lead }),
       ]),
       el("div", { class: "explore-mode", role: "group", "aria-label": fr ? "Mode de recherche" : "Search mode" }, [
-        modeBtn("normal", fr ? "Normale" : "Normal"),
-        modeBtn("advanced", fr ? "Avancée" : "Advanced"),
+        modeBtn("normal", fr ? "Simple" : "Simple"),
+        modeBtn("advanced", fr ? "Détaillée" : "Detailed"),
       ]),
     ]);
     if (mode === "normal") renderLookup(root, header);
@@ -4106,9 +4121,9 @@
       el("details", { class: "lookup-more" }, [
         el("summary", { text: tr("More filters", "Plus de filtres") }),
         el("div", { class: "lookup-more-grid" }, [
-          field("lk-radius", tr("Distance from the city", "Distance de la ville"), radiusSel),
-          field("lk-budget", tr("Tuition", "Frais"), budgetSel),
-          field("lk-sector", tr("Sector", "Statut"), sectorSel),
+          field("lk-radius", tr("How far from the city", "Distance max. de la ville"), radiusSel),
+          field("lk-budget", tr("Tuition per year", "Frais par an"), budgetSel),
+          field("lk-sector", tr("Public or private", "Public ou privé"), sectorSel),
         ]),
       ]),
       submitBtn,
@@ -4343,7 +4358,13 @@
     ]));
 
     if (LOOKUP_PARAMS.some((k) => params.has(k))) run();
-    else cityInp.focus();
+    else {
+      resultsSlot.appendChild(el("p", {
+        class: "lookup-start",
+        text: tr("Type a city or pick a field, then press Search.", "Tapez une ville ou choisissez un domaine, puis lancez la recherche."),
+      }));
+      cityInp.focus();
+    }
   }
 
   function renderExploreAdvanced(root, header) {
@@ -4405,7 +4426,10 @@
     const qInp = el("input", {
       id: "exp-q",
       type: "text",
-      placeholder: fr ? "Epitech, Licence info, Lille, Paris..." : "Epitech, Computer Science, Lille, Paris...",
+      placeholder: fr ? "ex. Lyon, informatique, Epitech" : "e.g. Lyon, computer science, Epitech",
+      autocomplete: "off",
+      autocapitalize: "none",
+      spellcheck: "false",
     });
     const countryInp = countrySelect(
       "exp-country",
@@ -4449,55 +4473,100 @@
       savedMap[p.criterion_id] = p;
     });
 
-    const critContainer = el("div", { class: "criteria-accordion" });
+    // Fine-tune: every criterion as "what you want" + "how much it matters", no raw weights.
+    // Low / Normal / High map to weights 1 / 3 / 6; a saved weight snaps to the nearest step.
+    const IMPORTANCE = [
+      [1, fr ? "Un peu" : "Low"],
+      [3, fr ? "Normal" : "Normal"],
+      [6, fr ? "Beaucoup" : "High"],
+    ];
+    const nearestWeight = (w) => IMPORTANCE.reduce((best, [v]) => (Math.abs(v - w) < Math.abs(best - w) ? v : best), 3);
+
+    // A row of buttons acting as one choice; writes the value into a hidden input.
+    function segmentedChoice(options, value, onPick, labelText) {
+      const hidden = el("input", { type: "hidden", value });
+      const group = el("div", { class: "exp-seg", role: "radiogroup", "aria-label": labelText });
+      const paint = () => {
+        group.querySelectorAll("button").forEach((b) => {
+          const on = b.dataset.value === hidden.value;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-checked", String(on));
+        });
+      };
+      options.forEach(([v, label]) => {
+        group.appendChild(el("button", {
+          type: "button",
+          role: "radio",
+          "data-value": String(v),
+          text: label,
+          onClick: () => { hidden.value = String(v); paint(); onPick(String(v)); },
+        }));
+      });
+      paint();
+      return { node: el("div", {}, [group, hidden]), input: hidden };
+    }
+
+    const critContainer = el("div", { class: "exp-finetune" });
     state.groups.forEach((g) => {
-      const details = el("details", {}, [
-        el("summary", { text: `${g.code}. ${g.name} (${g.criteria.length})` }),
+      const details = el("details", { class: "exp-finetune-group" }, [
+        el("summary", { text: g.name }),
       ]);
       g.criteria.forEach((c) => {
         const saved = savedMap[c.id];
-        let targetEl;
+        const row = el("div", { class: "criterion-item", "data-criterion-id": c.id, "data-value-type": c.value_type });
+        row.dataset.weight = String(saved ? nearestWeight(Number(saved.weight)) : 3);
+        const importance = segmentedChoice(IMPORTANCE, row.dataset.weight, (v) => {
+          row.dataset.weight = v;
+          scheduleSearch(150);
+        }, fr ? `Importance : ${c.name}` : `Importance: ${c.name}`);
+        const importanceRow = el("div", { class: "criterion-importance" }, [
+          el("span", { class: "criterion-importance-label", text: fr ? "Importance" : "How much it matters" }),
+          importance.node,
+        ]);
+        const syncImportance = (target) => { importanceRow.hidden = !target; };
+
+        let control;
+        let targetInput;
         if (c.value_type === "boolean") {
-          targetEl = el("select", { class: "crit-target" }, [
-            el("option", { value: "", text: "--" }),
-            el("option", { value: "true", text: fr ? "Oui" : "Yes" }),
-            el("option", { value: "false", text: fr ? "Non" : "No" }),
-          ]);
-          if (saved && saved.target_bool !== null) targetEl.value = saved.target_bool ? "true" : "false";
+          const start = saved && saved.target_bool !== null && saved.target_bool !== undefined ? (saved.target_bool ? "true" : "false") : "";
+          const choice = segmentedChoice([
+            ["", fr ? "Peu importe" : "Any"],
+            ["true", fr ? "Oui" : "Yes"],
+            ["false", fr ? "Non" : "No"],
+          ], start, (v) => { syncImportance(v); scheduleSearch(0); }, c.name);
+          control = choice.node;
+          targetInput = choice.input;
         } else if (c.value_type === "enum") {
-          targetEl = el("select", { class: "crit-target" }, [
-            el("option", { value: "", text: "--" }),
+          targetInput = el("select", { "aria-label": c.name }, [
+            el("option", { value: "", text: fr ? "Peu importe" : "Any" }),
             ...(c.enum_options || []).map((o) => el("option", { value: o, text: o })),
           ]);
-          if (saved && saved.target_text) targetEl.value = saved.target_text;
+          if (saved && saved.target_text) targetInput.value = saved.target_text;
+          targetInput.addEventListener("change", () => { syncImportance(targetInput.value); scheduleSearch(0); });
+          control = targetInput;
         } else {
-          targetEl = el("input", {
+          targetInput = el("input", {
             type: "number",
             step: "any",
-            class: "crit-target",
-            placeholder: "Target",
-            value: saved && saved.target_num !== null ? saved.target_num : "",
+            inputmode: "decimal",
+            "aria-label": c.unit ? `${c.name} (${c.unit})` : c.name,
+            placeholder: fr ? "Peu importe" : "Any",
+            value: saved && saved.target_num !== null && saved.target_num !== undefined ? saved.target_num : "",
           });
+          targetInput.addEventListener("input", () => syncImportance(targetInput.value.trim()));
+          targetInput.addEventListener("change", () => scheduleSearch(0));
+          control = el("div", { class: "criterion-num" }, [
+            targetInput,
+            c.unit ? el("span", { class: "criterion-unit", text: c.unit }) : null,
+          ].filter(Boolean));
         }
-        const weightEl = el("input", {
-          type: "number",
-          step: "0.1",
-          min: "0",
-          max: "10",
-          class: "crit-weight",
-          value: saved ? saved.weight : c.default_weight,
-        });
-        targetEl.addEventListener("change", () => scheduleSearch(0));
-        weightEl.addEventListener("change", () => scheduleSearch(150));
-        details.appendChild(
-          el("div", { class: "criterion-item", "data-criterion-id": c.id, "data-value-type": c.value_type }, [
-            el("div", { class: "criterion-item-head" }, [
-              el("span", { text: c.name }),
-              el("span", { class: "brand-sub", text: c.unit || "" }),
-            ]),
-            el("div", { class: "criterion-controls" }, [targetEl, weightEl]),
-          ])
-        );
+        targetInput.classList.add("crit-target");
+        syncImportance(targetInput.value);
+
+        row.appendChild(el("div", { class: "criterion-name", text: c.name }));
+        row.appendChild(control);
+        row.appendChild(importanceRow);
+        details.appendChild(row);
       });
       critContainer.appendChild(details);
     });
@@ -4506,7 +4575,7 @@
       const prefs = [];
       critContainer.querySelectorAll(".criterion-item").forEach((row) => {
         const target = row.querySelector(".crit-target").value.trim();
-        const weight = Number(row.querySelector(".crit-weight").value || 1);
+        const weight = Number(row.dataset.weight || 3);
         if (!target) return;
         const item = { criterion_id: Number(row.dataset.criterionId), weight };
         if (row.dataset.valueType === "boolean") item.target_bool = target === "true";
@@ -4525,7 +4594,49 @@
     }
 
     const filterGroupsHost = el("div", { class: "exp-filter-groups" });
-    const defaultOpenKeys = new Set(["distance_pref", "diplomas", "tuition_range", "fields"]);
+    // Plain names for each preference group (the onboarding kickers repeat and read like headers).
+    const GROUP_LABELS = {
+      distance_pref: ["How far from home", "Distance de chez vous"],
+      fields: ["Field of study", "Domaine d'études"],
+      study_duration: ["How many years", "Durée des études"],
+      diplomas: ["Type of degree", "Type de diplôme"],
+      sector: ["Public or private", "Public ou privé"],
+      category_codes: ["Type of school", "Type d'école"],
+      housing_prefs: ["Housing", "Logement"],
+      transport_modes: ["Getting around", "Transports"],
+      total_budget: ["Living costs per year", "Coût de la vie par an"],
+      aid_options: ["Grants and work-study", "Bourses et alternance"],
+      teaching_style: ["Teaching style", "Pédagogie"],
+      academic_extras: ["Language and courses", "Langues et cursus"],
+      intl_mobility: ["Study abroad", "Partir à l'étranger"],
+      career_support: ["Career help", "Aide à l'emploi"],
+      salary_range: ["Starting salary", "Salaire de départ"],
+      entry_style: ["How you get in", "Mode d'admission"],
+      class_env: ["Class size", "Taille des classes"],
+      loc_vibe: ["Campus and city", "Campus et ville"],
+    };
+    // The few groups most students care about; the rest sit under "More preferences".
+    const MAIN_GROUPS = ["distance_pref", "fields", "study_duration", "diplomas", "sector"];
+    // Grade and tuition already have their own boxes under "About you".
+    const SKIP_GROUPS = new Set(["grade_range", "tuition_range"]);
+    // The French programs list only understands these two.
+    const PARCOURSUP_GROUPS = new Set(["diplomas", "sector"]);
+    const openGroups = new Set();
+    let moreOpen = false;
+
+    function groupLabel(key) {
+      const pair = GROUP_LABELS[key];
+      return pair ? (fr ? pair[1] : pair[0]) : key;
+    }
+
+    function choiceSummary(q) {
+      const cur = expAnswers[q.key];
+      const picked = q.multi ? (Array.isArray(cur) ? cur : []) : (cur ? [cur] : []);
+      if (picked.length === 0) return fr ? "Peu importe" : "Any";
+      const first = (q.options.find((o) => o.value === picked[0]) || {}).label || picked[0];
+      const short = String(first).replace(/\s*\(.*\)\s*$/, "");
+      return picked.length > 1 ? `${short} +${picked.length - 1}` : short;
+    }
 
     function renderFilterGroups() {
       filterGroupsHost.innerHTML = "";
@@ -4533,34 +4644,51 @@
       const optionQuestions = [];
       obQuestions.forEach((q) => {
         if (!Array.isArray(q.options) || q.options.length === 0) return;
+        if (SKIP_GROUPS.has(q.key)) return;
         optionQuestions.push(q);
         if (q.key === "study_duration") {
-          optionQuestions.push({
-            key: "diplomas",
-            multi: true,
-            kicker: fr ? "Type de licence / diplôme" : "Degree & Licence Type",
-            options: diplomaOptions,
-          });
+          optionQuestions.push({ key: "diplomas", multi: true, options: diplomaOptions });
         }
       });
 
-      optionQuestions.forEach((q) => {
+      const tab = state.exploreTab;
+      const usable = optionQuestions.filter((q) => (tab === "parcoursup" ? PARCOURSUP_GROUPS.has(q.key) : true));
+      const mainHost = el("div", { class: "exp-filter-list" });
+      const moreHost = el("div", { class: "exp-filter-list" });
+      filterGroupsHost.appendChild(mainHost);
+      const moreQs = usable.filter((q) => !MAIN_GROUPS.includes(q.key));
+      if (moreQs.length) {
+        const changedInMore = moreQs.filter((q) => {
+          const v = expAnswers[q.key];
+          return Array.isArray(v) ? v.length > 0 : Boolean(v);
+        }).length;
+        const moreDetails = el("details", { class: "exp-more" }, [
+          el("summary", { class: "exp-more-summary" }, [
+            el("span", { text: fr ? "Plus de préférences" : "More preferences" }),
+            changedInMore ? el("span", { class: "exp-more-count", text: fr ? `${changedInMore} choisies` : `${changedInMore} set` }) : null,
+          ].filter(Boolean)),
+          moreHost,
+        ]);
+        moreDetails.open = moreOpen;
+        moreDetails.addEventListener("toggle", () => { moreOpen = moreDetails.open; });
+        filterGroupsHost.appendChild(moreDetails);
+      }
+
+      usable.forEach((q) => {
         const isOverridden = overriddenKeys.has(q.key);
         const curVal = expAnswers[q.key];
-        const activeCount = q.multi ? (Array.isArray(curVal) ? curVal.length : 0) : (curVal ? 1 : 0);
-        const isOpen = defaultOpenKeys.has(q.key) || isOverridden || activeCount > 0;
 
-        const summaryChildren = [
-          el("span", { class: "exp-group-title", text: q.kicker || q.title || q.key }),
-          el("span", { class: "exp-group-meta" }, [
-            isOverridden ? el("span", { class: "exp-override-tag", text: fr ? "Prioritaire" : "Override" }) : null,
-            activeCount > 0 ? el("span", { class: "exp-count-pill", text: String(activeCount) }) : null,
-          ].filter(Boolean)),
-        ];
-
-        const details = el("details", { class: "exp-filter-group", open: isOpen }, [
-          el("summary", { class: "exp-filter-summary" }, summaryChildren),
+        const details = el("details", { class: "exp-filter-group" }, [
+          el("summary", { class: "exp-filter-summary" }, [
+            el("span", { class: "exp-group-title", text: groupLabel(q.key) }),
+            el("span", { class: `exp-group-value${isOverridden ? " is-changed" : ""}`, text: choiceSummary(q) }),
+          ]),
         ]);
+        details.open = openGroups.has(q.key);
+        details.addEventListener("toggle", () => {
+          if (details.open) openGroups.add(q.key);
+          else openGroups.delete(q.key);
+        });
 
         const list = el("div", { class: "exp-check-list" });
         q.options.forEach((opt) => {
@@ -4602,7 +4730,7 @@
           );
         });
         details.appendChild(list);
-        filterGroupsHost.appendChild(details);
+        (MAIN_GROUPS.includes(q.key) ? mainHost : moreHost).appendChild(details);
       });
     }
 
@@ -4625,6 +4753,7 @@
               renderFilterGroups();
               scheduleSearch(0);
             },
+            "aria-label": fr ? `Retirer le filtre : ${label}` : `Remove filter: ${label}`,
           }, [
             el("span", { text: label }),
             el("span", { class: "exp-chip-x", "aria-hidden": "true", text: "×" }),
@@ -4633,10 +4762,10 @@
       };
 
       if (qInp.value.trim()) {
-        addChip(`"${qInp.value.trim()}"`, () => { qInp.value = ""; });
+        addChip(`“${qInp.value.trim()}”`, () => { qInp.value = ""; });
       }
       if (countryInp.value) {
-        addChip(countryInp.value, () => {
+        addChip(countryNames(countryInp.value), () => {
           countryInp.value = "";
           expAnswers.countries = [];
           overriddenKeys.add("countries");
@@ -4644,10 +4773,10 @@
       }
       if (expAnswers.distance_pref) {
         const distLabels = {
-          "35": fr ? "< 35 km (Près)" : "< 35 km (Near)",
-          "150": fr ? "< 150 km (Région)" : "< 150 km (Region)",
-          national: "National",
-          europe: fr ? "Europe / Loin" : "Europe / Far",
+          "35": fr ? "À moins de 35 km" : "Within 35 km",
+          "150": fr ? "À moins de 150 km" : "Within 150 km",
+          national: fr ? "Dans mon pays" : "In my country",
+          europe: fr ? "Partout en Europe" : "Anywhere in Europe",
         };
         addChip(distLabels[expAnswers.distance_pref] || expAnswers.distance_pref, () => {
           expAnswers.distance_pref = "";
@@ -4655,13 +4784,15 @@
         });
       }
       (expAnswers.diplomas || []).forEach((d) => {
-        addChip(d, () => {
+        const opt = diplomaOptions.find((o) => o.value === d);
+        addChip(opt ? opt.label : d, () => {
           expAnswers.diplomas = expAnswers.diplomas.filter((x) => x !== d);
           overriddenKeys.add("diplomas");
         });
       });
       if (expAnswers.tuition_range && expAnswers.tuition_range !== "any") {
-        addChip(`≤ €${expAnswers.tuition_range}`, () => {
+        const n = Number(expAnswers.tuition_range).toLocaleString(api.getLang());
+        addChip(fr ? `Moins de ${n} € / an` : `Under €${n} / year`, () => {
           expAnswers.tuition_range = "";
           budgetInp.value = "";
           overriddenKeys.add("tuition_range");
@@ -4676,22 +4807,32 @@
       return chips;
     }
 
-    function renderToolbar({ totalText, sourceLabel, showUnisupControls = false }) {
+    // "48 universities", or "Showing 50 of 340 universities" when the list is cut.
+    function countText(shown, total, oneEn, manyEn, oneFr, manyFr) {
+      const noun = (n) => (fr ? (n === 1 ? oneFr : manyFr) : (n === 1 ? oneEn : manyEn));
+      const fmt = (n) => Number(n).toLocaleString(api.getLang());
+      if (total > shown) return fr ? `${fmt(shown)} sur ${fmt(total)} ${noun(total)}` : `Showing ${fmt(shown)} of ${fmt(total)} ${noun(total)}`;
+      return `${fmt(shown)} ${noun(shown)}`;
+    }
+
+    function renderToolbar({ totalText, note = "", showUnisupControls = false }) {
       const chips = buildActiveChips();
       const sortSelect = showUnisupControls
-        ? el("select", {
-            id: "exp-sort",
-            class: "exp-sort-select",
-            "aria-label": fr ? "Trier par" : "Sort by",
-            onChange: (e) => {
-              sortMode = e.target.value;
-              runSearch();
-            },
-          }, [
-            el("option", { value: "match", selected: sortMode === "match", text: fr ? "Tri : Correspondance" : "Sort: Best Match" }),
-            el("option", { value: "distance", selected: sortMode === "distance", text: fr ? "Tri : Plus proche" : "Sort: Nearest" }),
-            el("option", { value: "tuition", selected: sortMode === "tuition", text: fr ? "Tri : Coût croissant" : "Sort: Lowest Tuition" }),
-            el("option", { value: "admission", selected: sortMode === "admission", text: fr ? "Tri : Admission" : "Sort: Admission %" }),
+        ? el("label", { class: "exp-sort" }, [
+            el("span", { class: "exp-sort-label", text: fr ? "Trier" : "Sort" }),
+            el("select", {
+              id: "exp-sort",
+              class: "exp-sort-select",
+              onChange: (e) => {
+                sortMode = e.target.value;
+                runSearch();
+              },
+            }, [
+              el("option", { value: "match", selected: sortMode === "match", text: fr ? "Meilleur choix" : "Best fit" }),
+              el("option", { value: "distance", selected: sortMode === "distance", text: fr ? "Plus proche" : "Nearest" }),
+              el("option", { value: "tuition", selected: sortMode === "tuition", text: fr ? "Moins cher" : "Cheapest" }),
+              el("option", { value: "admission", selected: sortMode === "admission", text: fr ? "Meilleure chance d'admission" : "Best chance of admission" }),
+            ]),
           ])
         : null;
 
@@ -4704,17 +4845,16 @@
               showUnisupMap = !showUnisupMap;
               runSearch();
             },
-          }, [icon("mapPin", 14), el("span", { text: showUnisupMap ? (fr ? "Masquer carte" : "Hide map") : (fr ? "Carte" : "Map") })])
+            "aria-pressed": String(showUnisupMap),
+          }, [icon("mapPin", 16), el("span", { text: showUnisupMap ? (fr ? "Masquer la carte" : "Hide map") : (fr ? "Voir la carte" : "Show map") })])
         : null;
 
       return el("div", { class: "exp-toolbar" }, [
         el("div", { class: "exp-toolbar-top" }, [
-          el("div", { class: "exp-toolbar-meta" }, [
-            el("strong", { class: "tabular", text: totalText }),
-            sourceLabel ? el("span", { class: "exp-source-badge", text: sourceLabel }) : null,
-          ].filter(Boolean)),
+          el("p", { class: "exp-count tabular", text: totalText }),
           el("div", { class: "exp-toolbar-actions" }, [mapBtn, sortSelect].filter(Boolean)),
         ]),
+        note ? el("p", { class: "exp-note", text: note }) : null,
         chips.length > 0 ? el("div", { class: "exp-chips" }, chips) : null,
       ].filter(Boolean));
     }
@@ -4738,7 +4878,7 @@
           const popupNode = el("div", {}, [
             el("strong", { style: "display:block;", text: pt.title || "—" }),
             pt.subtitle ? el("span", { style: "display:block;font-size:12px;", text: pt.subtitle }) : null,
-            pt.href ? el("a", { href: pt.href, target: "_blank", rel: "noopener noreferrer", text: "Link →" }) : null,
+            pt.href ? el("a", { href: pt.href, target: "_blank", rel: "noopener noreferrer", text: pt.linkText || (fr ? "Voir le site" : "Visit site") }) : null,
           ].filter(Boolean));
           marker.bindPopup(popupNode);
           marker.on("click", () => onSelectIdx(idx, true));
@@ -4757,6 +4897,14 @@
           }
         },
       };
+    }
+
+    function emptyState(hint, action = null) {
+      return el("div", { class: "exp-empty" }, [
+        el("p", { class: "exp-empty-title", text: fr ? "Aucun résultat avec ces filtres." : "No results with these filters." }),
+        el("p", { class: "exp-empty-hint", text: hint }),
+        action,
+      ].filter(Boolean));
     }
 
     function renderPagination(page, totalCount, pageSize, onPageChange) {
@@ -4802,12 +4950,11 @@
           const totalEu = data.total ?? data.total_count ?? recs.length;
           resultsSlot.appendChild(
             renderToolbar({
-              totalText: fr ? `${recs.length} / ${totalEu} établissements` : `${recs.length} / ${totalEu} institutions`,
-              sourceLabel: fr ? "Registre UE (OpenAlex & Wikidata)" : "EU Registry (OpenAlex & Wikidata)",
+              totalText: countText(recs.length, totalEu, "university", "universities", "université", "universités"),
             })
           );
           if (recs.length === 0) {
-            resultsSlot.appendChild(el("div", { class: "alert alert-info", text: t("no_results") }));
+            resultsSlot.appendChild(emptyState(fr ? "Essayez un autre nom ou retirez le pays." : "Try another name, or remove the country."));
             return;
           }
 
@@ -4821,7 +4968,7 @@
               lat: r.lat,
               lon: r.lon,
               title: r.name,
-              subtitle: [r.city, r.country_code].filter(Boolean).join(", "),
+              subtitle: [r.city, r.country_code ? countryNames(r.country_code) : ""].filter(Boolean).join(", "),
               href: safeHttpUrl(r.website),
             })),
             selectRow
@@ -4829,10 +4976,10 @@
 
           const table = el("table", { class: "results-table" }, [
             el("thead", {}, el("tr", {}, [
-              el("th", { text: fr ? "Établissement" : "Institution" }),
-              el("th", { text: fr ? "Ville" : "City" }),
-              el("th", { text: fr ? "Pays" : "Country" }),
-              el("th", { text: fr ? "Site web" : "Website" }),
+              el("th", { scope: "col", text: fr ? "Université" : "University" }),
+              el("th", { scope: "col", text: fr ? "Ville" : "City" }),
+              el("th", { scope: "col", text: fr ? "Pays" : "Country" }),
+              el("th", { scope: "col", text: fr ? "Site web" : "Website" }),
             ])),
             el("tbody", {}, recs.map((r, idx) => {
               const siteHref = safeHttpUrl(r.website);
@@ -4845,8 +4992,8 @@
               }, [
                 el("td", {}, el("strong", { text: r.name || "—" })),
                 el("td", { text: r.city || "—" }),
-                el("td", { class: "tabular", text: r.country_code || "—" }),
-                el("td", {}, siteHref ? el("a", { href: siteHref, target: "_blank", rel: "noopener noreferrer", style: "color:var(--blue-primary); font-weight:600;", text: "Site →" }) : el("span", { text: "—" })),
+                el("td", { text: r.country_code ? countryNames(r.country_code) : "—" }),
+                el("td", {}, siteHref ? el("a", { href: siteHref, target: "_blank", rel: "noopener noreferrer", class: "exp-link", text: fr ? "Voir le site" : "Visit site" }) : el("span", { text: "—" })),
               ]);
               rowEls.push(tr);
               return tr;
@@ -4884,20 +5031,14 @@
           resultsSlot.innerHTML = "";
           const recs = data.results || [];
           const totalPs = data.total_count ?? recs.length;
-          const sourceLabel = data.source === "local_db"
-            ? (fr ? "BDD locale Parcoursup" : "Local Parcoursup DB")
-            : data.source === "remote_api"
-              ? (fr ? "API ouverte Parcoursup" : "Open Parcoursup API")
-              : "Parcoursup";
 
           resultsSlot.appendChild(
             renderToolbar({
-              totalText: fr ? `${recs.length} / ${totalPs} formations` : `${recs.length} / ${totalPs} programs`,
-              sourceLabel,
+              totalText: countText(recs.length, totalPs, "program", "programs", "formation", "formations"),
             })
           );
           if (recs.length === 0) {
-            resultsSlot.appendChild(el("div", { class: "alert alert-info", text: t("no_results") }));
+            resultsSlot.appendChild(emptyState(fr ? "Essayez un autre mot-clé ou retirez un type de diplôme." : "Try another keyword, or remove a degree type."));
             return;
           }
 
@@ -4913,16 +5054,22 @@
               title: r.g_ea_lib_vx,
               subtitle: `${r.lib_for_voe_ins || r.fili || ""} (${r.ville_etab || ""})`,
               href: safeHttpUrl(r.lien_form_psup),
+              linkText: fr ? "Voir sur Parcoursup" : "See on Parcoursup",
             })),
             selectRow
           );
 
           const table = el("table", { class: "results-table" }, [
             el("thead", {}, el("tr", {}, [
-              el("th", { text: fr ? "Établissement" : "Institution" }),
-              el("th", { text: fr ? "Formation / Filière" : "Program" }),
-              el("th", { text: fr ? "Ville" : "City" }),
-              el("th", { text: fr ? "Taux d'accès" : "Access Rate" }),
+              el("th", { scope: "col", text: fr ? "École" : "School" }),
+              el("th", { scope: "col", text: fr ? "Formation" : "Program" }),
+              el("th", { scope: "col", text: fr ? "Ville" : "City" }),
+              el("th", {
+                scope: "col",
+                class: "num",
+                title: fr ? "Part des candidats qui ont reçu une proposition l'an dernier." : "Share of applicants who got an offer last year.",
+                text: fr ? "Taux d'admission" : "Admission rate",
+              }),
             ])),
             el("tbody", {}, recs.map((r, idx) => {
               const psHref = safeHttpUrl(r.lien_form_psup);
@@ -4939,10 +5086,10 @@
                 ].filter(Boolean)),
                 el("td", {}, [
                   el("span", { text: r.lib_for_voe_ins || r.fili || "—" }),
-                  psHref ? el("a", { href: psHref, target: "_blank", rel: "noopener noreferrer", style: "margin-left:8px;font-size:12px;color:var(--blue-primary);", text: "Parcoursup →" }) : null,
+                  psHref ? el("a", { href: psHref, target: "_blank", rel: "noopener noreferrer", class: "exp-link exp-link-block", text: fr ? "Voir sur Parcoursup" : "See on Parcoursup" }) : null,
                 ].filter(Boolean)),
                 el("td", { text: r.ville_etab || r.dep_lib || "—" }),
-                el("td", { class: "tabular", text: r.taux_acces_ens !== null && r.taux_acces_ens !== undefined ? `${r.taux_acces_ens}%` : "—" }),
+                el("td", { class: "tabular num", text: r.taux_acces_ens !== null && r.taux_acces_ens !== undefined ? `${r.taux_acces_ens}%` : "—" }),
               ]);
               rowEls.push(tr);
               return tr;
@@ -5013,29 +5160,26 @@
         }
 
         const totalMatched = data.total_matched ?? rows.length;
-        const orderBadge = overriddenKeys.size > 0
-          ? (fr ? "Filtres prioritaires actifs" : "Priority filters active")
-          : isRelaxed
-            ? (fr ? "Ordre : Onboarding (élargi)" : "Order: Onboarding (broadened)")
-            : (fr ? "Ordre : Correspondance onboarding" : "Order: Onboarding match");
 
         resultsSlot.appendChild(
           renderToolbar({
-            totalText: `${rows.length} / ${totalMatched} ${fr ? "universités" : "universities"}`,
-            sourceLabel: orderBadge,
+            totalText: countText(rows.length, totalMatched, "university", "universities", "université", "universités"),
+            note: isRelaxed
+              ? (fr ? "Rien ne correspondait à tout : nous avons assoupli quelques filtres." : "Nothing matched everything, so we loosened some filters.")
+              : "",
             showUnisupControls: true,
           })
         );
 
         if (rows.length === 0) {
-          const emptyBox = el("div", { class: "alert alert-info" }, [
-            el("span", { text: t("no_results") }),
-            (expAnswers.distance_pref === "35" || expAnswers.distance_pref === "150")
+          const nearOnly = expAnswers.distance_pref === "35" || expAnswers.distance_pref === "150";
+          resultsSlot.appendChild(emptyState(
+            fr ? "Essayez avec moins de filtres." : "Try fewer filters.",
+            nearOnly
               ? el("button", {
                   type: "button",
                   class: "btn btn-secondary btn-sm",
-                  style: "margin-left:12px;",
-                  text: fr ? "Élargir à tout le pays" : "Expand to whole country",
+                  text: fr ? "Chercher dans tout le pays" : "Search the whole country",
                   onClick: () => {
                     expAnswers.distance_pref = "national";
                     overriddenKeys.add("distance_pref");
@@ -5043,9 +5187,8 @@
                     scheduleSearch(0);
                   },
                 })
-              : null,
-          ].filter(Boolean));
-          resultsSlot.appendChild(emptyBox);
+              : null
+          ));
           return;
         }
 
@@ -5066,12 +5209,21 @@
 
         const table = el("table", { class: "results-table" }, [
           el("thead", {}, el("tr", {}, [
-            el("th", { text: "#" }),
-            el("th", { text: fr ? "Université" : "University" }),
-            el("th", { text: fr ? "Catégorie" : "Category" }),
-            el("th", { text: fr ? "Coût / an" : "Tuition" }),
-            el("th", { text: "Match" }),
-            el("th", { text: "Admission" }),
+            el("th", { scope: "col", text: fr ? "Université" : "University" }),
+            el("th", { scope: "col", text: fr ? "Type" : "Type" }),
+            el("th", { scope: "col", class: "num", text: fr ? "Par an" : "Per year" }),
+            el("th", {
+              scope: "col",
+              class: "num",
+              title: fr ? "À quel point l'école correspond à vos réponses (100 % = parfait)." : "How well the school fits your answers (100% = perfect).",
+              text: fr ? "Correspondance" : "Fit",
+            }),
+            el("th", {
+              scope: "col",
+              class: "num",
+              title: fr ? "Estimation de vos chances d'être admis, d'après votre moyenne." : "Estimate of your chance of getting in, based on your average.",
+              text: fr ? "Chance d'admission" : "Chance of admission",
+            }),
           ])),
           el("tbody", {}, rows.map((u, idx) => resultRow(u, idx, (row) => openUniversityModal(row.id)))),
         ]);
@@ -5097,22 +5249,29 @@
     gradeInp.addEventListener("input", () => scheduleSearch(250));
     budgetInp.addEventListener("input", () => scheduleSearch(250));
 
-    const tabs = el("div", { class: "segmented-tabs" }, [
-      el("button", {
-        type: "button",
-        class: `segmented-btn ${state.exploreTab === "unisup" ? "active" : ""}`,
-        onClick: () => { state.exploreTab = "unisup"; renderRoute(); },
-      }, [icon("database", 15), el("span", { text: t("tab_unisup") })]),
-      el("button", {
-        type: "button",
-        class: `segmented-btn ${state.exploreTab === "parcoursup" ? "active" : ""}`,
-        onClick: () => { state.exploreTab = "parcoursup"; renderRoute(); },
-      }, [icon("mapPin", 15), el("span", { text: t("tab_parcoursup") })]),
-      el("button", {
-        type: "button",
-        class: `segmented-btn ${state.exploreTab === "europe" ? "active" : ""}`,
-        onClick: () => { state.exploreTab = "europe"; renderRoute(); },
-      }, [icon("globe", 15), el("span", { text: t("tab_europe") })]),
+    // Three lists, each named for what the student gets, with one line saying what's in it.
+    const TABS = [
+      ["unisup", "exp_tab_ranked", "exp_tab_ranked_sub"],
+      ["parcoursup", "exp_tab_france", "exp_tab_france_sub"],
+      ["europe", "exp_tab_europe", "exp_tab_europe_sub"],
+    ];
+    const activeTab = TABS.find(([k]) => k === state.exploreTab) || TABS[0];
+    const tabs = el("div", { class: "exp-tabs" }, [
+      el("div", { class: "exp-tab-list", role: "tablist", "aria-label": fr ? "Listes" : "Lists" }, TABS.map(([key, labelKey]) =>
+        el("button", {
+          type: "button",
+          role: "tab",
+          "aria-selected": String(key === activeTab[0]),
+          class: `exp-tab${key === activeTab[0] ? " active" : ""}`,
+          text: t(labelKey),
+          onClick: () => {
+            if (key === state.exploreTab) return;
+            state.exploreTab = key;
+            renderRoute();
+          },
+        })
+      )),
+      el("p", { class: "exp-tab-sub", text: t(activeTab[2]) }),
     ]);
 
     renderFilterGroups();
@@ -5168,92 +5327,111 @@
         btn.disabled = false;
       }
     }
-    const saveBlock = state.user
+    const isRanked = state.exploreTab === "unisup";
+    const sideField = (id, label, control) => el("div", { class: "field" }, [el("label", { for: id, text: label }), control]);
+    const sideSection = (title, children) => el("section", { class: "exp-side-section" }, [
+      el("h2", { class: "exp-side-title", text: title }),
+      ...children,
+    ]);
+
+    const resetBtn = el("button", {
+      type: "button",
+      id: "exp-reset-ob",
+      class: "btn btn-secondary btn-sm",
+      onClick: () => {
+        expAnswers = cloneAnswers(state.onboarding.answers);
+        overriddenKeys.clear();
+        qInp.value = "";
+        countryInp.value = (expAnswers.countries && expAnswers.countries[0]) || "";
+        homeCityInput.value = expAnswers.home_city || "";
+        gradeInp.value = state.user?.grade_avg ?? "";
+        budgetInp.value = state.user?.budget_max_eur ?? "";
+        psPage = 1;
+        euPage = 1;
+        renderFilterGroups();
+        scheduleSearch(0);
+      },
+    }, [icon("rotateCcw", 16), el("span", { text: fr ? "Revenir à mes réponses" : "Reset to my answers" })]);
+    const clearBtn = el("button", {
+      type: "button",
+      id: "exp-clear-all",
+      class: "btn btn-secondary btn-sm",
+      text: fr ? "Tout effacer" : "Clear all",
+      onClick: () => {
+        expAnswers = cloneAnswers(null);
+        overriddenKeys.clear();
+        qInp.value = "";
+        countryInp.value = "";
+        homeCityInput.value = expAnswers.home_city || "";
+        gradeInp.value = "";
+        budgetInp.value = "";
+        psPage = 1;
+        euPage = 1;
+        renderFilterGroups();
+        scheduleSearch(0);
+      },
+    });
+
+    const saveBlock = state.user && isRanked
       ? el("div", { class: "exp-save" }, [
-          el("p", {
-            class: "exp-save-note",
-            text: fr
-              ? "Ces filtres partent de vos réponses d'onboarding. Modifiez-les puis enregistrez."
-              : "These filters start from your onboarding answers. Change them, then save.",
+          el("button", {
+            type: "button",
+            class: "btn btn-primary btn-sm",
+            title: fr ? "Ces choix remplacent vos réponses d'inscription et reviennent partout sur le site." : "These choices replace your sign-up answers and are used across the site.",
+            text: fr ? "Enregistrer comme mes réponses" : "Save these as my answers",
+            onClick: (e) => saveAsMyAnswers(e.currentTarget),
           }),
-          el("div", { class: "exp-save-row" }, [
-            el("button", {
-              type: "button",
-              class: "btn btn-primary btn-sm",
-              text: fr ? "Enregistrer comme mes réponses" : "Save as my answers",
-              onClick: (e) => saveAsMyAnswers(e.currentTarget),
-            }),
-            saveStatus,
-          ]),
+          saveStatus,
         ])
       : null;
 
-    const sidebar = el("aside", { class: "panel exp-sidebar" }, [
-      el("form", {
-        class: "form-grid",
-        onSubmit: (e) => { e.preventDefault(); scheduleSearch(0); },
-      }, [
-        el("div", { class: "field" }, [el("label", { for: "exp-q", text: fr ? "Mot-clé / Ville / Licence" : "Keyword / City / Degree" }), qInp]),
-        el("div", { class: "field" }, [el("label", { for: "exp-country", text: fr ? "Pays cible" : "Country" }), countryInp]),
-        el("div", { class: "field" }, [el("label", { for: "exp-home-city", text: fr ? "Ville d'origine" : "Home town" }), homeCityField]),
-        el("div", { class: "form-row-2" }, [
-          el("div", { class: "field" }, [el("label", { for: "exp-grade", text: fr ? "Moyenne (/20)" : "Grade (/20)" }), gradeInp]),
-          el("div", { class: "field" }, [el("label", { for: "exp-budget", text: "Max EUR" }), budgetInp]),
-        ]),
-        el("div", { class: "exp-sidebar-actions" }, [
-          el("button", {
-            type: "button",
-            id: "exp-reset-ob",
-            class: "btn btn-secondary btn-sm",
-            onClick: () => {
-              expAnswers = cloneAnswers(state.onboarding.answers);
-              overriddenKeys.clear();
-              qInp.value = "";
-              countryInp.value = (expAnswers.countries && expAnswers.countries[0]) || "";
-              homeCityInput.value = expAnswers.home_city || "";
-              gradeInp.value = state.user?.grade_avg ?? "";
-              budgetInp.value = state.user?.budget_max_eur ?? "";
-              psPage = 1;
-              euPage = 1;
-              renderFilterGroups();
-              scheduleSearch(0);
-            },
-          }, [icon("rotateCcw", 14), el("span", { text: fr ? "Mon onboarding" : "Onboarding" })]),
-          el("button", {
-            type: "button",
-            id: "exp-clear-all",
-            class: "btn btn-secondary btn-sm",
-            onClick: () => {
-              expAnswers = cloneAnswers(null);
-              overriddenKeys.clear();
-              qInp.value = "";
-              countryInp.value = "";
-              homeCityInput.value = expAnswers.home_city || "";
-              gradeInp.value = "";
-              budgetInp.value = "";
-              psPage = 1;
-              euPage = 1;
-              renderFilterGroups();
-              scheduleSearch(0);
-            },
-          }, [el("span", { text: fr ? "Tout effacer" : "Clear all" })]),
-        ]),
-        saveBlock,
-        filterGroupsHost,
-        el("details", { class: "exp-filter-group" }, [
-          el("summary", { class: "exp-filter-summary" }, [
-            el("span", { class: "exp-group-title", text: fr ? "Critères avancés (71 facteurs)" : "Advanced Criteria (71 factors)" }),
-          ]),
-          critContainer,
-        ]),
-      ]),
+    const finetune = el("details", { class: "exp-more exp-finetune-wrap" }, [
+      el("summary", { class: "exp-more-summary" }, [el("span", { text: fr ? "Réglages fins (facultatif)" : "Fine-tune (optional)" })]),
+      el("p", { class: "exp-hint", text: fr ? "Ne réglez que ce qui compte pour vous ; le reste est ignoré." : "Set only what matters to you; everything else is ignored." }),
+      critContainer,
     ]);
 
+    const sidebarBody = el("form", {
+      class: "exp-side-form",
+      id: "exp-filters",
+      onSubmit: (e) => { e.preventDefault(); scheduleSearch(0); },
+    }, [
+      isRanked ? el("div", { class: "exp-side-actions" }, [state.user ? resetBtn : null, clearBtn].filter(Boolean)) : null,
+      sideSection(fr ? "Recherche" : "Search", [
+        sideField("exp-q", fr ? "Nom, ville ou formation" : "Name, city or program", qInp),
+        sideField("exp-country", fr ? "Pays" : "Country", countryInp),
+      ]),
+      isRanked ? sideSection(fr ? "Vous" : "About you", [
+        sideField("exp-home-city", fr ? "Ville d'origine" : "Home town", homeCityField),
+        el("div", { class: "form-row-2" }, [
+          sideField("exp-grade", fr ? "Moyenne (/20)" : "Average (/20)", gradeInp),
+          sideField("exp-budget", fr ? "Frais max. (€/an)" : "Max tuition (€/yr)", budgetInp),
+        ]),
+      ]) : null,
+      state.exploreTab !== "europe" ? sideSection(fr ? "Vos préférences" : "Your preferences", [
+        filterGroupsHost,
+        isRanked ? finetune : null,
+      ].filter(Boolean)) : null,
+      saveBlock,
+    ].filter(Boolean));
+
+    const filtersToggle = el("button", {
+      type: "button",
+      class: "btn btn-secondary exp-filters-toggle",
+      "aria-controls": "exp-filters",
+      "aria-expanded": "false",
+    }, [icon("sliders", 16), el("span", { text: fr ? "Filtres" : "Filters" })]);
+    const sidebar = el("aside", { class: "exp-sidebar", "aria-label": fr ? "Filtres" : "Filters" }, [filtersToggle, sidebarBody]);
+    filtersToggle.addEventListener("click", () => {
+      const open = sidebar.classList.toggle("is-open");
+      filtersToggle.setAttribute("aria-expanded", String(open));
+    });
+
     root.appendChild(
-      el("section", { class: "page-section container" }, [
+      el("section", { class: "page-section container explore-page" }, [
         header,
         tabs,
-        el("div", { class: "workspace-grid" }, [sidebar, el("div", { class: "exp-main-col" }, resultsSlot)]),
+        el("div", { class: "workspace-grid exp-grid" }, [sidebar, el("div", { class: "exp-main-col" }, resultsSlot)]),
       ])
     );
     runSearch();

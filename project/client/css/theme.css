@@ -528,7 +528,6 @@
 
 /* Explorer redesign */
 
-:root[data-theme="dark"] .exp-toolbar,
 :root[data-theme="dark"] .exp-pagination,
 :root[data-theme="dark"] .exp-sort-select {
   background-color: var(--bg-surface);
@@ -536,14 +535,6 @@
   color: var(--ink-primary);
 }
 
-:root[data-theme="dark"] .exp-source-badge,
-:root[data-theme="dark"] .exp-count-pill {
-  background-color: var(--bg-muted);
-  border-color: var(--border-strong);
-  color: var(--ink-primary);
-}
-
-:root[data-theme="dark"] .exp-override-tag,
 :root[data-theme="dark"] .exp-chip {
   background-color: var(--blue-tint);
   border-color: var(--blue-border);
