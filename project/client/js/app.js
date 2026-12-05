@@ -494,8 +494,9 @@
     const dOnb = document.getElementById("drawer-onboarding-link");
     const dOnbLbl = document.getElementById("drawer-onboarding-label");
     if (dOnb && dOnbLbl) {
-      dOnbLbl.setAttribute("data-i18n", signedIn ? "acc_re_onboard" : "drawer_onboarding");
-      dOnb.hidden = false;
+      // Signed-in users re-run onboarding only from Admin (Onboarding-Debug); Explore is already in the menu
+      dOnbLbl.setAttribute("data-i18n", "drawer_onboarding");
+      dOnb.hidden = signedIn;
     }
 
     document.querySelectorAll("[data-i18n]").forEach((node) => {
@@ -649,17 +650,17 @@
         el("p", { class: "hero-lead measure", text: t("land_lead") }),
         el("div", { class: "hero-cta-row" }, [
           el("a", {
-            href: state.user ? "/onboarding" : "/register",
+            href: state.user ? "/explore" : "/register",
             class: "btn btn-primary",
             onClick: (e) => {
               e.preventDefault();
-              navigate(state.user ? "/onboarding" : "/register");
+              navigate(state.user ? "/explore" : "/register");
             },
           }, [
-            el("span", { text: state.user ? t("acc_re_onboard") : t("hero_cta_primary") }),
+            el("span", { text: state.user ? t("nav_explore") : t("hero_cta_primary") }),
             icon("arrowRight", 16),
           ]),
-          el("a", {
+          state.user ? null : el("a", {
             href: "/explore",
             class: "btn btn-secondary",
             onClick: (e) => {
@@ -3502,11 +3503,8 @@
       el("button", {
         type: "button",
         role: "menuitem",
-        text: t("acc_re_onboard"),
-        onClick: () => {
-          resetOnboarding({ revisitAll: true });
-          navigate("/onboarding");
-        },
+        text: t("nav_explore"),
+        onClick: () => navigate("/explore"),
       }),
       el("button", { type: "button", role: "menuitem", text: t("nav_logout"), onClick: performLogout }),
     ]);
@@ -3892,9 +3890,21 @@
     })));
 
     root.appendChild(el("section", { class: "page-section container" }, [
-      el("div", { style: "margin-bottom:18px;" }, [
-        el("div", { class: "kicker", text: t("adm_kicker") }),
-        el("h1", { style: "font-size:30px; margin-top:6px;", text: t("adm_title") }),
+      el("div", { class: "admin-head" }, [
+        el("div", {}, [
+          el("div", { class: "kicker", text: t("adm_kicker") }),
+          el("h1", { style: "font-size:30px; margin-top:6px;", text: t("adm_title") }),
+        ]),
+        // Debug tool: replays every onboarding question for the signed-in admin
+        el("button", {
+          type: "button",
+          class: "btn btn-secondary btn-sm",
+          text: "Onboarding-Debug",
+          onClick: () => {
+            resetOnboarding({ revisitAll: true });
+            navigate("/onboarding");
+          },
+        }),
       ]),
       tabBar,
       body,

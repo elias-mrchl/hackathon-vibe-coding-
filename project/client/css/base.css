@@ -3566,3 +3566,12 @@ html.has-scroll-motion [data-reveal="scale"].is-above {
     width: 100%;
   }
 }
+
+.admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
