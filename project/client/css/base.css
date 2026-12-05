@@ -2064,6 +2064,56 @@ a:focus-visible {
   min-height: 44px;
 }
 
+.ob-progress-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ob-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
+}
+
+.ob-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 3px;
+  background-color: transparent;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.ob-mode-btn:hover {
+  color: var(--ink-primary);
+  background-color: var(--bg-muted);
+}
+
+.ob-mode-btn.active {
+  background-color: var(--blue-primary);
+  color: #ffffff;
+}
+
+@media (max-width: 767px) {
+  .ob-mode-btn {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ob-card.anim-next,
   .ob-card.anim-prev,
