@@ -146,6 +146,7 @@ function tutorBox(getCareerHint) {
       replace(
         answer,
         res.status === "stub" ? notice(t("orientation.tutorDemo"), "warn") : null,
+        res.answer ? h("p.tutor-answer-text", { text: res.answer }) : null,
         h(
           "dl",
           {},

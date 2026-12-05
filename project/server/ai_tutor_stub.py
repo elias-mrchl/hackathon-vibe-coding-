@@ -62,13 +62,17 @@ def generate_tutor_stub_advice(
         },
     }
     if user is not None and prompt_text:
-        conn.execute(
-            """
-            INSERT INTO ai_tutor_sessions (user_id, lang, prompt_text, response_json)
-            VALUES (?, ?, ?, ?)
-            """,
-            (user["id"], lang, prompt_text, json.dumps(response)),
-        )
-        conn.commit()
+        save_session(conn, user["id"], lang, prompt_text, response)
     return 200, response
+
+
+def save_session(conn: sqlite3.Connection, user_id: int, lang: str, prompt_text: str, response: Mapping[str, Any]) -> None:
+    conn.execute(
+        """
+        INSERT INTO ai_tutor_sessions (user_id, lang, prompt_text, response_json)
+        VALUES (?, ?, ?, ?)
+        """,
+        (user_id, lang, prompt_text, json.dumps(response, ensure_ascii=False)),
+    )
+    conn.commit()
 

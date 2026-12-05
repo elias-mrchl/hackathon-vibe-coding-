@@ -4634,6 +4634,20 @@
   }
 
   /* ---------------- AI TUTOR PAGE (/tutor) ---------------- */
+  function tutorResultPanel(res, gap) {
+    const insight = res.career_salary_insight || {};
+    return el("div", { class: "panel", style: `margin-top:${gap}px;` }, [
+      res.message ? el("div", { class: "kicker kicker-green", text: res.message }) : null,
+      res.answer ? el("p", { class: "tutor-answer-text", text: res.answer }) : null,
+      el("ul", { class: "key-value-list" }, [
+        el("li", {}, [el("span", { text: "Target Career" }), el("strong", { text: insight.target_career || "—" })]),
+        el("li", {}, [el("span", { text: "Expected Start Salary" }), el("strong", { class: "tabular", text: insight.estimated_start_salary_eur ? `€${insight.estimated_start_salary_eur}/yr` : "—" })]),
+        el("li", {}, [el("span", { text: "Sample Hiring Companies" }), el("strong", { text: (insight.sample_companies || []).join(" · ") })]),
+        el("li", {}, [el("span", { text: "Recommended Criteria" }), el("strong", { text: (res.recommended_criteria_codes || []).join(", ") })]),
+      ]),
+    ]);
+  }
+
   function renderTutor(root) {
     const out = el("div", { "aria-live": "polite" });
     const promptInp = el("textarea", { id: "tutor-prompt", placeholder: "e.g. I enjoy math and computer science, budget under 2000 EUR/year..." });
@@ -4649,18 +4663,7 @@
             method: "POST",
             body: JSON.stringify({ prompt: promptInp.value.trim(), target_career: careerInp.value.trim() }),
           });
-          const insight = res.career_salary_insight || {};
-          out.appendChild(
-            el("div", { class: "panel", style: "margin-top:20px;" }, [
-              el("div", { class: "kicker kicker-green", text: res.message }),
-              el("ul", { class: "key-value-list" }, [
-                el("li", {}, [el("span", { text: "Target Career" }), el("strong", { text: insight.target_career || "—" })]),
-                el("li", {}, [el("span", { text: "Expected Start Salary" }), el("strong", { class: "tabular", text: insight.estimated_start_salary_eur ? `€${insight.estimated_start_salary_eur}/yr` : "—" })]),
-                el("li", {}, [el("span", { text: "Sample Hiring Companies" }), el("strong", { text: (insight.sample_companies || []).join(" · ") })]),
-                el("li", {}, [el("span", { text: "Recommended Criteria" }), el("strong", { text: (res.recommended_criteria_codes || []).join(", ") })]),
-              ]),
-            ])
-          );
+          out.appendChild(tutorResultPanel(res, 20));
         } catch (err) {
           out.appendChild(el("div", { class: "alert alert-error", text: err.message }));
         }
@@ -4728,18 +4731,7 @@
             method: "POST",
             body: JSON.stringify({ prompt: promptInp.value.trim(), target_career: careerInp.value.trim() }),
           });
-          const insight = res.career_salary_insight || {};
-          out.appendChild(
-            el("div", { class: "panel", style: "margin-top:16px;" }, [
-              el("div", { class: "kicker kicker-green", text: res.message }),
-              el("ul", { class: "key-value-list" }, [
-                el("li", {}, [el("span", { text: "Target Career" }), el("strong", { text: insight.target_career || "—" })]),
-                el("li", {}, [el("span", { text: "Expected Start Salary" }), el("strong", { class: "tabular", text: insight.estimated_start_salary_eur ? `€${insight.estimated_start_salary_eur}/yr` : "—" })]),
-                el("li", {}, [el("span", { text: "Sample Hiring Companies" }), el("strong", { text: (insight.sample_companies || []).join(" · ") })]),
-                el("li", {}, [el("span", { text: "Recommended Criteria" }), el("strong", { text: (res.recommended_criteria_codes || []).join(", ") })]),
-              ]),
-            ])
-          );
+          out.appendChild(tutorResultPanel(res, 16));
         } catch (err) {
           out.appendChild(el("div", { class: "alert alert-error", text: err.message }));
         }

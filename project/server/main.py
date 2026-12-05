@@ -12,7 +12,7 @@ import requests
 
 from . import (
     admin_service,
-    ai_tutor_stub,
+    ai_tutor,
     auth,
     config,
     countries,
@@ -419,7 +419,7 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                 return
 
             if path == "/api/tutor/advice":
-                status, body = ai_tutor_stub.generate_tutor_stub_advice(conn, user, payload, lang)
+                status, body = ai_tutor.advise(conn, user, payload, lang)
                 self._send_json(status, body)
                 return
 

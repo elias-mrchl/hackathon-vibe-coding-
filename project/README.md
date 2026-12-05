@@ -65,6 +65,31 @@ python3 project/tools/build_eu_dataset.py build
 (`"20"`, `"10"`, `"100"`, `"30"`, `"de"` for the German 1-5 scale), `max_budget_eur`, `is_public`.
 The response has `results`, `total_matched` and `meta` (`home`, `notes`, `considered`).
 
+## Tutor (OpenRouter)
+
+`POST /api/tutor/advice` sends the student's question to [OpenRouter](https://openrouter.ai) and returns the advice
+plus a career insight (salary, employers, criteria worth weighting). Get a key at https://openrouter.ai/keys, then:
+
+```bash
+export OPENROUTER_API_KEY="sk-or-..."
+export OPENROUTER_MODEL="openai/gpt-4o-mini"   # optional, any model id from openrouter.ai/models
+python3 -m project.server
+```
+
+`OPENROUTER_API_KEY` is read from the process environment (the server does not load `.env` itself).
+
+| Situation | Answer |
+|-----------|--------|
+| No key, or visitor not signed in | `status: "stub"`: canned insight, no call to OpenRouter |
+| Signed in, key set | `status: "ai"` with `answer`, `career_salary_insight`, `recommended_criteria_codes` |
+| OpenRouter down, timeout, unusable reply | falls back to the stub (the cause is logged as a warning) |
+| Empty or over 2000 characters question | `400` |
+| More than 6 questions a minute or 100 a day for one account | `429` |
+
+Only the question, the optional target career, the answer language and the home country code leave the server:
+never the name or email. The model's JSON is checked field by field (salary range, at most 3 employers,
+criteria codes must exist in `criteria_definitions`) before it reaches the page.
+
 ## Suggestion algorithm
 
 1. **Candidates** - the whole register, narrowed by explicit filters only (category, countries, text,
