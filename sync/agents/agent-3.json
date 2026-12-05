@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Fix top bar, lighten landing copy, smooth scroll jank",
+  "status": "DONE",
+  "current_task": "Top bar aligned with content, landing trimmed, scroll reveal jank fixed",
   "files_touched": [
     "project/client/css/base.css project/client/js/app.js project/client/js/scroll-reveal.js project/client/js/i18n.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T19:40:08Z",
+  "updated_at": "2026-12-05T19:42:19Z",
   "tokens": {
     "input": 0,
     "output": 0,
