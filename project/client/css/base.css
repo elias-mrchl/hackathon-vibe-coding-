@@ -328,14 +328,6 @@ a:focus-visible {
   z-index: 1;
   pointer-events: none;
   user-select: none;
-  transform: translate3d(
-      var(--atlas-px, 0px),
-      calc(var(--atlas-py, 0px) + var(--hero-scroll, 0) * 32px),
-      0
-    )
-    scale(calc(1 + var(--hero-scroll, 0) * 0.045));
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
 }
 
 .hero-atlas-hud {

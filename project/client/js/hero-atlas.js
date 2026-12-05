@@ -2,8 +2,9 @@
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   function project(lon, lat) {
-    const x = 496 + (lon + 11) * 15.2;
-    const y = 542 - (lat - 35.5) * 17.3;
+    // Zoomed on Western Europe: Ireland/Iberia to the Alps, east of ~19°E falls off-canvas
+    const x = 600 + (lon + 11) * 20;
+    const y = 580 - (lat - 35.5) * 23;
     return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
   }
 
@@ -72,24 +73,24 @@
   const HUBS = [
     { id: "paris", city: "Paris", code: "FR", count: "420+", lon: 2.35, lat: 48.85, tone: "blue", featured: true },
     { id: "munich", city: "Munich", code: "DE", count: "95+", lon: 11.58, lat: 48.14, tone: "green", featured: true },
-    { id: "bologna", city: "Bologna", code: "IT", count: "110+", lon: 11.34, lat: 44.49, tone: "blue", featured: true },
+    { id: "bologna", city: "Bologna", code: "IT", count: "110+", lon: 11.34, lat: 44.49, tone: "blue" },
     { id: "amsterdam", city: "Amsterdam", code: "NL", count: "84+", lon: 4.9, lat: 52.37, tone: "green", featured: true },
-    { id: "stockholm", city: "Stockholm", code: "SE", count: "68+", lon: 18.07, lat: 59.33, tone: "blue", featured: true },
+    { id: "stockholm", city: "Stockholm", code: "SE", count: "68+", lon: 18.07, lat: 59.33, tone: "blue" },
     { id: "zurich", city: "Zurich", code: "CH", count: "52+", lon: 8.54, lat: 47.37, tone: "green", featured: true },
-    { id: "madrid", city: "Madrid", code: "ES", count: "145+", lon: -3.7, lat: 40.42, tone: "blue" },
-    { id: "vienna", city: "Vienna", code: "AT", count: "76+", lon: 16.37, lat: 48.21, tone: "green", featured: true },
-    { id: "warsaw", city: "Warsaw", code: "PL", count: "90+", lon: 21.01, lat: 52.23, tone: "blue", featured: true },
-    { id: "copenhagen", city: "Copenhagen", code: "DK", count: "48+", lon: 12.57, lat: 55.68, tone: "green", featured: true },
-    { id: "berlin", city: "Berlin", code: "DE", count: "118+", lon: 13.4, lat: 52.52, tone: "blue", featured: true },
-    { id: "lisbon", city: "Lisbon", code: "PT", count: "62+", lon: -9.14, lat: 38.72, tone: "blue" },
-    { id: "barcelona", city: "Barcelona", code: "ES", count: "88+", lon: 2.17, lat: 41.39, tone: "green" },
-    { id: "dublin", city: "Dublin", code: "IE", count: "44+", lon: -6.26, lat: 53.35, tone: "blue" },
-    { id: "london", city: "London", code: "UK", count: "190+", lon: -0.13, lat: 51.51, tone: "blue" },
+    { id: "madrid", city: "Madrid", code: "ES", count: "145+", lon: -3.7, lat: 40.42, tone: "blue", featured: true },
+    { id: "vienna", city: "Vienna", code: "AT", count: "76+", lon: 16.37, lat: 48.21, tone: "green" },
+    { id: "warsaw", city: "Warsaw", code: "PL", count: "90+", lon: 21.01, lat: 52.23, tone: "blue" },
+    { id: "copenhagen", city: "Copenhagen", code: "DK", count: "48+", lon: 12.57, lat: 55.68, tone: "green" },
+    { id: "berlin", city: "Berlin", code: "DE", count: "118+", lon: 13.4, lat: 52.52, tone: "blue" },
+    { id: "lisbon", city: "Lisbon", code: "PT", count: "62+", lon: -9.14, lat: 38.72, tone: "blue", featured: true },
+    { id: "barcelona", city: "Barcelona", code: "ES", count: "88+", lon: 2.17, lat: 41.39, tone: "green", featured: true },
+    { id: "dublin", city: "Dublin", code: "IE", count: "44+", lon: -6.26, lat: 53.35, tone: "blue", featured: true },
+    { id: "london", city: "London", code: "UK", count: "190+", lon: -0.13, lat: 51.51, tone: "blue", featured: true },
     { id: "edinburgh", city: "Edinburgh", code: "UK", count: "38+", lon: -3.19, lat: 55.95, tone: "green" },
-    { id: "lyon", city: "Lyon", code: "FR", count: "105+", lon: 4.83, lat: 45.76, tone: "green" },
+    { id: "lyon", city: "Lyon", code: "FR", count: "105+", lon: 4.83, lat: 45.76, tone: "green", featured: true },
     { id: "toulouse", city: "Toulouse", code: "FR", count: "74+", lon: 1.44, lat: 43.6, tone: "blue" },
-    { id: "leuven", city: "Leuven", code: "BE", count: "58+", lon: 4.7, lat: 50.88, tone: "blue" },
-    { id: "milan", city: "Milan", code: "IT", count: "92+", lon: 9.19, lat: 45.46, tone: "blue" },
+    { id: "leuven", city: "Leuven", code: "BE", count: "58+", lon: 4.7, lat: 50.88, tone: "blue", featured: true },
+    { id: "milan", city: "Milan", code: "IT", count: "92+", lon: 9.19, lat: 45.46, tone: "blue", featured: true },
     { id: "rome", city: "Rome", code: "IT", count: "104+", lon: 12.5, lat: 41.9, tone: "green" },
     { id: "prague", city: "Prague", code: "CZ", count: "64+", lon: 14.44, lat: 50.08, tone: "green" },
     { id: "helsinki", city: "Helsinki", code: "FI", count: "42+", lon: 24.94, lat: 60.17, tone: "green" },
@@ -330,49 +331,9 @@
       }, 2800);
     }
 
-    // Subtle pointer parallax on fine pointers only
-    let rafParallax = 0;
-    let targetPx = 0;
-    let targetPy = 0;
-    const canHover = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
-
-    function applyParallax() {
-      rafParallax = 0;
-      const px = `${targetPx.toFixed(2)}px`;
-      const py = `${targetPy.toFixed(2)}px`;
-      wrap.style.setProperty("--atlas-px", px);
-      wrap.style.setProperty("--atlas-py", py);
-      hud.style.setProperty("--atlas-px", px);
-      hud.style.setProperty("--atlas-py", py);
-    }
-
-    function onPointerMove(e) {
-      const rect = heroEl.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const nx = (e.clientX - rect.left) / rect.width - 0.5;
-      const ny = (e.clientY - rect.top) / rect.height - 0.5;
-      targetPx = Math.max(-10, Math.min(10, nx * -16));
-      targetPy = Math.max(-8, Math.min(8, ny * -12));
-      if (!rafParallax) rafParallax = requestAnimationFrame(applyParallax);
-    }
-
-    function onPointerLeave() {
-      targetPx = 0;
-      targetPy = 0;
-      if (!rafParallax) rafParallax = requestAnimationFrame(applyParallax);
-    }
-
-    if (!reduceMotion && canHover) {
-      heroEl.addEventListener("pointermove", onPointerMove, { passive: true });
-      heroEl.addEventListener("pointerleave", onPointerLeave, { passive: true });
-    }
-
     activeCleanup = function cleanup() {
       if (timerId) window.clearInterval(timerId);
-      if (rafParallax) cancelAnimationFrame(rafParallax);
       window.removeEventListener("resize", onResize);
-      heroEl.removeEventListener("pointermove", onPointerMove);
-      heroEl.removeEventListener("pointerleave", onPointerLeave);
     };
 
     return activeCleanup;
