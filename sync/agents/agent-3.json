@@ -1,8 +1,8 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Fix demo criteria seeding, add diploma/field/distance/target_cities search filtering and onboarding questions",
+  "status": "DONE",
+  "current_task": "Fixed 0% demo criteria seeding, added home_city/distance/target_cities/diplomas/fields questions and search filtering",
   "files_touched": [
     "project/server/seed_data.py",
     "project/server/criteria_service.py",
@@ -13,7 +13,7 @@
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T13:10:39Z",
+  "updated_at": "2026-12-05T13:12:06Z",
   "tokens": {
     "input": 0,
     "output": 0,
