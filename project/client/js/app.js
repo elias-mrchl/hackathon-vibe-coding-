@@ -592,9 +592,9 @@
       el("img", { src: "/assets/hero-grid.svg", alt: "", "aria-hidden": "true", class: "hero-bg" }),
       el("div", { class: "hero-vignette", "aria-hidden": "true" }),
       el("div", { class: "container hero-content" }, [
-        el("div", { class: "kicker", text: t("hero_kicker") }),
-        el("h1", { text: t("hero_title") }),
-        el("p", { class: "hero-lead measure", text: t("hero_lead") }),
+        el("div", { class: "kicker", text: t("land_kicker") }),
+        el("h1", { text: t("land_title") }),
+        el("p", { class: "hero-lead measure", text: t("land_lead") }),
         el("div", { class: "hero-cta-row" }, [
           el("a", {
             href: state.user ? "/onboarding" : "/register",
@@ -617,28 +617,36 @@
         ]),
         el("div", { class: "hero-metrics" }, [
           el("div", {}, [
-            el("span", { class: "metric-value tabular", text: t("metric_1_val") }),
-            el("span", { class: "metric-label", text: t("metric_1_lbl") }),
+            el("span", { class: "metric-value tabular", text: t("land_m1_val") }),
+            el("span", { class: "metric-label", text: t("land_m1_lbl") }),
           ]),
           el("div", {}, [
-            el("span", { class: "metric-value green tabular", text: t("metric_2_val") }),
-            el("span", { class: "metric-label", text: t("metric_2_lbl") }),
+            el("span", { class: "metric-value green tabular", text: t("land_m2_val") }),
+            el("span", { class: "metric-label", text: t("land_m2_lbl") }),
           ]),
           el("div", {}, [
-            el("span", { class: "metric-value tabular", text: t("metric_3_val") }),
-            el("span", { class: "metric-label", text: t("metric_3_lbl") }),
+            el("span", { class: "metric-value tabular", text: t("land_m3_val") }),
+            el("span", { class: "metric-label", text: t("land_m3_lbl") }),
           ]),
         ]),
       ]),
     ]);
 
-    const catList = el(
+    const featureItems = [
+      [t("land_f1_title"), t("land_f1_desc")],
+      [t("land_f2_title"), t("land_f2_desc")],
+      [t("land_f3_title"), t("land_f3_desc")],
+      [t("land_f4_title"), t("land_f4_desc")],
+      [t("land_f5_title"), t("land_f5_desc")],
+      [t("land_f6_title"), t("land_f6_desc")],
+    ];
+    const featList = el(
       "ul",
       { class: "key-value-list" },
-      state.categories.map((c) =>
+      featureItems.map(([title, desc]) =>
         el("li", {}, [
-          el("strong", { text: c.name }),
-          el("span", { class: "brand-sub", text: c.code }),
+          el("strong", { text: title }),
+          el("span", { class: "brand-sub", text: desc }),
         ])
       )
     );
@@ -646,27 +654,27 @@
     const howBand = el("section", { class: "band" }, [
       el("div", { class: "container band-split" }, [
         el("div", {}, [
-          el("div", { class: "kicker kicker-green", text: t("how_kicker") }),
-          el("h2", { style: "margin-top:8px; font-size:26px;", text: t("how_title") }),
+          el("div", { class: "kicker kicker-green", text: t("land_how_kicker") }),
+          el("h2", { style: "margin-top:8px; font-size:26px;", text: t("land_how_title") }),
           el("ol", { class: "step-list" }, [
             el("li", { class: "step-item" }, [
               el("span", { class: "step-num tabular", text: "01" }),
-              el("div", {}, [el("h3", { text: t("step_1_title") }), el("p", { text: t("step_1_desc") })]),
+              el("div", {}, [el("h3", { text: t("land_s1_title") }), el("p", { text: t("land_s1_desc") })]),
             ]),
             el("li", { class: "step-item" }, [
               el("span", { class: "step-num tabular", text: "02" }),
-              el("div", {}, [el("h3", { text: t("step_2_title") }), el("p", { text: t("step_2_desc") })]),
+              el("div", {}, [el("h3", { text: t("land_s2_title") }), el("p", { text: t("land_s2_desc") })]),
             ]),
             el("li", { class: "step-item" }, [
               el("span", { class: "step-num tabular", text: "03" }),
-              el("div", {}, [el("h3", { text: t("step_3_title") }), el("p", { text: t("step_3_desc") })]),
+              el("div", {}, [el("h3", { text: t("land_s3_title") }), el("p", { text: t("land_s3_desc") })]),
             ]),
           ]),
         ]),
         el("aside", { class: "panel" }, [
-          el("div", { class: "kicker", text: t("cat_panel_sub") }),
-          el("h3", { style: "margin-top:6px; font-size:19px;", text: t("cat_panel_title") }),
-          catList,
+          el("div", { class: "kicker", text: t("land_feat_sub") }),
+          el("h3", { style: "margin-top:6px; font-size:19px;", text: t("land_feat_title") }),
+          featList,
         ]),
       ]),
     ]);
