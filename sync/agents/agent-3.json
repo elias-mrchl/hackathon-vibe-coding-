@@ -1,15 +1,15 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Persist onboarding answers; edit them in Explore Advanced",
+  "status": "DONE",
+  "current_task": "Explore Advanced: tweak + save onboarding answers",
   "files_touched": [
     "project/client/js/app.js",
     "project/client/css/base.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T22:55:37Z",
+  "updated_at": "2026-12-05T22:57:05Z",
   "tokens": {
     "input": 0,
     "output": 0,
