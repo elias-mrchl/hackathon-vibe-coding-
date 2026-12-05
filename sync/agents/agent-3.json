@@ -1,8 +1,8 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Never-empty search + new /lookup page (quick filters + map)",
+  "status": "DONE",
+  "current_task": "New /lookup page (city+field+country with map) + never-empty search",
   "files_touched": [
     "project/client/js/app.js",
     "project/client/css/base.css",
@@ -11,7 +11,7 @@
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T22:32:42Z",
+  "updated_at": "2026-12-05T22:36:32Z",
   "tokens": {
     "input": 0,
     "output": 0,
