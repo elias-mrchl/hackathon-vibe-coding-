@@ -815,7 +815,7 @@
       resultsSlot.innerHTML = "";
       if (state.exploreTab === "parcoursup") {
         try {
-          const data = await api.request(`/api/gov/parcoursup?limit=12&q=${encodeURIComponent(qInp.value.trim())}`);
+          const data = await api.request(`/api/gov/parcoursup?limit=100&q=${encodeURIComponent(qInp.value.trim())}`);
           const recs = data.results || [];
           if (recs.length === 0) {
             resultsSlot.appendChild(el("div", { class: "alert alert-info", text: t("no_results") }));
