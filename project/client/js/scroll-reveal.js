@@ -54,16 +54,32 @@
     });
   }
 
-  function setInitialState(el, vh) {
-    const rect = el.getBoundingClientRect();
-    el.classList.remove("is-in-view", "is-above", "is-below");
-    if (rect.top < vh - 20 && rect.bottom > 20) {
-      el.classList.add("is-in-view");
-    } else if (rect.bottom <= 20) {
-      el.classList.add("is-above");
-    } else {
-      el.classList.add("is-below");
+  // Layout position ignoring CSS transforms: the reveal offsets (48-64px) must not
+  // feed back into the in-view test, or elements pop late and flicker at the edges.
+  function layoutTop(el) {
+    let y = 0;
+    let node = el;
+    while (node) {
+      y += node.offsetTop;
+      node = node.offsetParent;
     }
+    return y;
+  }
+
+  function classify(el, vh, scrollY) {
+    const top = layoutTop(el) - scrollY;
+    const bottom = top + el.offsetHeight;
+    const wasIn = el.classList.contains("is-in-view");
+    // Hysteresis: enter a bit inside the viewport, leave only once fully out
+    const inView = wasIn ? top < vh && bottom > 0 : top < vh - 40 && bottom > 40;
+    const next = inView ? "is-in-view" : bottom <= 40 ? "is-above" : "is-below";
+    if (el.classList.contains(next)) return;
+    el.classList.remove("is-in-view", "is-above", "is-below");
+    el.classList.add(next);
+  }
+
+  function setInitialState(el, vh) {
+    classify(el, vh, window.scrollY);
   }
 
   function updateHeroScroll() {
@@ -75,21 +91,8 @@
 
   function syncScrollEdges() {
     const vh = window.innerHeight || 800;
-    const atTop = window.scrollY <= 6;
-    const atBottom = window.scrollY + vh >= document.documentElement.scrollHeight - 12;
-
-    if (atTop || atBottom) {
-      tracked.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        if (atTop && rect.top < vh - 16 && rect.bottom > 0) {
-          el.classList.remove("is-above", "is-below");
-          el.classList.add("is-in-view");
-        } else if (atBottom && rect.bottom > 16 && rect.top < vh) {
-          el.classList.remove("is-above", "is-below");
-          el.classList.add("is-in-view");
-        }
-      });
-    }
+    const scrollY = window.scrollY;
+    tracked.forEach((el) => classify(el, vh, scrollY));
     updateHeroScroll();
   }
 
@@ -120,39 +123,6 @@
 
     const vh = window.innerHeight || 800;
     tracked.forEach((el) => setInitialState(el, vh));
-
-    if ("IntersectionObserver" in window && tracked.length > 0) {
-      observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            const target = entry.target;
-            if (entry.isIntersecting) {
-              target.classList.remove("is-above", "is-below");
-              target.classList.add("is-in-view");
-              return;
-            }
-            const topEdge = entry.rootBounds ? entry.rootBounds.top : 28;
-            target.classList.remove("is-in-view", "is-above", "is-below");
-            if (entry.boundingClientRect.top < topEdge) {
-              target.classList.add("is-above");
-            } else {
-              target.classList.add("is-below");
-            }
-          });
-        },
-        {
-          root: null,
-          rootMargin: "-28px 0px -28px 0px",
-          threshold: 0.01,
-        }
-      );
-
-      // Defer observation by one frame so initial above-fold items do not flash on route switch
-      requestAnimationFrame(() => {
-        if (!observer) return;
-        tracked.forEach((el) => observer.observe(el));
-      });
-    }
 
     function onScroll() {
       if (scrollRaf) return;
