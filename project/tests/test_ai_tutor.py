@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest import mock
 from urllib.error import HTTPError
@@ -57,6 +58,9 @@ class TutorTest(unittest.TestCase):
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
         cls.count = 0
+
+    def setUp(self) -> None:
+        ai_tutor.benched_until.clear()
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -115,7 +119,7 @@ class TutorTest(unittest.TestCase):
         self.assertEqual(insight["sample_companies"], ["ASML", "Adyen", "Booking.com"])
 
         args, kwargs = post.call_args
-        self.assertEqual(args[0], ai_tutor.GEMINI_URL.format(model=config.GEMINI_MODEL))
+        self.assertEqual(args[0], ai_tutor.GEMINI_URL.format(model=config.GEMINI_MODELS[0]))
         self.assertNotIn("test-gemini-key", args[0])
         self.assertEqual(kwargs["headers"], {"x-goog-api-key": "test-gemini-key"})
         sent = kwargs["json"]
@@ -163,6 +167,50 @@ class TutorTest(unittest.TestCase):
                 status, body = self._ask(self._user(), prompt="Fallback please")
             self.assertEqual((status, body["status"]), (200, "stub"), failure)
 
+    def test_next_model_answers_when_the_first_is_overloaded(self) -> None:
+        for first in (FakeResponse(status=503), FakeResponse(status=429), FakeResponse(status=404), requests.Timeout("slow")):
+            ai_tutor.benched_until.clear()
+            replies = [first, reply(GOOD_REPLY)]
+            with mock.patch.dict(os.environ, KEY), mock.patch(POST, side_effect=replies) as post:
+                status, body = self._ask(self._user())
+            self.assertEqual((status, body["status"], post.call_count), (200, "ai", 2), first)
+            urls = [call.args[0] for call in post.call_args_list]
+            self.assertIn(config.GEMINI_MODELS[0], urls[0])
+            self.assertIn(config.GEMINI_MODELS[1], urls[1])
+
+    def test_failed_model_is_skipped_for_the_next_questions(self) -> None:
+        token = self._user()
+        with mock.patch.dict(os.environ, KEY), mock.patch(POST, side_effect=[FakeResponse(status=503), reply(GOOD_REPLY)]):
+            self._ask(token)
+        with mock.patch.dict(os.environ, KEY), mock.patch(POST, return_value=reply(GOOD_REPLY)) as post:
+            status, body = self._ask(token)
+        self.assertEqual((status, body["status"], post.call_count), (200, "ai", 1))
+        self.assertIn(config.GEMINI_MODELS[1], post.call_args.args[0])
+        # Once the minute is over the first model is tried again.
+        ai_tutor.benched_until[config.GEMINI_MODELS[0]] = 0
+        with mock.patch.dict(os.environ, KEY), mock.patch(POST, return_value=reply(GOOD_REPLY)) as post:
+            self._ask(self._user())
+        self.assertIn(config.GEMINI_MODELS[0], post.call_args.args[0])
+
+    def test_when_every_model_is_benched_they_are_all_tried_again(self) -> None:
+        for name in config.GEMINI_MODELS:
+            ai_tutor.benched_until[name] = time.monotonic() + 3600
+        with mock.patch.dict(os.environ, KEY), mock.patch(POST, return_value=reply(GOOD_REPLY)) as post:
+            status, body = self._ask(self._user())
+        self.assertEqual((status, body["status"]), (200, "ai"))
+        self.assertIn(config.GEMINI_MODELS[0], post.call_args.args[0])
+
+    def test_bad_key_or_request_does_not_try_other_models(self) -> None:
+        for status_code in (400, 401, 403):
+            with mock.patch.dict(os.environ, KEY), mock.patch(POST, return_value=FakeResponse(status=status_code)) as post:
+                status, body = self._ask(self._user())
+            self.assertEqual((status, body["status"], post.call_count), (200, "stub", 1), status_code)
+
+    def test_every_model_down_falls_back_to_stub(self) -> None:
+        with mock.patch.dict(os.environ, KEY), mock.patch(POST, return_value=FakeResponse(status=503)) as post:
+            status, body = self._ask(self._user())
+        self.assertEqual((status, body["status"], post.call_count), (200, "stub", len(config.GEMINI_MODELS)))
+
     def test_bad_questions_are_rejected_before_any_call(self) -> None:
         token = self._user()
         with mock.patch.dict(os.environ, KEY), mock.patch(POST) as post:
@@ -179,6 +227,14 @@ class TutorTest(unittest.TestCase):
             self.assertEqual(self._ask(token)[0], 429)
             self.assertEqual(post.call_count, per_minute)
             self.assertEqual(self._ask(self._user())[0], 200)
+
+
+class ModelListTest(unittest.TestCase):
+    def test_comma_separated_list_ignores_blanks_and_defaults_when_empty(self) -> None:
+        self.assertEqual(config.parse_models("a, b ,,c"), ("a", "b", "c"))
+        self.assertEqual(config.parse_models("solo"), ("solo",))
+        for blank in ("", "  ", " , "):
+            self.assertEqual(config.parse_models(blank), config.DEFAULT_GEMINI_MODELS)
 
 
 class ReplyCheckTest(unittest.TestCase):

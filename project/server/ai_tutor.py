@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import sqlite3
+import time
 from typing import Any, Mapping, Optional
 
 import requests
@@ -18,6 +19,9 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:ge
 MAX_QUESTION_CHARS = 2000
 # (window in seconds, max questions per user): the API key is ours, so cap what one account can spend.
 RATE_LIMITS = ((60, 6), (86400, 100))
+# A model that just failed is skipped for a minute, so one overloaded model does not add its timeout to every question.
+BENCH_SECONDS = 60
+benched_until: dict[str, float] = {}
 
 SYSTEM_PROMPT = """You are the study-orientation tutor of UniSup, a platform that helps students choose a university in Europe.
 Answer in the language with ISO 639-1 code "{lang}", in under 150 words, with concrete and practical advice.
@@ -86,28 +90,39 @@ def home_country(user: Mapping[str, Any]) -> str:
 
 
 def ask_gemini(key: str, system: str, question: str) -> str:
-    # The key goes in a header, not the URL: requests puts the URL in its error messages, which we log.
-    resp = requests.post(
-        GEMINI_URL.format(model=config.GEMINI_MODEL),
-        headers={"x-goog-api-key": key},
-        json={
-            "systemInstruction": {"parts": [{"text": system}]},
-            "contents": [{"role": "user", "parts": [{"text": question}]}],
-            "generationConfig": {
-                "responseMimeType": "application/json",
-                "maxOutputTokens": 1024,
-                "temperature": 0.4,
-                # Without this the model "thinks" first: about 10 s more and the tutor does not need it.
-                "thinkingConfig": {"thinkingBudget": 0},
-            },
+    body = {
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": question}]}],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "maxOutputTokens": 1024,
+            "temperature": 0.4,
+            # Without this the model "thinks" first: about 10 s more and the tutor does not need it.
+            "thinkingConfig": {"thinkingBudget": 0},
         },
-        timeout=(5, 30),
-    )
-    if resp.status_code >= 400:
-        # Google's error text says what is wrong (retired model, API off), so keep it in the log.
-        raise requests.HTTPError(f"HTTP {resp.status_code} {resp.text[:200]}")
-    parts = resp.json()["candidates"][0]["content"]["parts"]
-    return "".join(part.get("text", "") for part in parts)
+    }
+    now = time.monotonic()
+    models = [m for m in config.GEMINI_MODELS if benched_until.get(m, 0) <= now] or list(config.GEMINI_MODELS)
+    for model in models:
+        try:
+            # The key goes in a header, not the URL: requests puts the URL in its error messages, which we log.
+            resp = requests.post(
+                GEMINI_URL.format(model=model), headers={"x-goog-api-key": key}, json=body, timeout=(5, 12)
+            )
+        except requests.RequestException as exc:
+            log.warning("tutor: %s unreachable (%s), trying the next model", model, type(exc).__name__)
+            benched_until[model] = time.monotonic() + BENCH_SECONDS
+            continue
+        if resp.status_code in (404, 429) or resp.status_code >= 500:
+            log.warning("tutor: %s answered HTTP %s, trying the next model", model, resp.status_code)
+            benched_until[model] = time.monotonic() + BENCH_SECONDS
+            continue
+        if resp.status_code >= 400:
+            # Bad key or bad request: another model would fail the same way. Google's text says what is wrong.
+            raise requests.HTTPError(f"HTTP {resp.status_code} {resp.text[:200]}")
+        parts = resp.json()["candidates"][0]["content"]["parts"]
+        return "".join(part.get("text", "") for part in parts)
+    raise requests.ConnectionError("no Gemini model answered")
 
 
 def parse_reply(text: str) -> dict[str, Any]:

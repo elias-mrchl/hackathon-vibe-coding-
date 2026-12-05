@@ -72,9 +72,13 @@ plus a career insight (salary, employers, criteria worth weighting). Get a key a
 
 ```bash
 export GEMINI_API_KEY="..."
-export GEMINI_MODEL="gemini-flash-latest"   # optional, this is the default
 python3 -m project.server
 ```
+
+Models are tried in order and the next one answers when a model is overloaded (503, 429), retired (404) or too slow.
+The default list is `gemini-flash-latest,gemini-3.5-flash,gemini-3.1-flash-lite`; override it with
+`export GEMINI_MODEL="model-a,model-b"`. A bad key or a malformed request (401, 403, 400) stops at once: another model
+would fail the same way.
 
 `GEMINI_API_KEY` is read from the process environment (the server does not load `.env` itself).
 `gemini-flash-latest` follows Google's current flash model; pinned ids such as `gemini-2.5-flash` get retired
