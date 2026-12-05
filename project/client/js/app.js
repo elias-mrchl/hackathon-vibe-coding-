@@ -132,6 +132,257 @@
     return node;
   }
 
+  let activeLangDropdown = null;
+
+  function closeOpenLangDropdown() {
+    if (activeLangDropdown) {
+      activeLangDropdown.close();
+      activeLangDropdown = null;
+    }
+  }
+
+  function svgChevronDown() {
+    const ns = "http://www.w3.org/2000/svg";
+    const s = document.createElementNS(ns, "svg");
+    s.setAttribute("width", "16");
+    s.setAttribute("height", "16");
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("fill", "none");
+    s.setAttribute("stroke", "currentColor");
+    s.setAttribute("stroke-width", "2.2");
+    s.setAttribute("stroke-linecap", "round");
+    s.setAttribute("stroke-linejoin", "round");
+    s.setAttribute("class", "lang-dd-chevron");
+    s.setAttribute("aria-hidden", "true");
+    const p = document.createElementNS(ns, "polyline");
+    p.setAttribute("points", "6 9 12 15 18 9");
+    s.appendChild(p);
+    return s;
+  }
+
+  function createLangDropdown({ id, value, compact = false, ariaLabel = "", onChange = null }) {
+    const langs = window.UNISUP_EU_LANGS || [
+      { code: "en", label: "EN · English" },
+      { code: "fr", label: "FR · Français" },
+    ];
+    let selectedCode = langs.some((l) => l.code === value) ? value : langs[0].code;
+    let isOpen = false;
+    let filtered = langs.slice();
+    let highlightIdx = -1;
+
+    const findLabel = (code) => (langs.find((l) => l.code === code) || langs[0]).label;
+
+    const wrap = el("div", { class: `lang-dd${compact ? " lang-dd-compact" : ""}` });
+    const labelSpan = el("span", { class: "lang-dd-label", text: findLabel(selectedCode) });
+    const trigger = el(
+      "button",
+      {
+        id,
+        type: "button",
+        class: "lang-dd-trigger",
+        "aria-haspopup": "listbox",
+        "aria-expanded": "false",
+        "aria-label": ariaLabel || null,
+      },
+      [labelSpan, svgChevronDown()]
+    );
+
+    const searchInp = el("input", {
+      type: "text",
+      class: "lang-dd-search",
+      placeholder: api.getLang() === "fr" ? "Rechercher une langue..." : "Search language...",
+      autocapitalize: "none",
+      autocorrect: "off",
+      autocomplete: "off",
+      spellcheck: "false",
+      "aria-label": "Filter languages",
+    });
+    const listEl = el("div", { class: "lang-dd-list", role: "listbox" });
+    const menu = el("div", { class: "lang-dd-menu", hidden: true }, [
+      el("div", { class: "lang-dd-search-wrap" }, searchInp),
+      listEl,
+    ]);
+
+    function setValue(code, notify = false) {
+      if (!langs.some((l) => l.code === code)) return;
+      const changed = code !== selectedCode;
+      selectedCode = code;
+      labelSpan.textContent = findLabel(code);
+      if (notify && changed && typeof onChange === "function") {
+        onChange(selectedCode);
+      }
+    }
+
+    function renderOptions() {
+      const q = searchInp.value.trim().toLowerCase();
+      filtered = q
+        ? langs.filter((l) => l.label.toLowerCase().includes(q) || l.code.toLowerCase().includes(q))
+        : langs.slice();
+      listEl.innerHTML = "";
+
+      if (filtered.length === 0) {
+        listEl.appendChild(
+          el("div", {
+            class: "lang-dd-empty",
+            text: api.getLang() === "fr" ? "Aucune langue trouvée" : "No language found",
+          })
+        );
+        return;
+      }
+
+      if (highlightIdx >= filtered.length) highlightIdx = filtered.length - 1;
+      filtered.forEach((item, idx) => {
+        const isSel = item.code === selectedCode;
+        const optBtn = el(
+          "button",
+          {
+            type: "button",
+            role: "option",
+            class: `lang-dd-option${isSel ? " is-selected" : ""}${idx === highlightIdx ? " is-highlighted" : ""}`,
+            "aria-selected": String(isSel),
+            "data-code": item.code,
+            onClick: (e) => {
+              e.stopPropagation();
+              close();
+              setValue(item.code, true);
+              trigger.focus({ preventScroll: true });
+            },
+          },
+          [el("span", { text: item.label })]
+        );
+        listEl.appendChild(optBtn);
+      });
+    }
+
+    function scrollHighlightedIntoView() {
+      const target =
+        listEl.querySelector(".lang-dd-option.is-highlighted") ||
+        listEl.querySelector(".lang-dd-option.is-selected");
+      if (target) target.scrollIntoView({ block: "nearest" });
+    }
+
+    function open() {
+      if (isOpen) return;
+      closeOpenLangDropdown();
+      isOpen = true;
+      activeLangDropdown = controller;
+
+      const rect = trigger.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      wrap.classList.toggle("open-up", spaceBelow < 290 && spaceAbove > spaceBelow);
+      wrap.classList.add("is-open");
+      trigger.setAttribute("aria-expanded", "true");
+
+      searchInp.value = "";
+      searchInp.placeholder = api.getLang() === "fr" ? "Rechercher une langue..." : "Search language...";
+      highlightIdx = langs.findIndex((l) => l.code === selectedCode);
+      renderOptions();
+      menu.hidden = false;
+
+      requestAnimationFrame(() => {
+        scrollHighlightedIntoView();
+        if (window.matchMedia("(pointer: fine)").matches) {
+          searchInp.focus({ preventScroll: true });
+        }
+      });
+    }
+
+    function close() {
+      if (!isOpen) return;
+      isOpen = false;
+      menu.hidden = true;
+      wrap.classList.remove("is-open", "open-up");
+      trigger.setAttribute("aria-expanded", "false");
+      if (activeLangDropdown === controller) {
+        activeLangDropdown = null;
+      }
+    }
+
+    function moveHighlight(delta) {
+      if (filtered.length === 0) return;
+      highlightIdx = (highlightIdx + delta + filtered.length) % filtered.length;
+      renderOptions();
+      scrollHighlightedIntoView();
+    }
+
+    function handleKeyNav(e) {
+      if (!isOpen) {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === " ") {
+          e.preventDefault();
+          open();
+        }
+        return;
+      }
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        moveHighlight(1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        moveHighlight(-1);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        highlightIdx = 0;
+        renderOptions();
+        scrollHighlightedIntoView();
+      } else if (e.key === "End") {
+        e.preventDefault();
+        highlightIdx = Math.max(0, filtered.length - 1);
+        renderOptions();
+        scrollHighlightedIntoView();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const pick = filtered[Math.max(0, highlightIdx)];
+        if (pick) {
+          close();
+          setValue(pick.code, true);
+          trigger.focus({ preventScroll: true });
+        }
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+        trigger.focus({ preventScroll: true });
+      }
+    }
+
+    trigger.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (isOpen) close();
+      else open();
+    });
+    trigger.addEventListener("keydown", handleKeyNav);
+
+    searchInp.addEventListener("input", () => {
+      highlightIdx = 0;
+      renderOptions();
+    });
+    searchInp.addEventListener("keydown", handleKeyNav);
+    menu.addEventListener("click", (e) => e.stopPropagation());
+
+    Object.defineProperty(trigger, "value", {
+      get: () => selectedCode,
+      set: (next) => setValue(next, false),
+      configurable: true,
+    });
+
+    wrap.append(trigger, menu);
+    const controller = {
+      el: wrap,
+      trigger,
+      open,
+      close,
+      get value() {
+        return selectedCode;
+      },
+      set value(next) {
+        setValue(next, false);
+      },
+      contains: (target) => wrap.contains(target),
+    };
+    return controller;
+  }
+
   function updateHeader() {
     const path = window.location.pathname || "/";
     document.querySelectorAll(".nav-link, .drawer-link").forEach((a) => {
@@ -456,16 +707,11 @@
     const passInp = el("input", { id: "reg-pass", type: "password", minlength: "6", required: true });
     const countryInp = el("input", { id: "reg-country", type: "text", maxlength: "3", placeholder: "FR" });
     const cityInp = el("input", { id: "reg-city", type: "text", placeholder: "Lille" });
-    const langs = window.UNISUP_EU_LANGS || [
-      { code: "en", label: "English (EN)" },
-      { code: "fr", label: "Français (FR)" },
-    ];
-    const langSel = el(
-      "select",
-      { id: "reg-lang" },
-      langs.map((l) => el("option", { value: l.code, text: l.label }))
-    );
-    langSel.value = api.getLang();
+    const langSel = createLangDropdown({
+      id: "reg-lang",
+      value: api.getLang(),
+      ariaLabel: t("pref_lang"),
+    });
 
     const form = el("form", {
       class: "form-grid",
@@ -501,7 +747,7 @@
         el("div", { class: "field" }, [el("label", { for: "reg-country", text: t("home_country") }), countryInp]),
         el("div", { class: "field" }, [el("label", { for: "reg-city", text: t("home_city") }), cityInp]),
       ]),
-      el("div", { class: "field" }, [el("label", { for: "reg-lang", text: t("pref_lang") }), langSel]),
+      el("div", { class: "field" }, [el("label", { for: "reg-lang", text: t("pref_lang") }), langSel.el]),
       el("button", { type: "submit", class: "btn btn-green", text: t("reg_submit") }),
     ]);
 
@@ -2519,6 +2765,7 @@
   }
 
   function renderRoute() {
+    closeOpenLangDropdown();
     updateHeader();
     const root = document.getElementById("main-content");
     root.innerHTML = "";
@@ -2639,8 +2886,17 @@
     if (scrim) scrim.addEventListener("click", closeDrawer);
     if (drawerLogout) drawerLogout.addEventListener("click", performLogout);
 
+    document.addEventListener("pointerdown", (e) => {
+      if (!activeLangDropdown) return;
+      if (activeLangDropdown.contains(e.target)) return;
+      const lbl = e.target.closest && e.target.closest("label[for]");
+      if (lbl && lbl.getAttribute("for") === activeLangDropdown.trigger.id) return;
+      closeOpenLangDropdown();
+    });
+
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        closeOpenLangDropdown();
         closeDrawer();
         const modal = document.getElementById("uni-detail-modal");
         if (modal) modal.remove();
@@ -2649,7 +2905,7 @@
       if (e.key === "Enter" && !e.defaultPrevented && window.location.pathname === "/onboarding" && !state.onboarding.done) {
         const drawerOpen = !document.getElementById("nav-drawer")?.hidden;
         const modalOpen = Boolean(document.getElementById("uni-detail-modal"));
-        if (drawerOpen || modalOpen) return;
+        if (drawerOpen || modalOpen || activeLangDropdown) return;
         const tag = document.activeElement?.tagName;
         if (tag === "BUTTON" || tag === "A") return;
         if (typeof window._obAdvanceHandler === "function") {
@@ -2659,14 +2915,20 @@
       }
     });
 
-    const langSelect = document.getElementById("lang-select");
-    if (langSelect) {
-      langSelect.value = api.getLang();
-      langSelect.addEventListener("change", async () => {
-        api.setLang(langSelect.value);
-        await loadMetadata();
-        renderRoute();
+    const nativeLangSelect = document.getElementById("lang-select");
+    if (nativeLangSelect) {
+      const headerLangDd = createLangDropdown({
+        id: "lang-select",
+        value: api.getLang(),
+        compact: true,
+        ariaLabel: nativeLangSelect.getAttribute("aria-label") || "Language",
+        onChange: async (code) => {
+          api.setLang(code);
+          await loadMetadata();
+          renderRoute();
+        },
       });
+      nativeLangSelect.replaceWith(headerLangDd.el);
     }
 
     window.addEventListener("popstate", renderRoute);
