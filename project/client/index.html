@@ -13,15 +13,16 @@
   <link rel="preload" as="image" href="/assets/hero-grid.svg" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <script>
     (function () {
       try {
-        var savedTheme = localStorage.getItem("unisup_theme") === "light" ? "light" : "dark";
-        document.documentElement.setAttribute("data-theme", savedTheme);
-        document.documentElement.style.colorScheme = savedTheme;
-        if (localStorage.getItem("unisup_motion") === "off") document.documentElement.setAttribute("data-motion", "off");
+        var savedTheme = localStorage.getItem("unisup_theme");
+        if (savedTheme === "dark" || savedTheme === "light") {
+          document.documentElement.setAttribute("data-theme", savedTheme);
+          document.documentElement.style.colorScheme = savedTheme;
+        }
       } catch (e) {}
     })();
   </script>
@@ -29,7 +30,6 @@
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/mobile.css">
   <link rel="stylesheet" href="/css/school.css">
-  <link rel="stylesheet" href="/css/brand.css">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -94,7 +94,6 @@
             <line x1="3" y1="12" x2="21" y2="12"></line>
             <line x1="3" y1="18" x2="21" y2="18"></line>
           </svg>
-          <span class="menu-label" data-i18n="menu_title">Menu</span>
         </button>
       </div>
     </div>
@@ -220,6 +219,5 @@
   <script src="/js/school-i18n.js"></script>
   <script src="/js/school.js"></script>
   <script src="/js/mobile.js"></script>
-  <script src="/js/brand.js"></script>
 </body>
 </html>

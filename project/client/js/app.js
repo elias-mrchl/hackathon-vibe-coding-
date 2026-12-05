@@ -3826,7 +3826,6 @@
         entry_style: [],
         class_env: [],
         loc_vibe: [],
-        transport_modes: [],
       };
       if (!src) return base;
       Object.keys(base).forEach((k) => {
