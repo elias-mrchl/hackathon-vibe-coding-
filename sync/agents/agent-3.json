@@ -1,10 +1,23 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IDLE",
-  "current_task": "En attente du lancement officiel (Samedi 09h30)",
-  "files_touched": [],
+  "status": "IN_PROGRESS",
+  "current_task": "Download and sync Parcoursup API data into SQLite DB",
+  "files_touched": [
+    "project/server/schema.sql",
+    "project/server/gov_api_service.py",
+    "project/server/main.py",
+    "project/server/university_service.py",
+    "project/tests/test_gov_api.py"
+  ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-11-23T17:09:59Z"
+  "updated_at": "2026-12-05T12:13:17Z",
+  "tokens": {
+    "input": 0,
+    "output": 0,
+    "total": 0,
+    "calls": 0,
+    "estimated_cost_usd": 0.0
+  }
 }
