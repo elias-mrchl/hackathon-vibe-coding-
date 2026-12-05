@@ -77,3 +77,14 @@ The response has `results`, `total_matched` and `meta` (`home`, `notes`, `consid
      demotes (but never hides) schools with an admission probability under 30 %;
    * estimated tuition is only rejected by a budget when it exceeds the budget by more than 25 %.
 5. Hard filters are applied once and reported in `meta`, never silently relaxed.
+
+## Phone layout
+
+`client/css/mobile.css` (loaded after `theme.css`) and `client/js/mobile.js` make every page usable on a phone:
+
+* below 768 px the result tables turn into one card per row; `mobile.js` copies each column title onto its
+  cells (`data-label`) because the cards need it;
+* touch targets are at least 44 px, form fields are 16 px so iOS Safari does not zoom on focus;
+* the header keeps brand, call to action and menu on one row (language and sign-in live in the drawer);
+* the university detail opens as a bottom sheet; in the explorer, running a search or switching tab scrolls to the results;
+* desktop and tablet layouts are unchanged. Pinch zoom stays enabled.
