@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Installed 5 Antigravity skills into ~/.claude/skills",
+  "status": "IN_PROGRESS",
+  "current_task": "Shift landing hero content further left on wide screens",
   "files_touched": [
-    "~/.claude/skills"
+    "project/client/css/base.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T19:26:06Z",
+  "updated_at": "2026-12-05T19:28:02Z",
   "tokens": {
     "input": 0,
     "output": 0,
