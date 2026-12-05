@@ -71,7 +71,9 @@ class UniSupApiTest(unittest.TestCase):
         self.assertIn('id="drawer-theme-dark"', html)
         self.assertIn('id="drawer-lang-slot"', html)
         self.assertIn('data-route="/tutor"', html)
-        self.assertNotIn("nav_tutor", html)
+        self.assertIn('data-i18n="nav_tutor"', html)
+        self.assertLess(html.index('data-i18n="nav_explore"'), html.index('data-i18n="nav_tutor"'))
+        self.assertLess(html.index('data-i18n="nav_tutor"'), html.index('data-i18n="nav_account"'))
 
         for route in ("/login", "/register", "/onboarding", "/account", "/explore", "/tutor"):
             r_status, r_html = self._req(route)
