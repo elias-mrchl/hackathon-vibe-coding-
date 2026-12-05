@@ -2879,8 +2879,10 @@
         keepStamp,
         passStamp,
         el("div", { class: "ob-swipe-body" }, [
-          el("div", { class: "ob-swipe-icon-badge" }, icon(OPTION_ICONS[opt.value] || QUESTION_ICONS[q.key] || "compass", 20)),
-          el("div", { class: "ob-swipe-option-label", text: opt.label }),
+          el("div", { class: "ob-swipe-title-row" }, [
+            el("div", { class: "ob-swipe-icon-badge" }, icon(OPTION_ICONS[opt.value] || QUESTION_ICONS[q.key] || "compass", 20)),
+            el("div", { class: "ob-swipe-option-label", text: opt.label }),
+          ]),
           opt.sub ? el("div", { class: "ob-swipe-option-sub", text: opt.sub }) : null,
         ].filter(Boolean)),
         el("div", { class: "ob-swipe-hint", text: t("onb_swipe_hint") }),
@@ -3072,12 +3074,10 @@
               el("div", { class: "ob-progress-track" }, progressFill),
             ]),
             el("div", { class: "ob-swipe-header" }, [
+              el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
               el("div", { class: "ob-q-head" }, [
-                el("span", { class: "ob-q-icon" }, icon(QUESTION_ICONS[q.key] || "compass", 22)),
-                el("div", { class: "ob-q-head-text" }, [
-                  el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
-                  el("h1", { class: "ob-q-title", text: q.title }),
-                ]),
+                el("span", { class: "ob-q-icon" }, icon(QUESTION_ICONS[q.key] || "compass", 20)),
+                el("h1", { class: "ob-q-title", text: q.title }),
               ]),
               el("p", { class: "ob-q-desc", text: q.desc }),
               el("div", { class: "ob-swipe-meta" }, [
@@ -3156,12 +3156,10 @@
 
     const animClass = ob.dir === "prev" ? "anim-prev" : ob.dir === "next" ? "anim-next" : "";
     const card = el("div", { class: `ob-card ${animClass}`.trim() }, [
+      el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
       el("div", { class: "ob-q-head" }, [
-        el("span", { class: "ob-q-icon" }, icon(QUESTION_ICONS[q.key] || "compass", 22)),
-        el("div", { class: "ob-q-head-text" }, [
-          el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
-          el("h1", { class: "ob-q-title", text: q.title }),
-        ]),
+        el("span", { class: "ob-q-icon" }, icon(QUESTION_ICONS[q.key] || "compass", 20)),
+        el("h1", { class: "ob-q-title", text: q.title }),
       ]),
       el("p", { class: "ob-q-desc", text: q.desc }),
       bodyControl,
