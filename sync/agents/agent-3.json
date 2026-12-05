@@ -1,15 +1,15 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Reapplied landing scroll fix on new main (overflow clip, footer phantom height, reveal layout thrash)",
+  "status": "IN_PROGRESS",
+  "current_task": "Redesign /account page styling",
   "files_touched": [
-    "project/client/css/base.css",
-    "project/client/js/scroll-reveal.js"
+    "project/client/css/brand.css",
+    "project/client/js/app.js (renderAccount markup only)"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T20:30:45Z",
+  "updated_at": "2026-12-05T20:33:21Z",
   "tokens": {
     "input": 0,
     "output": 0,
