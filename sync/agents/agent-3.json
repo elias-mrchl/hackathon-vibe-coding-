@@ -1,8 +1,8 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Merge Lookup into Explore with Normal/Advanced toggle",
+  "status": "DONE",
+  "current_task": "Explore: Normal/Advanced switch replaces separate Lookup page",
   "files_touched": [
     "project/client/js/app.js",
     "project/client/index.html",
@@ -10,7 +10,7 @@
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T22:42:11Z",
+  "updated_at": "2026-12-05T22:43:01Z",
   "tokens": {
     "input": 0,
     "output": 0,
