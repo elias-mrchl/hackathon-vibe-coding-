@@ -21,7 +21,6 @@ venv/
 env/
 
 # Environnement & secrets
-.env
 .env.local
 .env.*.local
 *.pem
