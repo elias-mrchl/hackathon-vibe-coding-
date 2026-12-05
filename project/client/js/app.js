@@ -479,6 +479,9 @@
     document.querySelectorAll("[data-i18n]").forEach((node) => {
       node.textContent = t(node.getAttribute("data-i18n"));
     });
+    if (dOnb) {
+      dOnb.textContent = `${dOnb.textContent} (dev)`;
+    }
 
     const navAcc = document.getElementById("nav-account-link");
     if (navAcc) navAcc.hidden = !signedIn;
