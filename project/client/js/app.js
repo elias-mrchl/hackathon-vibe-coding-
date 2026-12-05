@@ -802,11 +802,41 @@
       ]),
     ]);
 
+    const faqItems = [
+      [t("land_faq_q1"), t("land_faq_a1")],
+      [t("land_faq_q2"), t("land_faq_a2")],
+      [t("land_faq_q3"), t("land_faq_a3")],
+      [t("land_faq_q4"), t("land_faq_a4")],
+      [t("land_faq_q5"), t("land_faq_a5")],
+      [t("land_faq_q6"), t("land_faq_a6")],
+    ];
+
+    const faqBand = el("section", { class: "band band-faq", "aria-labelledby": "faq-heading" }, [
+      el("div", { class: "container" }, [
+        el("div", { class: "faq-header", "data-reveal": "up" }, [
+          el("div", { class: "kicker", text: t("land_faq_kicker") }),
+          el("h2", { id: "faq-heading", style: "margin-top:8px; font-size:26px;", text: t("land_faq_title") }),
+        ]),
+        el("div", { class: "faq-list", "data-reveal": "up", "data-reveal-delay": "1" }, faqItems.map(([q, a]) =>
+          el("details", { class: "faq-item" }, [
+            el("summary", { class: "faq-summary" }, [
+              el("span", { class: "faq-chevron", "aria-hidden": "true" }, svgIcon([["polyline", { points: "6 9 12 15 18 9" }]], 16, 2)),
+              el("span", { text: q }),
+            ]),
+            el("div", { class: "faq-answer" }, [
+              el("p", { text: a }),
+            ]),
+          ])
+        )),
+      ]),
+    ]);
+
     root.appendChild(hero);
     root.appendChild(howBand);
     root.appendChild(featuresBand);
     root.appendChild(whyBand);
     root.appendChild(ctaBand);
+    root.appendChild(faqBand);
 
     if (window.UniSupHeroAtlas) {
       window.UniSupHeroAtlas.mount(hero);
