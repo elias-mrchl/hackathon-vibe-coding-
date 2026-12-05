@@ -2,13 +2,13 @@
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
   "status": "IN_PROGRESS",
-  "current_task": "Adaptive onboarding without repeat questions and hard location enforcement",
+  "current_task": "Install Antigravity skills into Claude Code user skills",
   "files_touched": [
-    "project/server/schema.sql project/server/auth.py project/server/criteria_service.py project/server/search_bridge.py project/client/js/app.js project/tests/test_api.py"
+    "~/.claude/skills"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T13:42:42Z",
+  "updated_at": "2026-12-05T19:25:50Z",
   "tokens": {
     "input": 0,
     "output": 0,
