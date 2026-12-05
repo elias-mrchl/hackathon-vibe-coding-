@@ -711,7 +711,7 @@
     return s;
   }
 
-  function passwordField(id, passInp) {
+  function passwordField(id, passInp, label = t("password")) {
     const toggleBtn = el("button", {
       type: "button",
       class: "password-toggle",
@@ -729,7 +729,7 @@
     });
 
     return el("div", { class: "field" }, [
-      el("label", { for: id, text: t("password") }),
+      el("label", { for: id, text: label }),
       el("div", { class: "password-wrap" }, [passInp, toggleBtn]),
     ]);
   }
@@ -2898,24 +2898,87 @@
       return;
     }
     const u = state.user;
-    const prefs = state.preferences || { preferences: [] };
-    const feedback = el("div", { "aria-live": "polite" });
 
-    const gradeInp = el("input", { id: "acc-grade", type: "number", step: "0.1", min: "0", max: "20", value: u.grade_avg ?? "" });
-    const budgetInp = el("input", { id: "acc-budget", type: "number", min: "0", value: u.budget_max_eur ?? "" });
+    function showResult(slot, ok, text) {
+      slot.innerHTML = "";
+      slot.appendChild(el("div", { class: `alert ${ok ? "alert-success" : "alert-error"}`, text }));
+    }
 
-    const profilePanel = el("div", { class: "panel" }, [
-      el("h2", { style: "font-size:19px;", text: t("acc_profile") }),
-      el("ul", { class: "key-value-list", style: "margin-bottom:16px;" }, [
-        el("li", {}, [el("span", { text: t("full_name") }), el("strong", { text: u.full_name || "—" })]),
-        el("li", {}, [el("span", { text: t("email") }), el("strong", { text: u.email })]),
-        el("li", {}, [el("span", { text: t("home_city") }), el("strong", { text: [u.home_city, u.home_country].filter(Boolean).join(", ") || "—" })]),
-      ]),
+    function memberSince() {
+      const created = new Date(String(u.created_at || "").replace(" ", "T") + "Z");
+      if (Number.isNaN(created.getTime())) return "";
+      const date = new Intl.DateTimeFormat(api.getLang(), { dateStyle: "long" }).format(created);
+      return t("acc_member_since").replace("{date}", date);
+    }
+
+    // Personal information
+    const infoResult = el("div", { "aria-live": "polite" });
+    const nameInp = el("input", { id: "acc-name", type: "text", maxlength: "120", autocomplete: "name", value: u.full_name || "" });
+    const emailInp = el("input", { id: "acc-email", type: "email", required: true, autocomplete: "email", value: u.email });
+    const countryInp = countrySelect("acc-country", u.home_country || "", t("choose_country"));
+    const cityInp = el("input", { id: "acc-city", type: "text", maxlength: "120", placeholder: t("q_home_placeholder"), value: u.home_city || "" });
+    const langSel = createLangDropdown({ id: "acc-lang", value: u.preferred_lang || api.getLang(), ariaLabel: t("pref_lang") });
+
+    const infoPanel = el("section", { class: "panel account-panel", "aria-labelledby": "acc-personal-title" }, [
+      el("h2", { id: "acc-personal-title", text: t("acc_personal") }),
       el("form", {
         class: "form-grid",
         onSubmit: async (e) => {
           e.preventDefault();
-          feedback.innerHTML = "";
+          try {
+            const res = await api.request("/api/auth/me", {
+              method: "PUT",
+              body: JSON.stringify({
+                full_name: nameInp.value.trim(),
+                email: emailInp.value.trim(),
+                home_country: countryInp.value,
+                home_city: cityInp.value.trim(),
+                preferred_lang: langSel.value,
+              }),
+            });
+            state.user = res.user;
+            if (res.user.preferred_lang !== api.getLang()) {
+              // The whole interface switches language, so the page is rebuilt.
+              api.setLang(res.user.preferred_lang);
+              await loadMetadata();
+              renderRoute();
+              return;
+            }
+            updateHeader();
+            showResult(infoResult, true, t("acc_saved"));
+          } catch (err) {
+            showResult(infoResult, false, err.message);
+          }
+        },
+      }, [
+        el("div", { class: "form-row-2" }, [
+          el("div", { class: "field" }, [el("label", { for: "acc-name", text: t("full_name") }), nameInp]),
+          el("div", { class: "field" }, [el("label", { for: "acc-email", text: t("email") }), emailInp]),
+        ]),
+        el("div", { class: "form-row-2" }, [
+          el("div", { class: "field" }, [el("label", { for: "acc-country", text: t("home_country") }), countryInp]),
+          el("div", { class: "field" }, [el("label", { for: "acc-city", text: t("home_city") }), cityInp]),
+        ]),
+        el("div", { class: "field" }, [el("label", { for: "acc-lang", text: t("pref_lang") }), langSel.el]),
+        el("div", { class: "account-actions" }, [
+          el("button", { type: "submit", class: "btn btn-primary", text: t("acc_save") }),
+        ]),
+      ]),
+      infoResult,
+    ]);
+
+    // Academic profile
+    const academicResult = el("div", { "aria-live": "polite" });
+    const gradeInp = el("input", { id: "acc-grade", type: "number", step: "0.1", min: "0", max: "20", value: u.grade_avg ?? "" });
+    const budgetInp = el("input", { id: "acc-budget", type: "number", min: "0", step: "100", value: u.budget_max_eur ?? "" });
+
+    const academicPanel = el("section", { class: "panel account-panel", "aria-labelledby": "acc-academic-title" }, [
+      el("h2", { id: "acc-academic-title", text: t("acc_academic") }),
+      el("p", { class: "panel-desc", text: t("acc_academic_desc") }),
+      el("form", {
+        class: "form-grid",
+        onSubmit: async (e) => {
+          e.preventDefault();
           try {
             await api.request("/api/preferences", {
               method: "PUT",
@@ -2925,95 +2988,117 @@
               }),
             });
             await refreshSession();
-            feedback.appendChild(el("div", { class: "alert alert-success", text: t("onb_saved_ok") }));
+            showResult(academicResult, true, t("acc_saved"));
           } catch (err) {
-            feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+            showResult(academicResult, false, err.message);
           }
         },
       }, [
-        el("div", { class: "field" }, [el("label", { for: "acc-grade", text: t("onb_grade") }), gradeInp]),
-        el("div", { class: "field" }, [el("label", { for: "acc-budget", text: t("onb_budget") }), budgetInp]),
-        el("div", { style: "display:flex; gap:10px; flex-wrap:wrap;" }, [
+        el("div", { class: "form-row-2" }, [
+          el("div", { class: "field" }, [el("label", { for: "acc-grade", text: t("onb_grade") }), gradeInp]),
+          el("div", { class: "field" }, [el("label", { for: "acc-budget", text: t("onb_budget") }), budgetInp]),
+        ]),
+        el("div", { class: "account-actions" }, [
           el("button", { type: "submit", class: "btn btn-primary", text: t("acc_save") }),
-          el("button", { type: "button", class: "btn btn-secondary", text: t("acc_re_onboard"), onClick: () => { resetOnboarding({ revisitAll: true }); navigate("/onboarding"); } }),
+          el("button", {
+            type: "button",
+            class: "btn btn-secondary",
+            text: t("acc_re_onboard"),
+            onClick: () => {
+              resetOnboarding({ revisitAll: true });
+              navigate("/onboarding");
+            },
+          }),
         ]),
       ]),
-      feedback,
+      academicResult,
     ]);
 
-    const critFeedback = el("div", { "aria-live": "polite" });
-    const grpSel = el("select", { id: "new-crit-group" }, state.groups.map((g) => el("option", { value: g.code, text: `${g.code}. ${g.name}` })));
-    const codeInp = el("input", { id: "new-crit-code", type: "text", placeholder: "bike_lanes_score", required: true });
-    const nameEnInp = el("input", { id: "new-crit-en", type: "text", placeholder: "Bike lane safety score", required: true });
-    const typeSel = el("select", { id: "new-crit-type" }, [
-      el("option", { value: "numeric", text: "numeric" }),
-      el("option", { value: "boolean", text: "boolean" }),
-    ]);
+    // Password
+    const pwResult = el("div", { "aria-live": "polite" });
+    const curPwInp = el("input", { id: "acc-cur-pw", type: "password", required: true, autocomplete: "current-password" });
+    const newPwInp = el("input", { id: "acc-new-pw", type: "password", required: true, minlength: "6", autocomplete: "new-password" });
 
-    const prefsPanel = el("div", { class: "panel" }, [
-      el("h2", { style: "font-size:19px;", text: t("acc_prefs") }),
-      prefs.preferences.length === 0
-        ? el("p", { style: "margin-top:10px;", text: t("acc_no_prefs") })
-        : el(
-            "ul",
-            { class: "key-value-list" },
-            prefs.preferences.map((p) => {
-              const def = state.criteriaByCode[p.code];
-              const label = def ? def.name : p.code;
-              const detail = p.target_text || (p.target_bool !== null ? (p.target_bool ? "Yes" : "No") : `weight ${p.weight}`);
-              return el("li", {}, [
-                el("span", { text: label }),
-                el("strong", { class: "tabular", text: detail }),
-              ]);
-            })
-          ),
-      el("details", { style: "margin-top:20px; border-top:1px solid var(--border-hairline); padding-top:14px;" }, [
-        el("summary", { style: "cursor:pointer; font-weight:700; font-size:14px;", text: t("acc_add_crit") }),
-        el("form", {
-          class: "form-grid",
-          style: "margin-top:12px;",
-          onSubmit: async (e) => {
-            e.preventDefault();
-            critFeedback.innerHTML = "";
-            try {
-              await api.request("/api/criteria", {
-                method: "POST",
-                body: JSON.stringify({
-                  group_code: grpSel.value,
-                  code: codeInp.value.trim(),
-                  name_en: nameEnInp.value.trim(),
-                  name_fr: nameEnInp.value.trim(),
-                  value_type: typeSel.value,
-                }),
-              });
-              await loadMetadata();
-              critFeedback.appendChild(el("div", { class: "alert alert-success", text: "Dynamic criterion added!" }));
-              codeInp.value = "";
-              nameEnInp.value = "";
-            } catch (err) {
-              critFeedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
-            }
-          },
-        }, [
-          el("div", { class: "form-row-2" }, [
-            el("div", { class: "field" }, [el("label", { for: "new-crit-group", text: "Group" }), grpSel]),
-            el("div", { class: "field" }, [el("label", { for: "new-crit-type", text: "Type" }), typeSel]),
-          ]),
-          el("div", { class: "field" }, [el("label", { for: "new-crit-code", text: "Code" }), codeInp]),
-          el("div", { class: "field" }, [el("label", { for: "new-crit-en", text: "Label" }), nameEnInp]),
-          el("button", { type: "submit", class: "btn btn-green btn-sm", text: "Add Criterion" }),
-          critFeedback,
+    const passwordPanel = el("section", { class: "panel account-panel", "aria-labelledby": "acc-pw-title" }, [
+      el("h2", { id: "acc-pw-title", text: t("acc_security") }),
+      el("form", {
+        class: "form-grid",
+        onSubmit: async (e) => {
+          e.preventDefault();
+          try {
+            await api.request("/api/auth/password", {
+              method: "PUT",
+              body: JSON.stringify({ current_password: curPwInp.value, new_password: newPwInp.value }),
+            });
+            curPwInp.value = "";
+            newPwInp.value = "";
+            showResult(pwResult, true, t("acc_pw_ok"));
+          } catch (err) {
+            showResult(pwResult, false, err.message);
+          }
+        },
+      }, [
+        passwordField("acc-cur-pw", curPwInp, t("acc_cur_pw")),
+        passwordField("acc-new-pw", newPwInp, t("acc_new_pw")),
+        el("div", { class: "account-actions" }, [
+          el("button", { type: "submit", class: "btn btn-secondary", text: t("acc_pw_btn") }),
         ]),
       ]),
+      pwResult,
+    ]);
+
+    // Account deletion
+    const deleteResult = el("div", { "aria-live": "polite" });
+    const deletePwInp = el("input", { id: "acc-delete-pw", type: "password", required: true, autocomplete: "current-password" });
+
+    const deletePanel = el("section", { class: "panel account-panel panel-danger", "aria-labelledby": "acc-delete-title" }, [
+      el("h2", { id: "acc-delete-title", text: t("acc_delete_title") }),
+      el("p", { class: "panel-desc", text: t("acc_delete_desc") }),
+      el("form", {
+        class: "form-grid",
+        onSubmit: async (e) => {
+          e.preventDefault();
+          try {
+            await api.request("/api/auth/me", {
+              method: "DELETE",
+              body: JSON.stringify({ password: deletePwInp.value }),
+            });
+            api.setToken("");
+            state.user = null;
+            state.preferences = null;
+            resetOnboarding();
+            navigate("/");
+          } catch (err) {
+            showResult(deleteResult, false, err.message);
+          }
+        },
+      }, [
+        passwordField("acc-delete-pw", deletePwInp, t("acc_delete_confirm")),
+        el("div", { class: "account-actions" }, [
+          el("button", { type: "submit", class: "btn btn-danger", text: t("acc_delete_btn") }),
+        ]),
+      ]),
+      deleteResult,
     ]);
 
     root.appendChild(
       el("section", { class: "page-section container" }, [
-        el("div", { style: "margin-bottom:20px;" }, [
-          el("div", { class: "kicker", text: t("acc_kicker") }),
-          el("h1", { style: "font-size:30px; margin-top:6px;", text: t("acc_title") }),
+        el("header", { class: "account-head" }, [
+          el("div", {}, [
+            el("div", { class: "kicker", text: t("acc_kicker") }),
+            el("h1", { text: t("acc_title") }),
+            el("p", { class: "account-sub", text: t("acc_sub") }),
+          ]),
+          el("div", { class: "account-identity" }, [
+            el("strong", { text: u.full_name || u.email }),
+            el("span", { text: memberSince() }),
+            el("button", { type: "button", class: "btn btn-secondary btn-sm", text: t("nav_logout"), onClick: performLogout }),
+          ]),
         ]),
-        el("div", { class: "account-grid" }, [profilePanel, prefsPanel]),
+        el("div", { class: "account-grid" }, [
+          el("div", { class: "account-col" }, [infoPanel, academicPanel]),
+          el("div", { class: "account-col" }, [passwordPanel, deletePanel]),
+        ]),
       ])
     );
   }

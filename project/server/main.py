@@ -48,7 +48,7 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
         self._send_security_headers()
         self.end_headers()
         self.wfile.write(body)
@@ -131,7 +131,7 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, Accept-Language")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
         self.send_header("Access-Control-Max-Age", "600")
         self._send_security_headers()
         self.end_headers()
@@ -404,6 +404,40 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
 
             if parsed.path == "/api/preferences":
                 status, body = criteria_service.save_user_preferences(conn, int(user["id"]), payload, lang)
+                self._send_json(status, body)
+                return
+
+            if parsed.path == "/api/auth/me":
+                status, body = auth.update_profile(conn, int(user["id"]), payload, lang)
+                self._send_json(status, body)
+                return
+
+            if parsed.path == "/api/auth/password":
+                status, body = auth.change_password(conn, int(user["id"]), token, payload, lang)
+                self._send_json(status, body)
+                return
+
+            self._send_json(404, {"error": msg("not_found", lang)})
+
+
+    def do_DELETE(self) -> None:
+        parsed = urlparse(self.path)
+        query = parse_qs(parsed.query)
+        token = auth.extract_bearer_token(self.headers)
+
+        with db.get_connection(self.db_path) as conn:
+            user = auth.get_user_by_token(conn, token)
+            lang = resolve_lang(query, self.headers, user)
+            if not user:
+                self._send_json(401, {"error": msg("unauthorized", lang)})
+                return
+            payload = self._read_json()
+            if payload is None:
+                self._send_json(400, {"error": msg("invalid_json", lang)})
+                return
+
+            if parsed.path == "/api/auth/me":
+                status, body = auth.delete_account(conn, int(user["id"]), payload, lang)
                 self._send_json(status, body)
                 return
 

@@ -24,6 +24,7 @@ MESSAGES = {
         "preferences_saved": "Preferences saved.",
         "c_engine_unavailable": "C search engine library is unavailable.",
         "tutor_stub_msg": "Adaptive AI tutor module ready (stub mode).",
+        "wrong_password": "Current password is incorrect.",
     },
     "fr": {
         "invalid_json": "Corps JSON invalide.",
@@ -44,6 +45,7 @@ MESSAGES = {
         "preferences_saved": "Préférences enregistrées.",
         "c_engine_unavailable": "La bibliothèque C de recherche est indisponible.",
         "tutor_stub_msg": "Module tuteur IA adaptatif prêt (mode stub).",
+        "wrong_password": "Le mot de passe actuel est incorrect.",
     },
     "de": {
         "invalid_json": "Ungültige JSON-Nutzlast.",
@@ -64,6 +66,7 @@ MESSAGES = {
         "preferences_saved": "Präferenzen gespeichert.",
         "c_engine_unavailable": "Die C-Suchmaschinenbibliothek ist nicht verfügbar.",
         "tutor_stub_msg": "Adaptives KI-Tutormodul bereit (Stub-Modus).",
+        "wrong_password": "Das aktuelle Passwort ist falsch.",
     },
     "es": {
         "invalid_json": "Carga JSON no válida.",
@@ -84,6 +87,7 @@ MESSAGES = {
         "preferences_saved": "Preferencias guardadas.",
         "c_engine_unavailable": "La biblioteca del motor de búsqueda en C no está disponible.",
         "tutor_stub_msg": "Módulo de tutor IA adaptativo listo (modo stub).",
+        "wrong_password": "La contraseña actual es incorrecta.",
     },
     "it": {
         "invalid_json": "Payload JSON non valido.",
@@ -104,6 +108,7 @@ MESSAGES = {
         "preferences_saved": "Preferenze salvate.",
         "c_engine_unavailable": "La libreria del motore di ricerca in C non è disponibile.",
         "tutor_stub_msg": "Modulo tutor IA adattivo pronto (modalità stub).",
+        "wrong_password": "La password attuale non è corretta.",
     },
     "pt": {
         "invalid_json": "Conteúdo JSON inválido.",
@@ -124,6 +129,7 @@ MESSAGES = {
         "preferences_saved": "Preferências guardadas.",
         "c_engine_unavailable": "A biblioteca do motor de pesquisa em C está indisponível.",
         "tutor_stub_msg": "Módulo de tutor IA adaptativo pronto (modo stub).",
+        "wrong_password": "A palavra-passe atual está incorreta.",
     },
     "nl": {
         "invalid_json": "Ongeldige JSON-gegevens.",
@@ -144,6 +150,7 @@ MESSAGES = {
         "preferences_saved": "Voorkeuren opgeslagen.",
         "c_engine_unavailable": "De bibliotheek van de C-zoekengine is niet beschikbaar.",
         "tutor_stub_msg": "Adaptieve AI-tutormodule gereed (stub-modus).",
+        "wrong_password": "Het huidige wachtwoord is onjuist.",
     },
     "pl": {
         "invalid_json": "Nieprawidłowy ładunek JSON.",
@@ -164,6 +171,7 @@ MESSAGES = {
         "preferences_saved": "Preferencje zapisane.",
         "c_engine_unavailable": "Biblioteka wyszukiwarki C jest niedostępna.",
         "tutor_stub_msg": "Moduł adaptacyjnego tutora AI gotowy (tryb stub).",
+        "wrong_password": "Obecne hasło jest nieprawidłowe.",
     },
     "ro": {
         "invalid_json": "Date JSON invalide.",
@@ -184,6 +192,7 @@ MESSAGES = {
         "preferences_saved": "Preferințele au fost salvate.",
         "c_engine_unavailable": "Biblioteca C de căutare nu este disponibilă.",
         "tutor_stub_msg": "Modulul de tutor IA adaptiv este pregătit (mod stub).",
+        "wrong_password": "Parola actuală este incorectă.",
     },
     "el": {
         "invalid_json": "Μη έγκυρα δεδομένα JSON.",
@@ -204,6 +213,7 @@ MESSAGES = {
         "preferences_saved": "Οι προτιμήσεις αποθηκεύτηκαν.",
         "c_engine_unavailable": "Η βιβλιοθήκη αναζήτησης C δεν είναι διαθέσιμη.",
         "tutor_stub_msg": "Η μονάδα προσαρμοστικού συμβούλου AI είναι έτοιμη (λειτουργία stub).",
+        "wrong_password": "Ο τρέχων κωδικός πρόσβασης είναι λανθασμένος.",
     },
     "cs": {
         "invalid_json": "Neplatný formát JSON.",
@@ -224,6 +234,7 @@ MESSAGES = {
         "preferences_saved": "Preference byly uloženy.",
         "c_engine_unavailable": "Knihovna vyhledávacího C enginu není dostupná.",
         "tutor_stub_msg": "Modul adaptivního AI tutora je připraven (režim stub).",
+        "wrong_password": "Současné heslo je nesprávné.",
     },
     "hu": {
         "invalid_json": "Érvénytelen JSON-adat.",
@@ -244,6 +255,7 @@ MESSAGES = {
         "preferences_saved": "A beállítások elmentve.",
         "c_engine_unavailable": "A C keresőmotor-könyvtár nem érhető el.",
         "tutor_stub_msg": "Az adaptív AI-tutor modul készen áll (stub mód).",
+        "wrong_password": "A jelenlegi jelszó helytelen.",
     },
     "sv": {
         "invalid_json": "Ogiltig JSON-nyttolast.",
@@ -264,6 +276,7 @@ MESSAGES = {
         "preferences_saved": "Preferenser sparade.",
         "c_engine_unavailable": "C-sökmotorns bibliotek är inte tillgängligt.",
         "tutor_stub_msg": "Adaptiv AI-vägledarmodul klar (stubbläge).",
+        "wrong_password": "Det nuvarande lösenordet är felaktigt.",
     },
     "bg": {
         "invalid_json": "Невалидни JSON данни.",
@@ -284,6 +297,7 @@ MESSAGES = {
         "preferences_saved": "Предпочитанията са запазени.",
         "c_engine_unavailable": "Библиотеката на C двигателя за търсене не е налична.",
         "tutor_stub_msg": "Модулът за адаптивен AI наставник е готов (stub режим).",
+        "wrong_password": "Текущата парола е грешна.",
     },
     "da": {
         "invalid_json": "Ugyldig JSON-nyttelast.",
@@ -304,6 +318,7 @@ MESSAGES = {
         "preferences_saved": "Præferencer gemt.",
         "c_engine_unavailable": "C-søgemotorens bibliotek er ikke tilgængeligt.",
         "tutor_stub_msg": "Adaptivt AI-vejledermodul klar (stub-tilstand).",
+        "wrong_password": "Den nuværende adgangskode er forkert.",
     },
     "fi": {
         "invalid_json": "Virheellinen JSON-sisältö.",
@@ -324,6 +339,7 @@ MESSAGES = {
         "preferences_saved": "Mieltymykset tallennettu.",
         "c_engine_unavailable": "C-hakumoottorin kirjasto ei ole käytettävissä.",
         "tutor_stub_msg": "Mukautuva tekoälyohjaajamoduuli valmis (stub-tila).",
+        "wrong_password": "Nykyinen salasana on väärä.",
     },
     "sk": {
         "invalid_json": "Neplatný formát JSON.",
@@ -344,6 +360,7 @@ MESSAGES = {
         "preferences_saved": "Preferencie boli uložené.",
         "c_engine_unavailable": "Knižnica vyhľadávacieho C enginu nie je dostupná.",
         "tutor_stub_msg": "Modul adaptívneho AI tútora je pripravený (režim stub).",
+        "wrong_password": "Súčasné heslo je nesprávne.",
     },
     "hr": {
         "invalid_json": "Nevažeći JSON sadržaj.",
@@ -364,6 +381,7 @@ MESSAGES = {
         "preferences_saved": "Preferencije su spremljene.",
         "c_engine_unavailable": "Biblioteka C-tražilice nije dostupna.",
         "tutor_stub_msg": "Modul prilagodljivog AI savjetnika je spreman (stub način).",
+        "wrong_password": "Trenutačna lozinka nije ispravna.",
     },
     "lt": {
         "invalid_json": "Neteisingas JSON duomenų formatas.",
@@ -384,6 +402,7 @@ MESSAGES = {
         "preferences_saved": "Nustatymai išsaugoti.",
         "c_engine_unavailable": "C paieškos variklio biblioteka nepasiekiama.",
         "tutor_stub_msg": "Prisitaikančio DI mentoriaus modulis paruoštas (imitacinis režimas).",
+        "wrong_password": "Dabartinis slaptažodis neteisingas.",
     },
     "sl": {
         "invalid_json": "Neveljavna vsebina JSON.",
@@ -404,6 +423,7 @@ MESSAGES = {
         "preferences_saved": "Nastavitve so shranjene.",
         "c_engine_unavailable": "Knjižnica iskalnega pogona C ni na voljo.",
         "tutor_stub_msg": "Modul prilagodljivega AI svetovalca je pripravljen (stub način).",
+        "wrong_password": "Trenutno geslo ni pravilno.",
     },
     "lv": {
         "invalid_json": "Nederīga JSON datu pakotne.",
@@ -424,6 +444,7 @@ MESSAGES = {
         "preferences_saved": "Preferences saglabātas.",
         "c_engine_unavailable": "C meklēšanas dzinēja bibliotēka nav pieejama.",
         "tutor_stub_msg": "Adaptīvā MI mentora modulis ir gatavs (imitācijas režīms).",
+        "wrong_password": "Pašreizējā parole ir nepareiza.",
     },
     "et": {
         "invalid_json": "Vigane JSON-andmestik.",
@@ -444,6 +465,7 @@ MESSAGES = {
         "preferences_saved": "Eelistused salvestatud.",
         "c_engine_unavailable": "C-otsingumootori teek pole saadaval.",
         "tutor_stub_msg": "Kohanduva TI-tuutori moodul on valmis (näidisrežiim).",
+        "wrong_password": "Praegune parool on vale.",
     },
     "ga": {
         "invalid_json": "Pálasta JSON neamhbhailí.",
@@ -464,6 +486,7 @@ MESSAGES = {
         "preferences_saved": "Sábháladh na roghanna.",
         "c_engine_unavailable": "Níl leabharlann an innill chuardaigh C ar fáil.",
         "tutor_stub_msg": "Tá modúl oiriúnaitheach an teagascóra IS réidh (mód stuba).",
+        "wrong_password": "Tá an pasfhocal reatha mícheart.",
     },
     "mt": {
         "invalid_json": "Kontenut JSON mhux validu.",
@@ -484,6 +507,7 @@ MESSAGES = {
         "preferences_saved": "Il-preferenzi ġew issejvjati.",
         "c_engine_unavailable": "Il-librerija tal-magna tat-tfittxija C mhix disponibbli.",
         "tutor_stub_msg": "Il-modulu adattiv tat-tutur IA huwa lest (modalità stub).",
+        "wrong_password": "Il-password attwali mhix korretta.",
     },
 }
 
