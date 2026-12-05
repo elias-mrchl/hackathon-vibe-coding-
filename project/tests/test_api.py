@@ -265,6 +265,20 @@ class UniSupApiTest(unittest.TestCase):
         self.assertEqual(filtered["count"], 1)
         self.assertEqual(filtered["results"][0]["slug"], "lille-tech")
 
+        # Multi-select category_ids & country_codes (used by onboarding suggestions)
+        status, multi = self._req(
+            "/api/search",
+            method="POST",
+            token=token,
+            body={
+                "category_ids": [u2["university"]["category_id"]],
+                "country_codes": ["DE", "NL"],
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(multi["count"], 1)
+        self.assertEqual(multi["results"][0]["slug"], "munich-private-biz")
+
         # Detail endpoint
         uni_id = u1["university"]["id"]
         status, detail = self._req(f"/api/universities/{uni_id}?lang=fr")

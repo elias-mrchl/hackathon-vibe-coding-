@@ -4,6 +4,7 @@ import json
 import sqlite3
 from typing import Any, Mapping, Optional
 
+from .gov_api_service import format_parcoursup_row
 from .i18n import msg, pick_localized
 
 
@@ -117,6 +118,14 @@ def get_university_detail(
         "SELECT * FROM career_outcomes WHERE university_id = ? ORDER BY id ASC",
         (uni_id,),
     ).fetchall()
+    psup_rows = conn.execute(
+        """
+        SELECT * FROM parcoursup_formations
+        WHERE university_id = ?
+        ORDER BY COALESCE(capacity, 0) DESC, id ASC
+        """,
+        (uni_id,),
+    ).fetchall()
 
     return {
         "id": r["id"],
@@ -159,6 +168,7 @@ def get_university_detail(
             }
             for co in careers
         ],
+        "parcoursup_formations": [format_parcoursup_row(pf) for pf in psup_rows],
     }
 
 

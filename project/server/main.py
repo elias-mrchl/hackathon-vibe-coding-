@@ -131,26 +131,55 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(200, {"university": detail})
                 return
 
-            if path == "/api/gov/parcoursup":
+            if path.startswith("/api/gov/parcoursup"):
+                if path == "/api/gov/parcoursup/status":
+                    self._send_json(200, gov_api_service.get_parcoursup_sync_status(conn))
+                    return
                 try:
-                    limit = int(query.get("limit", ["10"])[0])
+                    limit = int(query.get("limit", ["20" if path != "/api/gov/parcoursup" else "10"])[0])
                     offset = int(query.get("offset", ["0"])[0])
                 except ValueError:
                     self._send_json(400, {"error": msg("bad_request", lang)})
                     return
-                try:
-                    data = gov_api_service.fetch_parcoursup_records(
-                        limit=limit,
-                        offset=offset,
-                        lang=query.get("lang", [lang])[0],
-                        q=query.get("q", [None])[0],
-                        where=query.get("where", [None])[0],
+                q_text = query.get("q", [None])[0]
+                if path == "/api/gov/parcoursup/cartography":
+                    self._send_json(
+                        200,
+                        gov_api_service.query_local_cartography(
+                            conn, limit=limit, offset=offset, q=q_text, etab_uai=query.get("etab_uai", [None])[0]
+                        ),
                     )
-                except requests.RequestException as exc:
-                    self._send_json(502, {"error": str(exc)})
                     return
-                self._send_json(200, data)
-                return
+                if path == "/api/gov/parcoursup/apprenticeships":
+                    self._send_json(
+                        200,
+                        gov_api_service.query_local_apprenticeships(
+                            conn, limit=limit, offset=offset, q=q_text, cod_uai=query.get("cod_uai", [None])[0]
+                        ),
+                    )
+                    return
+                if path == "/api/gov/parcoursup/specialties":
+                    self._send_json(
+                        200,
+                        gov_api_service.query_local_specialties(conn, limit=limit, offset=offset, q=q_text),
+                    )
+                    return
+                if path == "/api/gov/parcoursup":
+                    pub_raw = query.get("is_public", [None])[0]
+                    self._send_json(
+                        200,
+                        gov_api_service.query_local_parcoursup(
+                            conn,
+                            limit=limit,
+                            offset=offset,
+                            q=q_text,
+                            city=query.get("city", [None])[0],
+                            fili=query.get("fili", [None])[0],
+                            is_public=None if pub_raw is None else (1 if pub_raw.lower() in ("1", "true") else 0),
+                            cod_uai=query.get("cod_uai", [None])[0],
+                        ),
+                    )
+                    return
 
             self._send_json(404, {"error": msg("not_found", lang)})
 
@@ -205,6 +234,15 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
             if path == "/api/search":
                 status, body = search_bridge.run_c_search(conn, payload, lang, user)
                 self._send_json(status, body)
+                return
+
+            if path == "/api/gov/parcoursup/sync":
+                try:
+                    summary = gov_api_service.sync_all_parcoursup_datasets(conn, lang=lang)
+                except requests.RequestException as exc:
+                    self._send_json(502, {"error": str(exc)})
+                    return
+                self._send_json(200, {"status": "synced", **summary})
                 return
 
             if path == "/api/tutor/advice":

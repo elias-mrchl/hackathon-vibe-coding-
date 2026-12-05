@@ -328,5 +328,192 @@ def seed_demo_universities(conn: sqlite3.Connection) -> None:
                 summary_fr,
             ),
         )
+    seed_demo_university_criteria(conn)
+
+
+def seed_demo_university_criteria(conn: sqlite3.Connection) -> None:
+    """Populate realistic dynamic criteria values for the seeded EU demo universities."""
+    defs = {
+        r["code"]: (int(r["id"]), r["value_type"])
+        for r in conn.execute("SELECT id, code, value_type FROM criteria_definitions").fetchall()
+    }
+    demo_profiles = {
+        "sorbonne-universite": {
+            "tuition_annual_eur": 170, "total_annual_budget_eur": 13500, "local_cost_of_living_eur": 1150,
+            "merit_scholarships_available": True, "alternance_available": True, "part_time_work_availability": 8,
+            "wanted_salary_start_eur": 36000, "graduate_employment_rate_pct": 88, "mandatory_internships_score": 7,
+            "alumni_network_score": 8, "on_campus_recruiting_score": 7, "further_study_pathway_pct": 85,
+            "teaching_style": "theoretical_lecture", "assessment_method": "final_exams", "instruction_language": "bilingual",
+            "undergrad_research_opportunities": True, "erasmus_bilateral_partners_count": 320,
+            "double_degree_international": True, "international_student_ratio_pct": 21, "language_learning_support": True,
+            "acceptance_rate_pct": 35, "typical_class_size": 180, "faculty_student_ratio_score": 6,
+            "city_size_vibe": "major_metropolis", "transport_links_score": 10, "local_transit_quality_score": 10,
+            "on_campus_housing_guaranteed": True, "library_study_24_7": True, "department_facilities_score": 8,
+            "sports_facilities_score": 8, "student_clubs_score": 8, "social_scene_intensity": 8,
+            "health_mental_services_score": 8, "disability_neurodiversity_support": True, "student_satisfaction_score": 8,
+        },
+        "paris-saclay": {
+            "tuition_annual_eur": 170, "total_annual_budget_eur": 11500, "local_cost_of_living_eur": 950,
+            "merit_scholarships_available": True, "alternance_available": True, "part_time_work_availability": 7,
+            "wanted_salary_start_eur": 41000, "graduate_employment_rate_pct": 92, "mandatory_internships_score": 8,
+            "alumni_network_score": 8, "on_campus_recruiting_score": 8, "further_study_pathway_pct": 90,
+            "teaching_style": "mixed", "assessment_method": "mixed", "instruction_language": "bilingual",
+            "undergrad_research_opportunities": True, "erasmus_bilateral_partners_count": 260,
+            "double_degree_international": True, "international_student_ratio_pct": 24, "language_learning_support": True,
+            "acceptance_rate_pct": 28, "typical_class_size": 90, "faculty_student_ratio_score": 8,
+            "city_size_vibe": "rural_campus", "transport_links_score": 8, "local_transit_quality_score": 7,
+            "on_campus_housing_guaranteed": True, "library_study_24_7": True, "department_facilities_score": 9,
+            "sports_facilities_score": 8, "student_clubs_score": 8, "social_scene_intensity": 6,
+            "health_mental_services_score": 8, "disability_neurodiversity_support": True, "student_satisfaction_score": 8,
+        },
+        "ecole-polytechnique": {
+            "tuition_annual_eur": 12000, "total_annual_budget_eur": 22000, "local_cost_of_living_eur": 950,
+            "merit_scholarships_available": True, "alternance_available": False, "part_time_work_availability": 6,
+            "wanted_salary_start_eur": 58000, "graduate_employment_rate_pct": 98, "mandatory_internships_score": 10,
+            "alumni_network_score": 10, "on_campus_recruiting_score": 10, "entrepreneurship_support_score": 10,
+            "further_study_pathway_pct": 92, "teaching_style": "hands_on_project", "assessment_method": "mixed",
+            "instruction_language": "bilingual", "undergrad_research_opportunities": True, "erasmus_bilateral_partners_count": 140,
+            "double_degree_international": True, "international_student_ratio_pct": 38, "language_learning_support": True,
+            "acceptance_rate_pct": 8, "typical_class_size": 30, "faculty_student_ratio_score": 10,
+            "city_size_vibe": "rural_campus", "transport_links_score": 8, "local_transit_quality_score": 7,
+            "on_campus_housing_guaranteed": True, "library_study_24_7": True, "department_facilities_score": 10,
+            "sports_facilities_score": 10, "student_clubs_score": 9, "social_scene_intensity": 7,
+            "health_mental_services_score": 9, "disability_neurodiversity_support": True, "student_satisfaction_score": 9,
+        },
+        "sciences-po-paris": {
+            "tuition_annual_eur": 14500, "total_annual_budget_eur": 26500, "local_cost_of_living_eur": 1200,
+            "merit_scholarships_available": True, "alternance_available": True, "part_time_work_availability": 8,
+            "wanted_salary_start_eur": 44000, "graduate_employment_rate_pct": 91, "mandatory_internships_score": 9,
+            "alumni_network_score": 9, "on_campus_recruiting_score": 9, "further_study_pathway_pct": 89,
+            "teaching_style": "flipped_hybrid", "assessment_method": "continuous_projects", "instruction_language": "bilingual",
+            "undergrad_research_opportunities": True, "erasmus_bilateral_partners_count": 470,
+            "double_degree_international": True, "international_student_ratio_pct": 49, "language_learning_support": True,
+            "acceptance_rate_pct": 12, "typical_class_size": 25, "faculty_student_ratio_score": 8,
+            "city_size_vibe": "major_metropolis", "transport_links_score": 10, "local_transit_quality_score": 10,
+            "on_campus_housing_guaranteed": False, "library_study_24_7": True, "department_facilities_score": 8,
+            "sports_facilities_score": 7, "student_clubs_score": 9, "social_scene_intensity": 9,
+            "health_mental_services_score": 8, "disability_neurodiversity_support": True, "student_satisfaction_score": 8,
+        },
+        "insa-lyon": {
+            "tuition_annual_eur": 601, "total_annual_budget_eur": 9600, "local_cost_of_living_eur": 800,
+            "merit_scholarships_available": True, "alternance_available": True, "part_time_work_availability": 7,
+            "wanted_salary_start_eur": 42000, "graduate_employment_rate_pct": 95, "mandatory_internships_score": 9,
+            "alumni_network_score": 9, "on_campus_recruiting_score": 9, "entrepreneurship_support_score": 8,
+            "further_study_pathway_pct": 65, "teaching_style": "hands_on_project", "assessment_method": "continuous_projects",
+            "instruction_language": "bilingual", "undergrad_research_opportunities": True, "erasmus_bilateral_partners_count": 210,
+            "double_degree_international": True, "international_student_ratio_pct": 22, "language_learning_support": True,
+            "acceptance_rate_pct": 18, "typical_class_size": 32, "faculty_student_ratio_score": 8,
+            "city_size_vibe": "major_metropolis", "transport_links_score": 9, "local_transit_quality_score": 9,
+            "on_campus_housing_guaranteed": True, "library_study_24_7": False, "department_facilities_score": 9,
+            "sports_facilities_score": 9, "student_clubs_score": 9, "social_scene_intensity": 8,
+            "health_mental_services_score": 8, "disability_neurodiversity_support": True, "student_satisfaction_score": 9,
+        },
+        "eth-zurich": {
+            "tuition_annual_eur": 1500, "total_annual_budget_eur": 24000, "local_cost_of_living_eur": 1900,
+            "merit_scholarships_available": True, "alternance_available": False, "part_time_work_availability": 7,
+            "wanted_salary_start_eur": 78000, "graduate_employment_rate_pct": 97, "mandatory_internships_score": 8,
+            "alumni_network_score": 9, "on_campus_recruiting_score": 10, "entrepreneurship_support_score": 10,
+            "further_study_pathway_pct": 88, "teaching_style": "theoretical_lecture", "assessment_method": "final_exams",
+            "instruction_language": "bilingual", "undergrad_research_opportunities": True, "erasmus_bilateral_partners_count": 180,
+            "double_degree_international": True, "international_student_ratio_pct": 41, "language_learning_support": True,
+            "acceptance_rate_pct": 27, "typical_class_size": 120, "faculty_student_ratio_score": 8,
+            "city_size_vibe": "major_metropolis", "transport_links_score": 10, "local_transit_quality_score": 10,
+            "on_campus_housing_guaranteed": False, "library_study_24_7": True, "department_facilities_score": 10,
+            "sports_facilities_score": 9, "student_clubs_score": 8, "social_scene_intensity": 7,
+            "health_mental_services_score": 9, "disability_neurodiversity_support": True, "student_satisfaction_score": 9,
+        },
+        "tu-munich": {
+            "tuition_annual_eur": 300, "total_annual_budget_eur": 13500, "local_cost_of_living_eur": 1150,
+            "merit_scholarships_available": True, "alternance_available": True, "part_time_work_availability": 9,
+            "wanted_salary_start_eur": 55000, "graduate_employment_rate_pct": 95, "mandatory_internships_score": 9,
+            "alumni_network_score": 9, "on_campus_recruiting_score": 9, "entrepreneurship_support_score": 9,
+            "further_study_pathway_pct": 80, "teaching_style": "hands_on_project", "assessment_method": "mixed",
+            "instruction_language": "english_taught", "undergrad_research_opportunities": True, "erasmus_bilateral_partners_count": 290,
+            "double_degree_international": True, "international_student_ratio_pct": 39, "language_learning_support": True,
+            "acceptance_rate_pct": 32, "typical_class_size": 140, "faculty_student_ratio_score": 7,
+            "city_size_vibe": "major_metropolis", "transport_links_score": 10, "local_transit_quality_score": 9,
+            "on_campus_housing_guaranteed": False, "library_study_24_7": True, "department_facilities_score": 9,
+            "sports_facilities_score": 9, "student_clubs_score": 8, "social_scene_intensity": 8,
+            "health_mental_services_score": 8, "disability_neurodiversity_support": True, "student_satisfaction_score": 9,
+        },
+        "tu-delft": {
+            "tuition_annual_eur": 2530, "total_annual_budget_eur": 14500, "local_cost_of_living_eur": 1050,
+            "merit_scholarships_available": True, "alternance_available": False, "part_time_work_availability": 7,
+            "wanted_salary_start_eur": 48000, "graduate_employment_rate_pct": 94, "mandatory_internships_score": 8,
+            "alumni_network_score": 8, "on_campus_recruiting_score": 9, "entrepreneurship_support_score": 9,
+            "further_study_pathway_pct": 82, "teaching_style": "hands_on_project", "assessment_method": "continuous_projects",
+            "instruction_language": "english_taught", "undergrad_research_opportunities": True, "erasmus_bilateral_partners_count": 230,
+            "double_degree_international": True, "international_student_ratio_pct": 34, "language_learning_support": True,
+            "acceptance_rate_pct": 38, "typical_class_size": 45, "faculty_student_ratio_score": 8,
+            "city_size_vibe": "mid_student_town", "transport_links_score": 9, "local_transit_quality_score": 9,
+            "on_campus_housing_guaranteed": True, "library_study_24_7": True, "department_facilities_score": 10,
+            "sports_facilities_score": 9, "student_clubs_score": 9, "social_scene_intensity": 8,
+            "health_mental_services_score": 8, "disability_neurodiversity_support": True, "student_satisfaction_score": 9,
+        },
+        "ku-leuven": {
+            "tuition_annual_eur": 1116, "total_annual_budget_eur": 11500, "local_cost_of_living_eur": 880,
+            "merit_scholarships_available": True, "alternance_available": False, "part_time_work_availability": 8,
+            "wanted_salary_start_eur": 42000, "graduate_employment_rate_pct": 92, "mandatory_internships_score": 7,
+            "alumni_network_score": 8, "on_campus_recruiting_score": 8, "entrepreneurship_support_score": 8,
+            "further_study_pathway_pct": 84, "teaching_style": "theoretical_lecture", "assessment_method": "final_exams",
+            "instruction_language": "english_taught", "undergrad_research_opportunities": True, "erasmus_bilateral_partners_count": 400,
+            "double_degree_international": True, "international_student_ratio_pct": 23, "language_learning_support": True,
+            "acceptance_rate_pct": 45, "typical_class_size": 110, "faculty_student_ratio_score": 7,
+            "city_size_vibe": "mid_student_town", "transport_links_score": 9, "local_transit_quality_score": 9,
+            "on_campus_housing_guaranteed": True, "library_study_24_7": True, "department_facilities_score": 9,
+            "sports_facilities_score": 9, "student_clubs_score": 9, "social_scene_intensity": 8,
+            "health_mental_services_score": 9, "disability_neurodiversity_support": True, "student_satisfaction_score": 9,
+        },
+    }
+    uni_ids = {
+        r["slug"]: int(r["id"])
+        for r in conn.execute("SELECT id, slug FROM universities").fetchall()
+    }
+    rows = []
+    for slug, prof in demo_profiles.items():
+        uid = uni_ids.get(slug)
+        if not uid:
+            continue
+        is_metro = prof.get("city_size_vibe") == "major_metropolis"
+        merged = {
+            "emergency_hardship_funds": True,
+            "curriculum_elective_flexibility": 8,
+            "interdisciplinary_flexibility": True,
+            "mandatory_study_abroad": False,
+            "flexible_attendance_recorded": True,
+            "entry_requirement_type": "grades_only",
+            "safety_walkability_score": 8 if is_metro else 9,
+            "off_campus_rental_ease": 4 if is_metro else 7,
+            "catered_meal_plan_available": True,
+            "housing_proximity_minutes": 25 if is_metro else 12,
+            "essentials_proximity_score": 9 if is_metro else 8,
+            "campus_layout_type": "city_center_scattered" if is_metro else "self_contained_green",
+            "campus_it_wifi_score": 9,
+            "industry_alignment_type": "research_academic",
+            **prof,
+        }
+        for code, val in merged.items():
+            meta = defs.get(code)
+            if not meta:
+                continue
+            cid, vtype = meta
+            if vtype == "enum" and code == "teaching_style" and val == "mixed":
+                val = "flipped_hybrid"
+            rows.append((
+                uid,
+                cid,
+                float(val) if vtype == "numeric" else None,
+                int(bool(val)) if vtype == "boolean" else None,
+                str(val) if vtype in ("enum", "text") else None,
+            ))
+    if rows:
+        conn.executemany(
+            """
+            INSERT OR IGNORE INTO university_criteria_values
+                (university_id, criterion_id, num_value, bool_value, text_value)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            rows,
+        )
 
 

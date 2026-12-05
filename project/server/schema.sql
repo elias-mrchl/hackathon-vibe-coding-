@@ -139,8 +139,129 @@ CREATE TABLE IF NOT EXISTS ai_tutor_sessions (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS parcoursup_formations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cod_aff_form TEXT NOT NULL UNIQUE,
+    cod_uai TEXT NOT NULL,
+    session TEXT NOT NULL DEFAULT '',
+    university_id INTEGER DEFAULT NULL,
+    institution_name TEXT NOT NULL,
+    contrat_etab TEXT NOT NULL DEFAULT '',
+    is_public INTEGER NOT NULL DEFAULT 1,
+    fili TEXT NOT NULL DEFAULT '',
+    select_form TEXT NOT NULL DEFAULT '',
+    is_selective INTEGER NOT NULL DEFAULT 0,
+    program_name TEXT NOT NULL,
+    full_label TEXT NOT NULL DEFAULT '',
+    form_label TEXT NOT NULL DEFAULT '',
+    detail_label TEXT NOT NULL DEFAULT '',
+    city TEXT NOT NULL DEFAULT '',
+    department_code TEXT NOT NULL DEFAULT '',
+    department_name TEXT NOT NULL DEFAULT '',
+    region TEXT NOT NULL DEFAULT '',
+    academy TEXT NOT NULL DEFAULT '',
+    lat REAL DEFAULT NULL,
+    lon REAL DEFAULT NULL,
+    capacity INTEGER DEFAULT NULL,
+    applicants_total INTEGER DEFAULT NULL,
+    offers_total INTEGER DEFAULT NULL,
+    accepted_total INTEGER DEFAULT NULL,
+    access_rate REAL DEFAULT NULL,
+    pct_women REAL DEFAULT NULL,
+    pct_scholarship REAL DEFAULT NULL,
+    pct_neobac REAL DEFAULT NULL,
+    pct_no_mention REAL DEFAULT NULL,
+    pct_mention_ab REAL DEFAULT NULL,
+    pct_mention_b REAL DEFAULT NULL,
+    pct_mention_tb REAL DEFAULT NULL,
+    pct_mention_tbf REAL DEFAULT NULL,
+    part_acces_gen REAL DEFAULT NULL,
+    part_acces_tec REAL DEFAULT NULL,
+    part_acces_pro REAL DEFAULT NULL,
+    parcoursup_url TEXT NOT NULL DEFAULT '',
+    paysage_id TEXT NOT NULL DEFAULT '',
+    raw_json TEXT NOT NULL DEFAULT '{}',
+    synced_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (university_id) REFERENCES universities(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS parcoursup_cartography (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    gta TEXT NOT NULL,
+    annee TEXT NOT NULL,
+    etab_uai TEXT NOT NULL DEFAULT '',
+    etab_nom TEXT NOT NULL DEFAULT '',
+    university_id INTEGER DEFAULT NULL,
+    commune TEXT NOT NULL DEFAULT '',
+    departement TEXT NOT NULL DEFAULT '',
+    region TEXT NOT NULL DEFAULT '',
+    etab_url TEXT NOT NULL DEFAULT '',
+    fiche_url TEXT NOT NULL DEFAULT '',
+    has_internat INTEGER NOT NULL DEFAULT 0,
+    has_apprentissage INTEGER NOT NULL DEFAULT 0,
+    has_amg INTEGER NOT NULL DEFAULT 0,
+    lat REAL DEFAULT NULL,
+    lon REAL DEFAULT NULL,
+    raw_json TEXT NOT NULL DEFAULT '{}',
+    synced_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (gta, annee),
+    FOREIGN KEY (university_id) REFERENCES universities(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS parcoursup_apprenticeships (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cod_aff_form TEXT NOT NULL,
+    session TEXT NOT NULL,
+    cod_uai TEXT NOT NULL DEFAULT '',
+    university_id INTEGER DEFAULT NULL,
+    institution_name TEXT NOT NULL DEFAULT '',
+    program_name TEXT NOT NULL DEFAULT '',
+    fili TEXT NOT NULL DEFAULT '',
+    city TEXT NOT NULL DEFAULT '',
+    department_name TEXT NOT NULL DEFAULT '',
+    region TEXT NOT NULL DEFAULT '',
+    capacity INTEGER DEFAULT NULL,
+    applicants_total INTEGER DEFAULT NULL,
+    offers_total INTEGER DEFAULT NULL,
+    lat REAL DEFAULT NULL,
+    lon REAL DEFAULT NULL,
+    parcoursup_url TEXT NOT NULL DEFAULT '',
+    raw_json TEXT NOT NULL DEFAULT '{}',
+    synced_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (cod_aff_form, session),
+    FOREIGN KEY (university_id) REFERENCES universities(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS parcoursup_specialties (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    annee_du_bac TEXT NOT NULL,
+    doublette TEXT NOT NULL,
+    regroupement TEXT NOT NULL DEFAULT '',
+    formation TEXT NOT NULL DEFAULT '',
+    libelle_complet TEXT NOT NULL DEFAULT '',
+    voeux INTEGER DEFAULT NULL,
+    propositions INTEGER DEFAULT NULL,
+    acceptations INTEGER DEFAULT NULL,
+    raw_json TEXT NOT NULL DEFAULT '{}',
+    synced_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (annee_du_bac, doublette, libelle_complet)
+);
+
 CREATE INDEX IF NOT EXISTS idx_universities_country ON universities(country_code);
 CREATE INDEX IF NOT EXISTS idx_universities_category ON universities(category_id);
 CREATE INDEX IF NOT EXISTS idx_criteria_group ON criteria_definitions(group_id);
 CREATE INDEX IF NOT EXISTS idx_ucv_criterion ON university_criteria_values(criterion_id);
+CREATE INDEX IF NOT EXISTS idx_psup_uai ON parcoursup_formations(cod_uai);
+CREATE INDEX IF NOT EXISTS idx_psup_uni ON parcoursup_formations(university_id);
+CREATE INDEX IF NOT EXISTS idx_psup_city ON parcoursup_formations(city);
+CREATE INDEX IF NOT EXISTS idx_psup_fili ON parcoursup_formations(fili);
+CREATE INDEX IF NOT EXISTS idx_psup_dep ON parcoursup_formations(department_code);
+CREATE INDEX IF NOT EXISTS idx_psup_carto_uai ON parcoursup_cartography(etab_uai);
+CREATE INDEX IF NOT EXISTS idx_psup_carto_uni ON parcoursup_cartography(university_id);
+CREATE INDEX IF NOT EXISTS idx_psup_carto_city ON parcoursup_cartography(commune);
+CREATE INDEX IF NOT EXISTS idx_psup_app_uai ON parcoursup_apprenticeships(cod_uai);
+CREATE INDEX IF NOT EXISTS idx_psup_app_uni ON parcoursup_apprenticeships(university_id);
+CREATE INDEX IF NOT EXISTS idx_psup_app_city ON parcoursup_apprenticeships(city);
+CREATE INDEX IF NOT EXISTS idx_psup_spec_doublette ON parcoursup_specialties(doublette);
+CREATE INDEX IF NOT EXISTS idx_psup_spec_formation ON parcoursup_specialties(formation);
 

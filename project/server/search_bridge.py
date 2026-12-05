@@ -121,7 +121,12 @@ def _load_criteria_meta(conn: sqlite3.Connection) -> tuple[dict[int, Any], dict[
     return by_id, by_code, enums
 
 
-def _fetch_filtered_universities(conn: sqlite3.Connection, text_filter: str) -> list[sqlite3.Row]:
+def _fetch_filtered_universities(
+    conn: sqlite3.Connection,
+    text_filter: str,
+    category_ids: Optional[list[int]] = None,
+    country_codes: Optional[list[str]] = None,
+) -> list[sqlite3.Row]:
     rows = conn.execute(
         """
         SELECT u.*, c.code AS category_code, c.name_en AS cat_en, c.name_fr AS cat_fr
@@ -130,6 +135,13 @@ def _fetch_filtered_universities(conn: sqlite3.Connection, text_filter: str) -> 
         ORDER BY u.id ASC
         """
     ).fetchall()
+    if category_ids:
+        cat_set = {int(cid) for cid in category_ids}
+        rows = [u for u in rows if int(u["category_id"]) in cat_set]
+    if country_codes:
+        cc_set = {str(cc).strip().upper() for cc in country_codes if str(cc).strip()}
+        if cc_set:
+            rows = [u for u in rows if (u["country_code"] or "").upper() in cc_set]
     if not text_filter:
         return rows
     needle = text_filter.lower()
@@ -146,13 +158,17 @@ def _build_c_universities(
     uni_rows: list[sqlite3.Row],
     defs_by_id: dict[int, Any],
     enum_cache: dict[int, list[str]],
+    pref_crit_ids: set[int],
 ) -> tuple[Any, list[Any]]:
     uni_ids = {int(u["id"]) for u in uni_rows}
     vals_by_uni: dict[int, list[sqlite3.Row]] = {}
-    for vr in conn.execute("SELECT * FROM university_criteria_values").fetchall():
-        uid = int(vr["university_id"])
-        if uid in uni_ids:
-            vals_by_uni.setdefault(uid, []).append(vr)
+    if pref_crit_ids:
+        placeholders = ",".join("?" for _ in pref_crit_ids)
+        sql = f"SELECT * FROM university_criteria_values WHERE criterion_id IN ({placeholders})"
+        for vr in conn.execute(sql, tuple(pref_crit_ids)).fetchall():
+            uid = int(vr["university_id"])
+            if uid in uni_ids:
+                vals_by_uni.setdefault(uid, []).append(vr)
 
     c_unis = (CUniversityItem * len(uni_rows))()
     keepalive: list[Any] = []
@@ -311,14 +327,27 @@ def run_c_search(
     if lib is None:
         return 503, {"error": "C search engine library not compiled."}
 
-    uni_rows = _fetch_filtered_universities(conn, str(payload.get("query", "")).strip())
+    raw_cat_ids = payload.get("category_ids")
+    cat_ids = [int(x) for x in raw_cat_ids if str(x).isdigit()] if isinstance(raw_cat_ids, list) else None
+    raw_countries = payload.get("country_codes")
+    country_codes = [str(x) for x in raw_countries] if isinstance(raw_countries, list) else None
+
+    uni_rows = _fetch_filtered_universities(
+        conn,
+        str(payload.get("query", "")).strip(),
+        category_ids=cat_ids,
+        country_codes=country_codes,
+    )
     if not uni_rows:
         return 200, {"engine": "c", "count": 0, "results": []}
 
     defs_by_id, defs_by_code, enum_cache = _load_criteria_meta(conn)
-    c_unis, _keepalive = _build_c_universities(conn, uni_rows, defs_by_id, enum_cache)
     c_prefs, num_prefs = _build_c_prefs(
         conn, payload, user, defs_by_id, defs_by_code, enum_cache
+    )
+    pref_crit_ids = {c_prefs[i].criterion_id for i in range(num_prefs)}
+    c_unis, _keepalive = _build_c_universities(
+        conn, uni_rows, defs_by_id, enum_cache, pref_crit_ids
     )
 
     pub_raw = payload.get("is_public")

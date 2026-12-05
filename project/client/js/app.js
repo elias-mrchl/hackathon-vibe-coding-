@@ -7,21 +7,48 @@
     criteriaByCode: {},
     preferences: null,
     onboarding: {
-      step: 1,
-      grade_avg: "",
-      budget_max_eur: "",
-      category_id: "",
-      country_code: "",
-      instruction_language: "",
-      alternance: "",
-      city_size_vibe: "",
-      prio_cost: 2,
-      prio_career: 2,
-      prio_intl: 2,
-      prio_campus: 2,
+      step: 0,
+      dir: "next",
+      done: false,
+      loading: false,
+      suggestions: null,
+      answers: {
+        countries: [],
+        grade_range: "",
+        total_budget: "",
+        aid_options: [],
+        category_codes: [],
+        learn_prefs: [],
+        career_prefs: [],
+        intl_prefs: [],
+        loc_prefs: [],
+        campus_prefs: [],
+      },
     },
     exploreTab: "unisup",
   };
+
+  function resetOnboarding() {
+    state.onboarding = {
+      step: 0,
+      dir: "next",
+      done: false,
+      loading: false,
+      suggestions: null,
+      answers: {
+        countries: [],
+        grade_range: "",
+        total_budget: "",
+        aid_options: [],
+        category_codes: [],
+        learn_prefs: [],
+        career_prefs: [],
+        intl_prefs: [],
+        loc_prefs: [],
+        campus_prefs: [],
+      },
+    };
+  }
 
   function t(key) {
     const dict = window.UNISUP_I18N[api.getLang()] || window.UNISUP_I18N.en;
@@ -50,7 +77,7 @@
 
   function updateHeader() {
     const path = window.location.pathname || "/";
-    document.querySelectorAll(".nav-link").forEach((a) => {
+    document.querySelectorAll(".nav-link, .drawer-link").forEach((a) => {
       a.classList.toggle("active", a.getAttribute("data-route") === path);
     });
     document.querySelectorAll(".lang-btn").forEach((btn) => {
@@ -61,10 +88,64 @@
     });
 
     const signedIn = Boolean(state.user);
-    document.getElementById("nav-account-link").hidden = !signedIn;
+    const navAcc = document.getElementById("nav-account-link");
+    if (navAcc) navAcc.hidden = !signedIn;
     document.getElementById("header-login-btn").hidden = signedIn;
     document.getElementById("header-register-btn").hidden = signedIn;
-    document.getElementById("header-logout-btn").hidden = !signedIn;
+
+    const dUserBox = document.getElementById("drawer-user-box");
+    if (dUserBox) {
+      dUserBox.hidden = !signedIn;
+      if (signedIn) {
+        document.getElementById("drawer-user-name").textContent = state.user.full_name || state.user.email;
+        document.getElementById("drawer-user-email").textContent = state.user.email;
+      }
+    }
+    const dAcc = document.getElementById("drawer-account-link");
+    const dOnb = document.getElementById("drawer-onboarding-link");
+    const dLogout = document.getElementById("drawer-logout-btn");
+    const dLogin = document.getElementById("drawer-login-link");
+    const dReg = document.getElementById("drawer-register-link");
+    if (dAcc) dAcc.hidden = !signedIn;
+    if (dOnb) dOnb.hidden = !signedIn;
+    if (dLogout) dLogout.hidden = !signedIn;
+    if (dLogin) dLogin.hidden = signedIn;
+    if (dReg) dReg.hidden = signedIn;
+  }
+
+  function openDrawer() {
+    const drawer = document.getElementById("nav-drawer");
+    const scrim = document.getElementById("drawer-scrim");
+    const btn = document.getElementById("menu-toggle-btn");
+    if (!drawer || !scrim) return;
+    drawer.hidden = false;
+    scrim.hidden = false;
+    requestAnimationFrame(() => drawer.classList.add("open"));
+    if (btn) btn.setAttribute("aria-expanded", "true");
+  }
+
+  function closeDrawer() {
+    const drawer = document.getElementById("nav-drawer");
+    const scrim = document.getElementById("drawer-scrim");
+    const btn = document.getElementById("menu-toggle-btn");
+    if (!drawer || !scrim) return;
+    drawer.classList.remove("open");
+    drawer.hidden = true;
+    scrim.hidden = true;
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+
+  async function performLogout() {
+    closeDrawer();
+    try {
+      await api.request("/api/auth/logout", { method: "POST", body: "{}" });
+    } finally {
+      api.setToken("");
+      state.user = null;
+      state.preferences = null;
+      resetOnboarding();
+      navigate("/");
+    }
   }
 
   function navigate(path) {
@@ -197,6 +278,64 @@
   }
 
   /* ---------------- LOGIN PAGE (/login) ---------------- */
+  function svgEye(visible) {
+    const ns = "http://www.w3.org/2000/svg";
+    const s = document.createElementNS(ns, "svg");
+    s.setAttribute("width", "18");
+    s.setAttribute("height", "18");
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("fill", "none");
+    s.setAttribute("stroke", "currentColor");
+    s.setAttribute("stroke-width", "1.8");
+    s.setAttribute("stroke-linecap", "round");
+    s.setAttribute("stroke-linejoin", "round");
+    s.setAttribute("aria-hidden", "true");
+    if (visible) {
+      const p1 = document.createElementNS(ns, "path");
+      p1.setAttribute("d", "M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94");
+      const p2 = document.createElementNS(ns, "path");
+      p2.setAttribute("d", "M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19");
+      const p3 = document.createElementNS(ns, "line");
+      p3.setAttribute("x1", "1");
+      p3.setAttribute("y1", "1");
+      p3.setAttribute("x2", "23");
+      p3.setAttribute("y2", "23");
+      s.append(p1, p2, p3);
+    } else {
+      const p = document.createElementNS(ns, "path");
+      p.setAttribute("d", "M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z");
+      const c = document.createElementNS(ns, "circle");
+      c.setAttribute("cx", "12");
+      c.setAttribute("cy", "12");
+      c.setAttribute("r", "3");
+      s.append(p, c);
+    }
+    return s;
+  }
+
+  function passwordField(id, passInp) {
+    const toggleBtn = el("button", {
+      type: "button",
+      class: "password-toggle",
+      "aria-label": t("show_password"),
+      "aria-pressed": "false",
+    }, svgEye(false));
+
+    toggleBtn.addEventListener("click", () => {
+      const showing = passInp.type === "text";
+      passInp.type = showing ? "password" : "text";
+      toggleBtn.setAttribute("aria-label", showing ? t("show_password") : t("hide_password"));
+      toggleBtn.setAttribute("aria-pressed", String(!showing));
+      toggleBtn.innerHTML = "";
+      toggleBtn.appendChild(svgEye(!showing));
+    });
+
+    return el("div", { class: "field" }, [
+      el("label", { for: id, text: t("password") }),
+      el("div", { class: "password-wrap" }, [passInp, toggleBtn]),
+    ]);
+  }
+
   function renderLogin(root) {
     const feedback = el("div", { "aria-live": "polite" });
     const emailInp = el("input", { id: "login-email", name: "email", type: "email", required: true });
@@ -222,7 +361,7 @@
       },
     }, [
       el("div", { class: "field" }, [el("label", { for: "login-email", text: t("email") }), emailInp]),
-      el("div", { class: "field" }, [el("label", { for: "login-password", text: t("password") }), passInp]),
+      passwordField("login-password", passInp),
       el("button", { type: "submit", class: "btn btn-primary", text: t("login_submit") }),
     ]);
 
@@ -283,7 +422,7 @@
           api.setToken(res.token);
           api.setLang(langSel.value);
           await refreshSession();
-          state.onboarding.step = 1;
+          resetOnboarding();
           navigate("/onboarding");
         } catch (err) {
           feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
@@ -292,7 +431,7 @@
     }, [
       el("div", { class: "field" }, [el("label", { for: "reg-name", text: t("full_name") }), nameInp]),
       el("div", { class: "field" }, [el("label", { for: "reg-email", text: t("email") }), emailInp]),
-      el("div", { class: "field" }, [el("label", { for: "reg-pass", text: t("password") }), passInp]),
+      passwordField("reg-pass", passInp),
       el("div", { class: "form-row-2" }, [
         el("div", { class: "field" }, [el("label", { for: "reg-country", text: t("home_country") }), countryInp]),
         el("div", { class: "field" }, [el("label", { for: "reg-city", text: t("home_city") }), cityInp]),
@@ -325,50 +464,640 @@
   }
 
   /* ---------------- ONBOARDING (/onboarding) ---------------- */
-  function buildPriorityRow(title, sub, currentVal, onChange) {
-    const levels = [
-      { v: 1, label: t("prio_low") },
-      { v: 2, label: t("prio_med") },
-      { v: 3, label: t("prio_high") },
-    ];
-    const seg = el(
-      "div",
-      { class: "seg-3" },
-      levels.map((lvl) =>
-        el("button", {
-          type: "button",
-          class: currentVal === lvl.v ? (lvl.v === 3 ? "active-green" : "active") : "",
-          text: lvl.label,
-          onClick: () => onChange(lvl.v),
-        })
-      )
-    );
-    return el("div", { class: "priority-row" }, [
-      el("div", { class: "priority-text" }, [el("strong", { text: title }), el("span", { text: sub })]),
-      seg,
-    ]);
+  function svgCheck() {
+    const ns = "http://www.w3.org/2000/svg";
+    const s = document.createElementNS(ns, "svg");
+    s.setAttribute("width", "13");
+    s.setAttribute("height", "13");
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("fill", "none");
+    s.setAttribute("stroke", "currentColor");
+    s.setAttribute("stroke-width", "3");
+    s.setAttribute("stroke-linecap", "round");
+    s.setAttribute("stroke-linejoin", "round");
+    s.setAttribute("aria-hidden", "true");
+    const p = document.createElementNS(ns, "polyline");
+    p.setAttribute("points", "20 6 9 17 4 12");
+    s.appendChild(p);
+    return s;
   }
 
-  function buildOnboardingPreferencesPayload() {
-    const ob = state.onboarding;
+  function svgArrowRight() {
+    const ns = "http://www.w3.org/2000/svg";
+    const s = document.createElementNS(ns, "svg");
+    s.setAttribute("width", "20");
+    s.setAttribute("height", "20");
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("fill", "none");
+    s.setAttribute("stroke", "currentColor");
+    s.setAttribute("stroke-width", "2.2");
+    s.setAttribute("stroke-linecap", "round");
+    s.setAttribute("stroke-linejoin", "round");
+    s.setAttribute("aria-hidden", "true");
+    const l = document.createElementNS(ns, "line");
+    l.setAttribute("x1", "5");
+    l.setAttribute("y1", "12");
+    l.setAttribute("x2", "19");
+    l.setAttribute("y2", "12");
+    const p = document.createElementNS(ns, "polyline");
+    p.setAttribute("points", "12 5 19 12 12 19");
+    s.append(l, p);
+    return s;
+  }
+
+  const EU_COUNTRIES = [
+    { code: "FR", en: "France", fr: "France" },
+    { code: "DE", en: "Germany", fr: "Allemagne" },
+    { code: "CH", en: "Switzerland", fr: "Suisse" },
+    { code: "NL", en: "Netherlands", fr: "Pays-Bas" },
+    { code: "BE", en: "Belgium", fr: "Belgique" },
+    { code: "ES", en: "Spain", fr: "Espagne" },
+    { code: "IT", en: "Italy", fr: "Italie" },
+    { code: "AT", en: "Austria", fr: "Autriche" },
+    { code: "SE", en: "Sweden", fr: "Suède" },
+    { code: "DK", en: "Denmark", fr: "Danemark" },
+    { code: "FI", en: "Finland", fr: "Finlande" },
+    { code: "IE", en: "Ireland", fr: "Irlande" },
+    { code: "PT", en: "Portugal", fr: "Portugal" },
+    { code: "PL", en: "Poland", fr: "Pologne" },
+    { code: "CZ", en: "Czechia", fr: "Tchéquie" },
+    { code: "NO", en: "Norway", fr: "Norvège" },
+  ];
+
+  function getOnboardingQuestions() {
+    const fr = api.getLang() === "fr";
+    const catCodes = [
+      "public_university",
+      "engineering_school",
+      "business_school",
+      "applied_sciences",
+      "grande_ecole",
+      "medical_health",
+      "vocational_alternance",
+      "art_conservatory",
+    ];
+    const catOpts = catCodes
+      .map((code) => {
+        const cat = state.categories.find((c) => c.code === code);
+        return cat ? { value: code, label: cat.name } : null;
+      })
+      .filter(Boolean);
+
+    return [
+      {
+        key: "countries",
+        type: "country_autofill",
+        title: t("q_country_title"),
+        desc: t("q_country_desc"),
+      },
+      {
+        key: "grade_range",
+        multi: false,
+        cols: 2,
+        title: t("q_grade_title"),
+        desc: t("q_grade_desc"),
+        options: [
+          { value: "high", label: "16 – 20 / 20", sub: fr ? "Mention Très Bien / Excellent" : "Top honors" },
+          { value: "good", label: "13 – 15.9 / 20", sub: fr ? "Mention Assez Bien / Bien" : "Above average" },
+          { value: "pass", label: "10 – 12.9 / 20", sub: fr ? "Niveau moyen / admis" : "Passing average" },
+          { value: "unsure", label: fr ? "Pas encore sûr" : "Not sure yet", sub: fr ? "Laisser ouvert" : "Skip grade estimate" },
+        ],
+      },
+      {
+        key: "total_budget",
+        multi: false,
+        cols: 2,
+        title: t("q_total_budget_title"),
+        desc: t("q_total_budget_desc"),
+        options: [
+          { value: "8000", label: fr ? "Moins de 8 000 € / an" : "Under €8,000 / yr", sub: fr ? "Frais publics + ville abordable" : "Public fees + affordable town" },
+          { value: "13000", label: fr ? "8 000 € – 13 000 € / an" : "€8,000 – €13,000 / yr", sub: fr ? "Budget étudiant standard" : "Standard student budget" },
+          { value: "20000", label: fr ? "13 000 € – 20 000 € / an" : "€13,000 – €20,000 / yr", sub: fr ? "Grandes villes / écoles privées" : "Big cities / private schools" },
+          { value: "any", label: fr ? "20 000 €+ / Tout budget" : "€20,000+ / Any budget", sub: fr ? "Aucune limite" : "Show all budgets" },
+        ],
+      },
+      {
+        key: "aid_options",
+        multi: true,
+        cols: 2,
+        title: t("q_aid_title"),
+        desc: t("q_aid_desc"),
+        options: [
+          { value: "low_tuition", label: fr ? "Frais de scolarité < 500 €/an" : "Low tuition (under €500/yr)" },
+          { value: "scholarships", label: fr ? "Bourses sociales ou au mérite" : "Need-based grants & scholarships" },
+          { value: "alternance", label: fr ? "Alternance (salaire + zéro frais)" : "Work-study / alternance" },
+          { value: "part_time", label: fr ? "Jobs étudiants sur place" : "Part-time student jobs nearby" },
+        ],
+      },
+      {
+        key: "category_codes",
+        multi: true,
+        cols: 2,
+        title: t("q_cat_title"),
+        desc: t("q_cat_desc"),
+        options: catOpts,
+      },
+      {
+        key: "learn_prefs",
+        multi: true,
+        cols: 2,
+        title: t("q_learn_title"),
+        desc: t("q_learn_desc"),
+        options: [
+          { value: "hands_on", label: fr ? "Projets pratiques & contrôle continu" : "Hands-on projects & coursework" },
+          { value: "lectures", label: fr ? "Cours magistraux & examens" : "Lectures & formal exams" },
+          { value: "english", label: fr ? "Cours en anglais" : "English-taught tracks" },
+          { value: "bilingual", label: fr ? "Cursus bilingue" : "Bilingual tracks" },
+          { value: "small_class", label: fr ? "Petites promos (< 45 étudiants)" : "Small classes (< 45 students)" },
+          { value: "research", label: fr ? "Accès recherche dès la licence" : "Undergraduate research labs" },
+        ],
+      },
+      {
+        key: "career_prefs",
+        multi: true,
+        cols: 2,
+        title: t("q_career_title"),
+        desc: t("q_career_desc"),
+        options: [
+          { value: "high_salary", label: fr ? "Salaire de sortie élevé (40k €+)" : "High starting salary (€40k+)" },
+          { value: "fast_job", label: fr ? "Emploi rapide à 6 mois (90%+)" : "Fast job placement (90%+)" },
+          { value: "internships", label: fr ? "Stages obligatoires & forums" : "Paid internships & job fairs" },
+          { value: "alumni", label: fr ? "Réseau alumni & incubateur" : "Strong alumni & startups" },
+          { value: "further_study", label: fr ? "Poursuite Master / Doctorat" : "Pathways to Master's / PhD" },
+        ],
+      },
+      {
+        key: "intl_prefs",
+        multi: true,
+        cols: 2,
+        title: t("q_intl_title"),
+        desc: t("q_intl_desc"),
+        options: [
+          { value: "erasmus", label: fr ? "Échanges Erasmus+ nombreux" : "Strong Erasmus+ network" },
+          { value: "double_degree", label: fr ? "Doubles diplômes internationaux" : "International double degrees" },
+          { value: "diverse_campus", label: fr ? "Campus international (20%+)" : "Diverse international campus" },
+          { value: "lang_support", label: fr ? "Cours de langues gratuits" : "Free language courses" },
+        ],
+      },
+      {
+        key: "loc_prefs",
+        multi: true,
+        cols: 2,
+        title: t("q_loc_title"),
+        desc: t("q_loc_desc"),
+        options: [
+          { value: "big_city", label: fr ? "Grande métropole (Paris, Lyon...)" : "Big city (Paris, Lyon, Munich...)" },
+          { value: "student_town", label: fr ? "Ville étudiante (Lille, Louvain...)" : "Student town (Lille, Leuven...)" },
+          { value: "quiet_campus", label: fr ? "Campus calme" : "Quiet campus town" },
+          { value: "dorms", label: fr ? "Logement campus / CROUS" : "On-campus dorms / CROUS" },
+          { value: "transit", label: fr ? "TGV & transports efficaces" : "Strong rail & local transit" },
+        ],
+      },
+      {
+        key: "campus_prefs",
+        multi: true,
+        cols: 2,
+        title: t("q_campus_title"),
+        desc: t("q_campus_desc"),
+        options: [
+          { value: "labs_library", label: fr ? "Biblio 24/7 & labos modernes" : "24/7 library & modern labs" },
+          { value: "sports_clubs", label: fr ? "Sport & vie associative active" : "Sports & student clubs" },
+          { value: "health", label: fr ? "Santé & soutien psychologique" : "Health & mental counseling" },
+          { value: "disability", label: fr ? "Aménagements handicap" : "Disability & learning support" },
+          { value: "social", label: fr ? "Vie étudiante animée" : "Lively student social scene" },
+        ],
+      },
+    ];
+  }
+
+  function mapAnswersToQuery() {
+    const a = state.onboarding.answers;
+    const gradeMap = { high: 17.0, good: 14.5, pass: 11.5 };
+    const grade_avg = gradeMap[a.grade_range] ?? null;
+
+    let budget_max_eur = null;
+    if (a.aid_options.includes("low_tuition")) {
+      budget_max_eur = 601;
+    } else if (a.total_budget === "8000") {
+      budget_max_eur = 1000;
+    } else if (a.total_budget === "13000") {
+      budget_max_eur = 3500;
+    } else if (a.total_budget === "20000") {
+      budget_max_eur = 12000;
+    }
+
+    const category_ids = a.category_codes
+      .map((code) => state.categories.find((c) => c.code === code)?.id)
+      .filter((id) => id !== undefined);
+
     const prefs = [];
     const addPref = (code, extra) => {
       const def = state.criteriaByCode[code];
       if (def) prefs.push(Object.assign({ criterion_id: def.id }, extra));
     };
 
-    if (ob.instruction_language) addPref("instruction_language", { target_text: ob.instruction_language, weight: 2.0 });
-    if (ob.alternance === "true") addPref("alternance_available", { target_bool: true, weight: 2.5 });
-    if (ob.city_size_vibe) addPref("city_size_vibe", { target_text: ob.city_size_vibe, weight: 1.5 });
+    if (a.total_budget && a.total_budget !== "any") {
+      addPref("total_annual_budget_eur", { target_num: Number(a.total_budget), weight: 2.2 });
+    }
+    if (a.aid_options.includes("low_tuition")) {
+      addPref("tuition_annual_eur", { target_num: 500, weight: 2.4 });
+    }
+    if (a.aid_options.includes("scholarships")) {
+      addPref("merit_scholarships_available", { target_bool: true, weight: 1.8 });
+      addPref("parents_income_aid_threshold_eur", { weight: 1.5 });
+    }
+    if (a.aid_options.includes("alternance")) {
+      addPref("alternance_available", { target_bool: true, weight: 2.4 });
+    }
+    if (a.aid_options.includes("part_time")) {
+      addPref("part_time_work_availability", { weight: 1.6 });
+    }
 
-    addPref("tuition_annual_eur", { weight: ob.prio_cost * 1.0 });
-    addPref("total_annual_budget_eur", { weight: ob.prio_cost * 0.8 });
-    addPref("wanted_salary_start_eur", { weight: ob.prio_career * 1.0 });
-    addPref("graduate_employment_rate_pct", { weight: ob.prio_career * 1.0 });
-    addPref("erasmus_bilateral_partners_count", { weight: ob.prio_intl * 1.0 });
-    addPref("student_satisfaction_score", { weight: ob.prio_campus * 1.0 });
-    if (ob.prio_campus >= 2) addPref("on_campus_housing_guaranteed", { target_bool: true, weight: ob.prio_campus * 0.6 });
-    return prefs;
+    const wantsHandsOn = a.learn_prefs.includes("hands_on");
+    const wantsLectures = a.learn_prefs.includes("lectures");
+    if (wantsHandsOn && !wantsLectures) {
+      addPref("teaching_style", { target_text: "hands_on_project", weight: 2.0 });
+      addPref("assessment_method", { target_text: "continuous_projects", weight: 1.5 });
+    } else if (wantsLectures && !wantsHandsOn) {
+      addPref("teaching_style", { target_text: "theoretical_lecture", weight: 2.0 });
+      addPref("assessment_method", { target_text: "final_exams", weight: 1.5 });
+    }
+    if (a.learn_prefs.includes("english") && !a.learn_prefs.includes("bilingual")) {
+      addPref("instruction_language", { target_text: "english_taught", weight: 2.2 });
+    } else if (a.learn_prefs.includes("bilingual") && !a.learn_prefs.includes("english")) {
+      addPref("instruction_language", { target_text: "bilingual", weight: 2.0 });
+    }
+    if (a.learn_prefs.includes("small_class")) {
+      addPref("typical_class_size", { target_num: 35, weight: 2.0 });
+      addPref("faculty_student_ratio_score", { weight: 1.6 });
+    }
+    if (a.learn_prefs.includes("research")) {
+      addPref("undergrad_research_opportunities", { target_bool: true, weight: 2.0 });
+    }
+
+    if (a.career_prefs.includes("high_salary")) {
+      addPref("wanted_salary_start_eur", { target_num: 50000, weight: 2.2 });
+    }
+    if (a.career_prefs.includes("fast_job")) {
+      addPref("graduate_employment_rate_pct", { target_num: 95, weight: 2.2 });
+    }
+    if (a.career_prefs.includes("internships")) {
+      addPref("mandatory_internships_score", { weight: 1.8 });
+      addPref("on_campus_recruiting_score", { weight: 1.8 });
+    }
+    if (a.career_prefs.includes("alumni")) {
+      addPref("alumni_network_score", { weight: 1.8 });
+      addPref("entrepreneurship_support_score", { weight: 1.6 });
+    }
+    if (a.career_prefs.includes("further_study")) {
+      addPref("further_study_pathway_pct", { weight: 1.8 });
+    }
+
+    if (a.intl_prefs.includes("erasmus")) {
+      addPref("erasmus_bilateral_partners_count", { weight: 2.0 });
+    }
+    if (a.intl_prefs.includes("double_degree")) {
+      addPref("double_degree_international", { target_bool: true, weight: 2.0 });
+    }
+    if (a.intl_prefs.includes("diverse_campus")) {
+      addPref("international_student_ratio_pct", { weight: 1.8 });
+    }
+    if (a.intl_prefs.includes("lang_support")) {
+      addPref("language_learning_support", { target_bool: true, weight: 1.6 });
+    }
+
+    const cityChoices = [];
+    if (a.loc_prefs.includes("big_city")) cityChoices.push("major_metropolis");
+    if (a.loc_prefs.includes("student_town")) cityChoices.push("mid_student_town");
+    if (a.loc_prefs.includes("quiet_campus")) cityChoices.push("rural_campus");
+    if (cityChoices.length === 1) {
+      addPref("city_size_vibe", { target_text: cityChoices[0], weight: 2.0 });
+    }
+    if (a.loc_prefs.includes("dorms")) {
+      addPref("on_campus_housing_guaranteed", { target_bool: true, weight: 2.0 });
+    }
+    if (a.loc_prefs.includes("transit")) {
+      addPref("transport_links_score", { weight: 1.8 });
+      addPref("local_transit_quality_score", { weight: 1.8 });
+    }
+
+    if (a.campus_prefs.includes("labs_library")) {
+      addPref("library_study_24_7", { target_bool: true, weight: 1.8 });
+      addPref("department_facilities_score", { weight: 1.8 });
+    }
+    if (a.campus_prefs.includes("sports_clubs")) {
+      addPref("sports_facilities_score", { weight: 1.7 });
+      addPref("student_clubs_score", { weight: 1.7 });
+    }
+    if (a.campus_prefs.includes("health")) {
+      addPref("health_mental_services_score", { weight: 1.8 });
+    }
+    if (a.campus_prefs.includes("disability")) {
+      addPref("disability_neurodiversity_support", { target_bool: true, weight: 2.2 });
+    }
+    if (a.campus_prefs.includes("social")) {
+      addPref("social_scene_intensity", { target_num: 8, weight: 1.6 });
+    }
+
+    return {
+      grade_avg,
+      budget_max_eur,
+      category_ids,
+      country_codes: a.countries.slice(),
+      preferences: prefs,
+    };
+  }
+
+  function buildCountryAutocomplete(ob, refreshProgressBar) {
+    const lang = api.getLang() === "fr" ? "fr" : "en";
+    const wrap = el("div", { class: "ob-auto-wrap" });
+    const inp = el("input", {
+      type: "text",
+      placeholder: t("q_country_placeholder"),
+      autocapitalize: "none",
+      autocorrect: "off",
+      autocomplete: "off",
+      spellcheck: "false",
+    });
+    const list = el("div", { class: "ob-auto-list", role: "listbox", hidden: true });
+    const tagsRow = el("div", { class: "ob-tag-row" });
+    let activeIdx = -1;
+    let matches = [];
+
+    function renderTags() {
+      tagsRow.innerHTML = "";
+      ob.answers.countries.forEach((code) => {
+        const entry = EU_COUNTRIES.find((c) => c.code === code);
+        const label = entry ? `${entry[lang]} (${entry.code})` : code;
+        tagsRow.appendChild(
+          el("span", { class: "ob-tag" }, [
+            el("span", { text: label }),
+            el("button", {
+              type: "button",
+              class: "ob-tag-remove",
+              "aria-label": `Remove ${label}`,
+              text: "×",
+              onClick: () => {
+                ob.answers.countries = ob.answers.countries.filter((c) => c !== code);
+                renderTags();
+                renderList();
+                refreshProgressBar();
+              },
+            }),
+          ])
+        );
+      });
+    }
+
+    function addCountry(code) {
+      if (!ob.answers.countries.includes(code)) {
+        ob.answers.countries.push(code);
+      }
+      inp.value = "";
+      activeIdx = -1;
+      list.hidden = true;
+      renderTags();
+      refreshProgressBar();
+    }
+
+    function renderList() {
+      const q = inp.value.trim().toLowerCase();
+      matches = EU_COUNTRIES.filter((c) => {
+        if (ob.answers.countries.includes(c.code)) return false;
+        if (!q) return true;
+        return (
+          c.en.toLowerCase().includes(q) ||
+          c.fr.toLowerCase().includes(q) ||
+          c.code.toLowerCase().includes(q)
+        );
+      });
+      list.innerHTML = "";
+      if (matches.length === 0) {
+        list.hidden = true;
+        return;
+      }
+      if (activeIdx >= matches.length) activeIdx = matches.length - 1;
+      matches.slice(0, 8).forEach((c, idx) => {
+        const btn = el("button", {
+          type: "button",
+          class: `ob-auto-item ${idx === activeIdx ? "active" : ""}`,
+          role: "option",
+          onMouseDown: (e) => {
+            e.preventDefault();
+            addCountry(c.code);
+          },
+        }, [
+          el("span", { text: c[lang] }),
+          el("span", { class: "brand-sub tabular", text: c.code }),
+        ]);
+        list.appendChild(btn);
+      });
+      list.hidden = false;
+    }
+
+    inp.addEventListener("focus", () => {
+      activeIdx = 0;
+      renderList();
+    });
+    inp.addEventListener("input", () => {
+      activeIdx = 0;
+      renderList();
+    });
+    inp.addEventListener("blur", () => {
+      setTimeout(() => { list.hidden = true; }, 120);
+    });
+    inp.addEventListener("keydown", (e) => {
+      const visibleCount = Math.min(matches.length, 8);
+      if (e.key === "ArrowDown" && visibleCount > 0) {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % visibleCount;
+        renderList();
+      } else if (e.key === "ArrowUp" && visibleCount > 0) {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + visibleCount) % visibleCount;
+        renderList();
+      } else if (e.key === "Enter" && !list.hidden && visibleCount > 0 && (inp.value.trim() || activeIdx >= 0)) {
+        if (inp.value.trim() !== "") {
+          e.preventDefault();
+          addCountry(matches[Math.max(0, activeIdx)].code);
+        }
+      } else if (e.key === "Escape") {
+        list.hidden = true;
+      }
+    });
+
+    renderTags();
+    wrap.append(inp, list, tagsRow);
+    return wrap;
+  }
+
+  function hasQuestionAnswer(q) {
+    const val = state.onboarding.answers[q.key];
+    return Array.isArray(val) ? val.length > 0 : Boolean(val);
+  }
+
+  function computeOnboardingProgress(questions) {
+    const ob = state.onboarding;
+    if (ob.done) return 100;
+    const currentAnswered = hasQuestionAnswer(questions[ob.step]) ? 1 : 0;
+    return Math.min(100, Math.round(((ob.step + currentAnswered) / questions.length) * 100));
+  }
+
+  async function openUniversityModal(uniId) {
+    const existing = document.getElementById("uni-detail-modal");
+    if (existing) existing.remove();
+
+    const scrim = el("div", { id: "uni-detail-modal", class: "modal-scrim", role: "dialog", "aria-modal": "true" });
+    const box = el("div", { class: "modal-box" }, [
+      el("div", { class: "modal-body", text: t("sug_loading") }),
+    ]);
+    scrim.appendChild(box);
+    scrim.addEventListener("click", (e) => {
+      if (e.target === scrim) scrim.remove();
+    });
+    document.body.appendChild(scrim);
+
+    try {
+      const res = await api.request(`/api/universities/${uniId}`);
+      const u = res.university;
+      box.innerHTML = "";
+      box.append(
+        el("div", { class: "modal-head" }, [
+          el("div", {}, [
+            el("div", { class: "kicker", text: `${u.city}, ${u.country_code} · ${u.category_name}` }),
+            el("h2", { style: "font-size:21px; margin-top:4px;", text: u.name }),
+          ]),
+          el("button", {
+            type: "button",
+            class: "drawer-close-btn",
+            "aria-label": t("sug_close"),
+            text: "×",
+            onClick: () => scrim.remove(),
+          }),
+        ]),
+        el("div", { class: "modal-body" }, [
+          u.summary ? el("p", { style: "margin-bottom:14px;", text: u.summary }) : null,
+          el("ul", { class: "key-value-list" }, [
+            el("li", {}, [el("span", { text: "Tuition / yr" }), el("strong", { class: "tabular", text: `€${u.tuition_annual_eur}` })]),
+            el("li", {}, [el("span", { text: "Acceptance rate" }), el("strong", { class: "tabular", text: `${u.acceptance_rate}%` })]),
+            el("li", {}, [el("span", { text: "Estimated min grade" }), el("strong", { class: "tabular", text: `${u.min_grade} / 20` })]),
+            u.website
+              ? el("li", {}, [
+                  el("span", { text: "Website" }),
+                  el("a", { href: u.website, target: "_blank", rel: "noopener noreferrer", style: "color:var(--blue-primary); font-weight:600;", text: t("sug_website") }),
+                ])
+              : null,
+          ].filter(Boolean)),
+          u.parcoursup_formations && u.parcoursup_formations.length > 0
+            ? el("div", { style: "margin-top:18px;" }, [
+                el("h3", { style: "font-size:15px; margin-bottom:8px;", text: `${t("sug_programs")} (${u.parcoursup_formations.length})` }),
+                el(
+                  "ul",
+                  { class: "key-value-list" },
+                  u.parcoursup_formations.slice(0, 8).map((pf) =>
+                    el("li", {}, [
+                      el("span", { text: pf.lib_for_voe_ins || pf.fili }),
+                      el("strong", { class: "tabular", text: pf.taux_acces_ens !== null ? `${pf.taux_acces_ens}%` : "—" }),
+                    ])
+                  )
+                ),
+              ])
+            : null,
+        ].filter(Boolean))
+      );
+    } catch (err) {
+      box.innerHTML = "";
+      box.appendChild(el("div", { class: "modal-body" }, el("div", { class: "alert alert-error", text: err.message })));
+    }
+  }
+
+  function renderSuggestions(root) {
+    const ob = state.onboarding;
+    const rows = ob.suggestions || [];
+    const subText = t("sug_sub").replace("{count}", String(rows.length));
+
+    const content = rows.length === 0
+      ? el("div", { class: "panel" }, [
+          el("p", { text: t("sug_empty") }),
+          el("div", { style: "margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;" }, [
+            el("button", {
+              type: "button",
+              class: "btn btn-primary",
+              text: t("sug_edit"),
+              onClick: () => {
+                ob.done = false;
+                ob.step = 0;
+                ob.dir = "prev";
+                renderRoute();
+              },
+            }),
+            el("button", {
+              type: "button",
+              class: "btn btn-secondary",
+              text: t("sug_explore"),
+              onClick: () => navigate("/explore"),
+            }),
+          ]),
+        ])
+      : el("div", { class: "results-table-wrap" }, [
+          el("table", { class: "results-table" }, [
+            el("thead", {}, el("tr", {}, [
+              el("th", { text: "#" }),
+              el("th", { text: "University" }),
+              el("th", { text: "Category" }),
+              el("th", { text: "Tuition" }),
+              el("th", { text: "Match" }),
+              el("th", { text: "Admission" }),
+            ])),
+            el("tbody", {}, rows.map((u, idx) =>
+              el("tr", { onClick: () => openUniversityModal(u.id) }, [
+                el("td", { class: "tabular", text: String(idx + 1) }),
+                el("td", {}, [
+                  el("strong", { style: "display:block;", text: u.name }),
+                  el("span", { class: "brand-sub", text: `${u.city}, ${u.country_code}` }),
+                ]),
+                el("td", { text: u.category_name }),
+                el("td", { class: "tabular", text: `€${u.tuition_annual_eur}` }),
+                el("td", { class: `tabular ${u.match_score >= 75 ? "score-good" : "score-mid"}`, text: `${u.match_score}%` }),
+                el("td", { class: "tabular", text: `${u.admission_probability}%` }),
+              ])
+            )),
+          ]),
+        ]);
+
+    root.appendChild(
+      el("section", { class: "page-section container" }, [
+        el("div", { class: "suggestions-shell" }, [
+          el("div", { class: "suggestions-head" }, [
+            el("div", {}, [
+              el("div", { class: "kicker kicker-green", text: t("sug_kicker") }),
+              el("h1", { style: "font-size:30px; margin-top:6px;", text: t("sug_title") }),
+              el("p", { style: "margin-top:6px;", text: subText }),
+            ]),
+            el("div", { style: "display:flex; gap:10px; flex-wrap:wrap;" }, [
+              el("button", {
+                type: "button",
+                class: "btn btn-secondary",
+                text: t("sug_edit"),
+                onClick: () => {
+                  ob.done = false;
+                  ob.step = 0;
+                  ob.dir = "prev";
+                  renderRoute();
+                },
+              }),
+              el("button", {
+                type: "button",
+                class: "btn btn-primary",
+                text: t("sug_explore"),
+                onClick: () => navigate("/explore"),
+              }),
+            ]),
+          ]),
+          content,
+        ]),
+      ])
+    );
   }
 
   function renderOnboarding(root) {
@@ -377,202 +1106,188 @@
       return;
     }
     const ob = state.onboarding;
-    if (ob.grade_avg === "" && state.user.grade_avg !== null) ob.grade_avg = state.user.grade_avg;
-    if (ob.budget_max_eur === "" && state.user.budget_max_eur !== null) ob.budget_max_eur = state.user.budget_max_eur;
+    if (ob.done) {
+      renderSuggestions(root);
+      return;
+    }
+
+    const questions = getOnboardingQuestions();
+    if (ob.step >= questions.length) ob.step = questions.length - 1;
+    if (ob.step < 0) ob.step = 0;
+    const q = questions[ob.step];
+    const isLast = ob.step === questions.length - 1;
 
     const feedback = el("div", { "aria-live": "polite" });
-    const stepper = el("div", { class: "stepper" }, [
-      el("div", { class: `step-tab ${ob.step === 1 ? "active" : ob.step > 1 ? "done" : ""}` }, [
-        el("span", { class: "step-tab-label", text: t("onb_s1_lbl") }),
-        el("span", { class: "step-tab-title", text: t("onb_s1_title") }),
-      ]),
-      el("div", { class: `step-tab ${ob.step === 2 ? "active" : ob.step > 2 ? "done" : ""}` }, [
-        el("span", { class: "step-tab-label", text: t("onb_s2_lbl") }),
-        el("span", { class: "step-tab-title", text: t("onb_s2_title") }),
-      ]),
-      el("div", { class: `step-tab ${ob.step === 3 ? "active" : ""}` }, [
-        el("span", { class: "step-tab-label", text: t("onb_s3_lbl") }),
-        el("span", { class: "step-tab-title", text: t("onb_s3_title") }),
+    const pct = computeOnboardingProgress(questions);
+    const pctLabel = el("span", { class: "tabular", text: `${pct}%` });
+    const progressFill = el("div", { class: "ob-progress-fill", style: `width:${pct}%` });
+
+    function refreshProgressBar() {
+      const nextPct = computeOnboardingProgress(questions);
+      progressFill.style.width = `${nextPct}%`;
+      pctLabel.textContent = `${nextPct}%`;
+    }
+
+    let bodyControl;
+    if (q.type === "country_autofill") {
+      bodyControl = buildCountryAutocomplete(ob, refreshProgressBar);
+    } else {
+      const optionsWrap = el("div", { class: `ob-options ${q.cols === 2 ? "cols-2" : ""}` });
+      q.options.forEach((opt) => {
+        const val = ob.answers[q.key];
+        const isChecked = q.multi ? val.includes(opt.value) : val === opt.value;
+        const input = el("input", {
+          type: "checkbox",
+          name: q.key,
+          value: opt.value,
+        });
+        input.checked = isChecked;
+
+        const label = el("label", { class: `ob-option ${isChecked ? "checked" : ""}` }, [
+          input,
+          el("span", { class: "ob-check-box" }, svgCheck()),
+          el("span", { class: "ob-option-text" }, [
+            el("span", { class: "ob-option-title", text: opt.label }),
+            opt.sub ? el("span", { class: "ob-option-sub", text: opt.sub }) : null,
+          ].filter(Boolean)),
+        ]);
+
+        input.addEventListener("change", () => {
+          if (q.multi) {
+            const arr = ob.answers[q.key];
+            if (input.checked) {
+              if (!arr.includes(opt.value)) arr.push(opt.value);
+            } else {
+              ob.answers[q.key] = arr.filter((item) => item !== opt.value);
+            }
+            label.classList.toggle("checked", input.checked);
+          } else {
+            ob.answers[q.key] = input.checked ? opt.value : "";
+            optionsWrap.querySelectorAll(".ob-option").forEach((node) => {
+              const cb = node.querySelector("input");
+              const active = cb === input && input.checked;
+              cb.checked = active;
+              node.classList.toggle("checked", active);
+            });
+          }
+          refreshProgressBar();
+        });
+
+        optionsWrap.appendChild(label);
+      });
+      bodyControl = optionsWrap;
+    }
+
+    async function handleAdvance() {
+      if (!isLast) {
+        ob.dir = "next";
+        ob.step += 1;
+        renderRoute();
+        return;
+      }
+      if (ob.loading) return;
+      ob.loading = true;
+      feedback.innerHTML = "";
+      try {
+        const mapped = mapAnswersToQuery();
+        await api.request("/api/preferences", {
+          method: "PUT",
+          body: JSON.stringify({
+            grade_avg: mapped.grade_avg,
+            budget_max_eur: mapped.budget_max_eur,
+            preferences: mapped.preferences,
+          }),
+        });
+        await refreshSession();
+        const searchRes = await api.request("/api/search", {
+          method: "POST",
+          body: JSON.stringify({
+            category_ids: mapped.category_ids,
+            country_codes: mapped.country_codes,
+            student_grade: mapped.grade_avg,
+            max_budget_eur: mapped.budget_max_eur,
+            preferences: mapped.preferences,
+            limit: 25,
+          }),
+        });
+        ob.suggestions = searchRes.results || [];
+        ob.done = true;
+        renderRoute();
+      } catch (err) {
+        feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+      } finally {
+        ob.loading = false;
+      }
+    }
+
+    const actionBtn = isLast
+      ? el("button", {
+          type: "button",
+          class: "btn btn-green",
+          text: t("onb_see_suggestions"),
+          onClick: handleAdvance,
+        })
+      : el("button", {
+          type: "button",
+          class: "btn-circle-next",
+          "aria-label": t("onb_next_aria"),
+          onClick: handleAdvance,
+        }, svgArrowRight());
+
+    const card = el("div", { class: `ob-card ${ob.dir === "prev" ? "anim-prev" : "anim-next"}` }, [
+      el("div", { class: "kicker kicker-green", text: t("onb_kicker") }),
+      el("h1", { class: "ob-q-title", text: q.title }),
+      el("p", { class: "ob-q-desc", text: q.desc }),
+      bodyControl,
+      el("div", { class: "ob-actions" }, [
+        el("div", { class: "ob-actions-left" }, [
+          ob.step > 0
+            ? el("button", {
+                type: "button",
+                class: "btn btn-secondary btn-sm",
+                text: t("onb_back"),
+                onClick: () => {
+                  ob.dir = "prev";
+                  ob.step -= 1;
+                  renderRoute();
+                },
+              })
+            : null,
+          el("button", {
+            type: "button",
+            class: "btn btn-ghost btn-sm",
+            text: t("onb_skip"),
+            onClick: () => navigate("/explore"),
+          }),
+        ].filter(Boolean)),
+        el("div", { class: "ob-actions-right" }, [
+          actionBtn,
+        ]),
       ]),
     ]);
 
-    const body = el("div", { class: "panel" });
-    if (ob.step === 1) {
-      const gradeInp = el("input", { id: "ob-grade", type: "number", step: "0.1", min: "0", max: "20", value: ob.grade_avg, placeholder: "14.5" });
-      const budgetInp = el("input", { id: "ob-budget", type: "number", min: "0", value: ob.budget_max_eur, placeholder: "3000" });
-      const presets = [
-        { label: "€500 (Public)", val: "500" },
-        { label: "€3,000", val: "3000" },
-        { label: "€10,000", val: "10000" },
-        { label: "€25,000+", val: "25000" },
-      ];
-      const presetRow = el(
-        "div",
-        { class: "preset-row" },
-        presets.map((p) =>
-          el("button", {
-            type: "button",
-            class: `preset-btn ${String(budgetInp.value) === p.val ? "active" : ""}`,
-            text: p.label,
-            onClick: (e) => {
-              budgetInp.value = p.val;
-              ob.budget_max_eur = p.val;
-              presetRow.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
-              e.currentTarget.classList.add("active");
-            },
-          })
-        )
-      );
-
-      const catSel = el("select", { id: "ob-cat" }, [
-        el("option", { value: "", text: t("all_categories") }),
-        ...state.categories.map((c) => el("option", { value: c.id, text: c.name })),
-      ]);
-      catSel.value = ob.category_id;
-      const countryInp = el("input", { id: "ob-country", type: "text", maxlength: "3", value: ob.country_code, placeholder: "FR, DE, NL..." });
-
-      body.appendChild(
-        el("div", { class: "form-grid" }, [
-          el("div", { class: "field" }, [
-            el("label", { for: "ob-grade", text: t("onb_grade") }),
-            gradeInp,
-            el("span", { class: "field-hint", text: t("onb_grade_hint") }),
-          ]),
-          el("div", { class: "field" }, [
-            el("label", { for: "ob-budget", text: t("onb_budget") }),
-            budgetInp,
-            presetRow,
-            el("span", { class: "field-hint", text: t("onb_budget_hint") }),
-          ]),
-          el("div", { class: "form-row-2" }, [
-            el("div", { class: "field" }, [el("label", { for: "ob-cat", text: t("onb_target_cat") }), catSel]),
-            el("div", { class: "field" }, [el("label", { for: "ob-country", text: t("onb_target_country") }), countryInp]),
-          ]),
-          el("div", { style: "display:flex; justify-content:space-between; margin-top:8px;" }, [
-            el("button", { type: "button", class: "btn btn-ghost", text: t("onb_skip"), onClick: () => navigate("/explore") }),
-            el("button", {
-              type: "button",
-              class: "btn btn-primary",
-              text: t("onb_next"),
-              onClick: () => {
-                ob.grade_avg = gradeInp.value;
-                ob.budget_max_eur = budgetInp.value;
-                ob.category_id = catSel.value;
-                ob.country_code = countryInp.value.trim().toUpperCase();
-                ob.step = 2;
-                renderRoute();
-              },
-            }),
-          ]),
-        ])
-      );
-    } else if (ob.step === 2) {
-      const langSel = el("select", { id: "ob-lang" }, [
-        el("option", { value: "", text: "-- Any --" }),
-        el("option", { value: "local_only", text: "Local language" }),
-        el("option", { value: "english_taught", text: "English-taught" }),
-        el("option", { value: "bilingual", text: "Bilingual" }),
-      ]);
-      langSel.value = ob.instruction_language;
-      langSel.addEventListener("change", () => { ob.instruction_language = langSel.value; });
-
-      const altSel = el("select", { id: "ob-alt" }, [
-        el("option", { value: "", text: "No preference" }),
-        el("option", { value: "true", text: "Yes, I want work-study (Alternance)" }),
-      ]);
-      altSel.value = ob.alternance;
-      altSel.addEventListener("change", () => { ob.alternance = altSel.value; });
-
-      const citySel = el("select", { id: "ob-city" }, [
-        el("option", { value: "", text: "Any city size" }),
-        el("option", { value: "major_metropolis", text: "Major metropolis (Paris, Berlin, Madrid...)" }),
-        el("option", { value: "mid_student_town", text: "Mid-sized student town (Lille, Leuven, Bologna...)" }),
-        el("option", { value: "rural_campus", text: "Quiet campus town" }),
-      ]);
-      citySel.value = ob.city_size_vibe;
-      citySel.addEventListener("change", () => { ob.city_size_vibe = citySel.value; });
-
-      const prioBox = el("div", { style: "margin-top:8px;" }, [
-        el("h3", { style: "font-size:15px; margin-bottom:4px;", text: t("onb_prio_title") }),
-        buildPriorityRow(t("onb_p_cost"), t("onb_p_cost_sub"), ob.prio_cost, (v) => { ob.prio_cost = v; renderRoute(); }),
-        buildPriorityRow(t("onb_p_career"), t("onb_p_career_sub"), ob.prio_career, (v) => { ob.prio_career = v; renderRoute(); }),
-        buildPriorityRow(t("onb_p_intl"), t("onb_p_intl_sub"), ob.prio_intl, (v) => { ob.prio_intl = v; renderRoute(); }),
-        buildPriorityRow(t("onb_p_campus"), t("onb_p_campus_sub"), ob.prio_campus, (v) => { ob.prio_campus = v; renderRoute(); }),
-      ]);
-
-      body.appendChild(
-        el("div", { class: "form-grid" }, [
-          el("div", { class: "form-row-2" }, [
-            el("div", { class: "field" }, [el("label", { for: "ob-lang", text: t("onb_lang_q") }), langSel]),
-            el("div", { class: "field" }, [el("label", { for: "ob-alt", text: t("onb_alt_q") }), altSel]),
-          ]),
-          el("div", { class: "field" }, [el("label", { for: "ob-city", text: t("onb_city_q") }), citySel]),
-          prioBox,
-          el("div", { style: "display:flex; justify-content:space-between; margin-top:12px;" }, [
-            el("button", { type: "button", class: "btn btn-secondary", text: t("onb_back"), onClick: () => { ob.step = 1; renderRoute(); } }),
-            el("button", { type: "button", class: "btn btn-primary", text: t("onb_next"), onClick: () => { ob.step = 3; renderRoute(); } }),
-          ]),
-        ])
-      );
-    } else {
-      const prioLabel = (v) => (v === 3 ? t("prio_high") : v === 1 ? t("prio_low") : t("prio_med"));
-      const catName = state.categories.find((c) => String(c.id) === String(ob.category_id))?.name || t("all_categories");
-
-      const summary = el("ul", { class: "key-value-list" }, [
-        el("li", {}, [el("span", { text: t("onb_grade") }), el("strong", { class: "tabular", text: ob.grade_avg ? `${ob.grade_avg} / 20` : "—" })]),
-        el("li", {}, [el("span", { text: t("onb_budget") }), el("strong", { class: "tabular", text: ob.budget_max_eur ? `€${ob.budget_max_eur} / yr` : "No limit" })]),
-        el("li", {}, [el("span", { text: t("onb_target_cat") }), el("strong", { text: catName })]),
-        el("li", {}, [el("span", { text: t("onb_lang_q") }), el("strong", { text: ob.instruction_language || "Any" })]),
-        el("li", {}, [el("span", { text: t("onb_p_cost") }), el("strong", { text: prioLabel(ob.prio_cost) })]),
-        el("li", {}, [el("span", { text: t("onb_p_career") }), el("strong", { text: prioLabel(ob.prio_career) })]),
-        el("li", {}, [el("span", { text: t("onb_p_intl") }), el("strong", { text: prioLabel(ob.prio_intl) })]),
-        el("li", {}, [el("span", { text: t("onb_p_campus") }), el("strong", { text: prioLabel(ob.prio_campus) })]),
-      ]);
-
-      body.appendChild(summary);
-      body.appendChild(
-        el("div", { style: "display:flex; justify-content:space-between; margin-top:20px;" }, [
-          el("button", { type: "button", class: "btn btn-secondary", text: t("onb_back"), onClick: () => { ob.step = 2; renderRoute(); } }),
-          el("button", {
-            type: "button",
-            class: "btn btn-green",
-            text: t("onb_finish"),
-            onClick: async () => {
-              feedback.innerHTML = "";
-              try {
-                await api.request("/api/preferences", {
-                  method: "PUT",
-                  body: JSON.stringify({
-                    grade_avg: ob.grade_avg !== "" ? Number(ob.grade_avg) : null,
-                    budget_max_eur: ob.budget_max_eur !== "" ? Number(ob.budget_max_eur) : null,
-                    preferences: buildOnboardingPreferencesPayload(),
-                  }),
-                });
-                await refreshSession();
-                navigate("/explore");
-              } catch (err) {
-                feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
-              }
-            },
-          }),
-        ])
-      );
-    }
+    const counterText = t("onb_q_counter")
+      .replace("{n}", String(ob.step + 1))
+      .replace("{total}", String(questions.length));
 
     root.appendChild(
       el("section", { class: "page-section container" }, [
-        el("div", { class: "onboarding-shell" }, [
-          el("div", { style: "margin-bottom:20px;" }, [
-            el("div", { class: "kicker kicker-green", text: t("onb_kicker") }),
-            el("h1", { style: "font-size:28px; margin-top:6px;", text: t("onb_title") }),
-            el("p", { class: "measure", style: "margin-top:6px;", text: t("onb_sub") }),
+        el("div", { class: "ob-stage" }, [
+          el("div", { class: "ob-progress-wrap" }, [
+            el("div", { class: "ob-progress-meta" }, [
+              el("span", { class: "tabular", text: counterText }),
+              pctLabel,
+            ]),
+            el("div", { class: "ob-progress-track" }, progressFill),
           ]),
-          stepper,
-          body,
+          card,
           feedback,
         ]),
       ])
     );
+
+    card.dataset.advanceReady = "true";
+    window._obAdvanceHandler = handleAdvance;
   }
 
   /* ---------------- ACCOUNT PAGE (/account) ---------------- */
@@ -619,7 +1334,7 @@
         el("div", { class: "field" }, [el("label", { for: "acc-budget", text: t("onb_budget") }), budgetInp]),
         el("div", { style: "display:flex; gap:10px; flex-wrap:wrap;" }, [
           el("button", { type: "submit", class: "btn btn-primary", text: t("acc_save") }),
-          el("button", { type: "button", class: "btn btn-secondary", text: t("acc_re_onboard"), onClick: () => { state.onboarding.step = 1; navigate("/onboarding"); } }),
+          el("button", { type: "button", class: "btn btn-secondary", text: t("acc_re_onboard"), onClick: () => { resetOnboarding(); navigate("/onboarding"); } }),
         ]),
       ]),
       feedback,
@@ -709,7 +1424,10 @@
       el("option", { value: "", text: t("all_categories") }),
       ...state.categories.map((c) => el("option", { value: c.id, text: c.name })),
     ]);
-    if (state.onboarding.category_id) catSel.value = state.onboarding.category_id;
+    const mappedExploreCat = state.onboarding.answers?.category_codes?.[0]
+      ? state.categories.find((c) => c.code === state.onboarding.answers.category_codes[0])?.id
+      : "";
+    if (mappedExploreCat) catSel.value = mappedExploreCat;
 
     const pubSel = el("select", { id: "exp-pub" }, [
       el("option", { value: "", text: t("any_sector") }),
@@ -720,7 +1438,7 @@
       id: "exp-country",
       type: "text",
       maxlength: "3",
-      value: state.onboarding.country_code || "",
+      value: state.onboarding.answers?.countries?.[0] || "",
       placeholder: "FR, DE, NL...",
     });
     const gradeInp = el("input", {
@@ -1142,7 +1860,11 @@
     document.querySelectorAll("[data-route]").forEach((a) => {
       a.addEventListener("click", (e) => {
         e.preventDefault();
+        closeDrawer();
         const route = a.getAttribute("data-route");
+        if (route === "/onboarding") {
+          resetOnboarding();
+        }
         if (route === "/tutor") {
           const panel = document.getElementById("tutor-float");
           const fab = document.getElementById("tutor-fab");
@@ -1156,23 +1878,41 @@
       });
     });
 
+    const menuBtn = document.getElementById("menu-toggle-btn");
+    const closeBtn = document.getElementById("drawer-close-btn");
+    const scrim = document.getElementById("drawer-scrim");
+    const drawerLogout = document.getElementById("drawer-logout-btn");
+    if (menuBtn) menuBtn.addEventListener("click", openDrawer);
+    if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
+    if (scrim) scrim.addEventListener("click", closeDrawer);
+    if (drawerLogout) drawerLogout.addEventListener("click", performLogout);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeDrawer();
+        const modal = document.getElementById("uni-detail-modal");
+        if (modal) modal.remove();
+        return;
+      }
+      if (e.key === "Enter" && !e.defaultPrevented && window.location.pathname === "/onboarding" && !state.onboarding.done) {
+        const drawerOpen = !document.getElementById("nav-drawer")?.hidden;
+        const modalOpen = Boolean(document.getElementById("uni-detail-modal"));
+        if (drawerOpen || modalOpen) return;
+        const tag = document.activeElement?.tagName;
+        if (tag === "BUTTON" || tag === "A") return;
+        if (typeof window._obAdvanceHandler === "function") {
+          e.preventDefault();
+          window._obAdvanceHandler();
+        }
+      }
+    });
+
     document.querySelectorAll(".lang-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         api.setLang(btn.getAttribute("data-lang"));
         await loadMetadata();
         renderRoute();
       });
-    });
-
-    document.getElementById("header-logout-btn").addEventListener("click", async () => {
-      try {
-        await api.request("/api/auth/logout", { method: "POST", body: "{}" });
-      } finally {
-        api.setToken("");
-        state.user = null;
-        state.preferences = null;
-        navigate("/");
-      }
     });
 
     window.addEventListener("popstate", renderRoute);
