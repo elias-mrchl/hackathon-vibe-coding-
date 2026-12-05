@@ -1,12 +1,12 @@
 {
   "agent": 9,
-  "role": "Rôle 9 : Frontend Data Viz, Motion & UX Polish",
+  "role": "GN1 : Claude (branche Claude-N1)",
   "status": "IDLE",
-  "current_task": "En attente de mission",
+  "current_task": "Agent GN1 prêt. Tout son travail est poussé sur la branche Claude-N1",
   "files_touched": [],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T10:45:00Z",
+  "updated_at": "2026-12-05T13:50:00Z",
   "tokens": {
     "input": 0,
     "output": 0,
