@@ -1,14 +1,17 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Search: lycées only shown when BTS/CPGE requested",
+  "status": "IN_PROGRESS",
+  "current_task": "Never-empty search + new /lookup page (quick filters + map)",
   "files_touched": [
-    "project/server/search_bridge.py"
+    "project/client/js/app.js",
+    "project/client/css/base.css",
+    "project/client/index.html",
+    "project/client/js/i18n.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T21:07:40Z",
+  "updated_at": "2026-12-05T22:32:42Z",
   "tokens": {
     "input": 0,
     "output": 0,
