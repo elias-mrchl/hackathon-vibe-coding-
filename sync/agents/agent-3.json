@@ -1,19 +1,22 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Fixed 0% demo criteria seeding, added home_city/distance/target_cities/diplomas/fields questions and search filtering",
+  "status": "IN_PROGRESS",
+  "current_task": "Remove AI Tutor buttons and add 24-language EU dropdown selector",
   "files_touched": [
-    "project/server/seed_data.py",
-    "project/server/criteria_service.py",
+    "project/server/config.py",
+    "project/server/i18n.py",
+    "project/server/university_service.py",
     "project/server/search_bridge.py",
+    "project/client/index.html",
+    "project/client/css/base.css",
+    "project/client/js/api.js",
     "project/client/js/i18n.js",
-    "project/client/js/app.js",
-    "project/tests/test_api.py"
+    "project/client/js/app.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T13:12:06Z",
+  "updated_at": "2026-12-05T13:13:20Z",
   "tokens": {
     "input": 0,
     "output": 0,
