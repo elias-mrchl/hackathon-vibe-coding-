@@ -238,13 +238,25 @@ def _try_build_c_engine() -> None:
             return
 
 
+def _c_engine_stale(lib_path: Path) -> bool:
+    if not lib_path.exists():
+        return True
+    lib_mtime = lib_path.stat().st_mtime
+    engine_dir = config.PROJECT_ROOT / "c_engine"
+    for src in ("search_engine.c", "search_engine.h"):
+        src_path = engine_dir / src
+        if src_path.is_file() and src_path.stat().st_mtime > lib_mtime:
+            return True
+    return False
+
+
 def load_c_engine() -> Optional[ctypes.CDLL]:
-    """Load libunisup_search.so once (building it if absent) and configure its signature."""
+    """Load libunisup_search.so once (rebuilding if missing or stale) and configure its signature."""
     global _C_LIB
     if _C_LIB is not None:
         return _C_LIB
     lib_path = Path(config.C_LIB_PATH)
-    if not lib_path.exists():
+    if _c_engine_stale(lib_path):
         _try_build_c_engine()
     if not lib_path.exists():
         return None

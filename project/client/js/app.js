@@ -3025,34 +3025,30 @@
       el("option", { value: "", text: t("all_categories") }),
       ...state.categories.map((c) => el("option", { value: c.id, text: c.name })),
     ]);
-    const mappedExploreCat = state.onboarding.answers?.category_codes?.[0]
-      ? state.categories.find((c) => c.code === state.onboarding.answers.category_codes[0])?.id
-      : "";
-    if (mappedExploreCat) catSel.value = mappedExploreCat;
 
     const pubSel = el("select", { id: "exp-pub" }, [
       el("option", { value: "", text: t("any_sector") }),
       el("option", { value: "true", text: t("public_only") }),
       el("option", { value: "false", text: t("private_only") }),
     ]);
-    const countryInp = countrySelect("exp-country", state.onboarding.answers?.countries?.[0] || "", t("sug_all_countries"));
+    const countryInp = countrySelect("exp-country", "", t("sug_all_countries"));
     const gradeInp = el("input", {
       id: "exp-grade",
       type: "number",
       step: "0.1",
       min: "0",
       max: "20",
-      value: state.user?.grade_avg ?? "",
+      value: "",
       placeholder: "14.5",
     });
     const budgetInp = el("input", {
       id: "exp-budget",
       type: "number",
       min: "0",
-      value: state.user?.budget_max_eur ?? "",
+      value: "",
       placeholder: "5000",
     });
-    const qInp = el("input", { id: "exp-q", type: "text", placeholder: "Lille, engineering, Paris..." });
+    const qInp = el("input", { id: "exp-q", type: "text", placeholder: "Epitech, EPSI, Lille, Paris..." });
 
     const savedMap = {};
     (state.preferences?.preferences || []).forEach((p) => {
@@ -3381,7 +3377,23 @@
           el("div", { class: "field" }, [el("label", { for: "exp-grade", text: "Grade (/20)" }), gradeInp]),
           el("div", { class: "field" }, [el("label", { for: "exp-budget", text: "Max EUR" }), budgetInp]),
         ]),
-        el("button", { type: "submit", class: "btn btn-primary", text: t("run_search") }),
+        el("div", { style: "display:flex; gap:8px;" }, [
+          el("button", { type: "submit", class: "btn btn-primary", style: "flex:1;", text: t("run_search") }),
+          el("button", {
+            type: "button",
+            class: "btn btn-secondary",
+            text: "Reset",
+            onClick: () => {
+              qInp.value = "";
+              catSel.value = "";
+              pubSel.value = "";
+              countryInp.value = "";
+              gradeInp.value = "";
+              budgetInp.value = "";
+              runSearch();
+            },
+          }),
+        ]),
         critContainer,
       ]),
     ]);
