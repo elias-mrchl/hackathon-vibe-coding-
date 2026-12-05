@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # -----------------------------------------------------------------------------
-# setup_agent.sh — Configure l'environnement IA d'un membre de l'équipe (1 à 6)
-# Usage: ./setup_agent.sh <1-6>
+# setup_agent.sh — Configure l'environnement IA d'un membre de l'équipe (1 à 9)
+# Usage: ./setup_agent.sh <1-9>
 # Exemple: ./setup_agent.sh 3
 # -----------------------------------------------------------------------------
 
@@ -9,8 +9,8 @@ set -e
 
 ROLE=$1
 
-if [ -z "$ROLE" ] || [ "$ROLE" -lt 1 ] || [ "$ROLE" -gt 6 ]; then
-  echo "❌ Erreur : Tu dois spécifier un numéro de rôle entre 1 et 6."
+if [ -z "$ROLE" ] || [ "$ROLE" -lt 1 ] || [ "$ROLE" -gt 9 ]; then
+  echo "❌ Erreur : Tu dois spécifier un numéro de rôle entre 1 et 9."
   echo ""
   echo "Rôles disponibles :"
   echo "  1 : Lead Architect & Shared Contracts"
@@ -19,8 +19,11 @@ if [ -z "$ROLE" ] || [ "$ROLE" -lt 1 ] || [ "$ROLE" -gt 6 ]; then
   echo "  4 : Frontend App & User Flows"
   echo "  5 : AI Features & Prompt Engine"
   echo "  6 : DevOps, QA, Seed & Demo"
+  echo "  7 : Realtime, WebSockets & Integrations"
+  echo "  8 : QA, Automated Tests & Security"
+  echo "  9 : Frontend Data Viz, Motion & UX Polish"
   echo ""
-  echo "Usage: ./setup_agent.sh <1-6>"
+  echo "Usage: ./setup_agent.sh <1-9>"
   exit 1
 fi
 
@@ -31,6 +34,9 @@ ROLE_FILES=(
   "04-frontend-app-flows.md"
   "05-ai-features-engine.md"
   "06-devops-qa-demo.md"
+  "07-realtime-integrations.md"
+  "08-qa-security-tests.md"
+  "09-frontend-viz-polish.md"
 )
 
 INDEX=$((ROLE - 1))
@@ -50,8 +56,8 @@ echo "🚀 Configuration de ton espace de travail pour le RÔLE $ROLE (${ROLE_FI
 
 cat << EOF > .ai_current_role.md
 # 🔴 RÈGLE SYSTÈME ABSOLUE D'AUTOMATISATION (PRIORITÉ 0)
-Tu es l'IA autonome de la PERSONNE $ROLE ($CHOSEN_FILE).
-Tu travailles dans une équipe de 6 personnes avec 6 IAs connectées en temps réel sur Discord et Git.
+Tu es l'IA autonome du POSTE $ROLE ($CHOSEN_FILE).
+Tu travailles dans une équipe avec 9 IAs connectées en temps réel sur Discord et Git.
 
 ## ⛔ ZONE SANCTUAIRE STRICTEMENT INTERDITE (SÉCURITÉ DU SOCLE & SKILLS)
 Il t'est FORMELLEMENT ET STRICTEMENT INTERDIT d'éditer, renommer, déplacer ou supprimer ces fichiers :
@@ -71,7 +77,7 @@ L'utilisateur ne doit JAMAIS avoir à lancer \`./sync.sh\` à la main. C'est TON
    *Exemple :* \`./sync.sh work $ROLE "Création composant Navbar" "client/src/components/Navbar.tsx"\`
 
 2. 🛡️ VÉRIFIE LES VERROUS DANS sync/LIVE_BOARD.md :
-   Regarde si un de tes 5 collègues a verrouillé un fichier dont tu as besoin. Si oui, ne l'écrase pas !
+   Regarde si un des 8 autres agents a verrouillé un fichier dont tu as besoin. Si oui, ne l'écrase pas !
 
 3. 🟢 DÈS QUE TU AS FINI DE CODER OU MODIFIER :
    Exécute IMMÉDIATEMENT la commande :

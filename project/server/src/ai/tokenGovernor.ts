@@ -88,7 +88,7 @@ function computeCostUsd(inputTokens: number, outputTokens: number): number {
 
 /**
  * Registre de télémétrie en mémoire pour mesurer la consommation de tokens de l'appli en temps réel.
- * Suit la consommation globale et par agent (1 à 6).
+ * Suit la consommation globale et par agent (1 à 9).
  */
 class TokenTelemetry {
   private totalInputTokens = 0;
@@ -119,7 +119,7 @@ class TokenTelemetry {
     this.totalOutputTokens += safeOut;
     this.callCount += 1;
 
-    if (agentId !== undefined && agentId >= 1 && agentId <= 6) {
+    if (agentId !== undefined && agentId >= 1 && agentId <= 9) {
       const bucket = this.ensureAgentBucket(agentId);
       bucket.inputTokens += safeIn;
       bucket.outputTokens += safeOut;
@@ -134,7 +134,7 @@ class TokenTelemetry {
   }
 
   getAllAgentsStats(): AgentTelemetryBucket[] {
-    return [1, 2, 3, 4, 5, 6].map((id) => this.getAgentStats(id));
+    return [1, 2, 3, 4, 5, 6, 7, 8, 9].map((id) => this.getAgentStats(id));
   }
 
   getStats() {
@@ -152,7 +152,7 @@ class TokenTelemetry {
   }
 
   reset(agentId?: number) {
-    if (agentId !== undefined && agentId >= 1 && agentId <= 6) {
+    if (agentId !== undefined && agentId >= 1 && agentId <= 9) {
       this.perAgent.delete(agentId);
       // Recalcule les totaux globaux à partir des buckets restants
       this.totalInputTokens = 0;

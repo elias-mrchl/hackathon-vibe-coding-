@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # -----------------------------------------------------------------------------
-# sync.sh — Gestionnaire de synchronisation en temps réel des 6 IAs
+# sync.sh — Gestionnaire de synchronisation en temps réel des 9 IAs
 # Permet à chaque développeur / IA d'annoncer ce qu'il fait et de voir les autres
 # -----------------------------------------------------------------------------
 
@@ -36,7 +36,7 @@ case "$CMD" in
     FILES=$4
     NEEDS=$5
     if [ -z "$AGENT" ] || [ -z "$TASK" ]; then
-      echo "❌ Usage: ./sync.sh work <numéro_agent_1-6> \"Description tâche\" [\"fichier1,fichier2\"] [\"besoins\"]"
+      echo "❌ Usage: ./sync.sh work <numéro_agent_1-9> \"Description tâche\" [\"fichier1,fichier2\"] [\"besoins\"]"
       exit 1
     fi
     $PYTHON_EXEC "$SCRIPT_DIR/sync/sync_engine.py" update "$AGENT" "IN_PROGRESS" "$TASK" "$FILES" "$NEEDS"
@@ -46,7 +46,7 @@ case "$CMD" in
     # Lance le watcher automatique en tâche de fond ou au premier plan
     AGENT=$2
     if [ -z "$AGENT" ]; then
-      echo "❌ Usage: ./sync.sh watch <numéro_agent_1-6>"
+      echo "❌ Usage: ./sync.sh watch <numéro_agent_1-9>"
       exit 1
     fi
     $PYTHON_EXEC "$SCRIPT_DIR/sync/auto_sync_watcher.py" "$AGENT"
@@ -57,7 +57,7 @@ case "$CMD" in
     AGENT=$2
     TASK=${3:-"Tâche terminée, en attente de la suite"}
     if [ -z "$AGENT" ]; then
-      echo "❌ Usage: ./sync.sh done <numéro_agent_1-6> [message]"
+      echo "❌ Usage: ./sync.sh done <numéro_agent_1-9> [message]"
       exit 1
     fi
     $PYTHON_EXEC "$SCRIPT_DIR/sync/sync_engine.py" update "$AGENT" "DONE" "$TASK" "" ""
@@ -73,13 +73,13 @@ case "$CMD" in
     echo "📡 SYNCHRONISEUR D'AGENTS VIBE CODING"
     echo ""
     echo "Commandes disponibles :"
-    echo "  ./sync.sh                     -> Affiche l'état des 6 IAs"
+    echo "  ./sync.sh                     -> Affiche l'état des 9 IAs"
     echo "  ./sync.sh work 2 \"Route Auth\" \"server/api/auth.ts\""
     echo "                                -> Signale que l'Agent 2 travaille sur la route Auth"
     echo "  ./sync.sh done 2              -> Marque l'Agent 2 comme terminé"
-    echo "  ./sync.sh tokens              -> Affiche le compteur global de tokens des 6 IAs"
+    echo "  ./sync.sh tokens              -> Affiche le compteur global de tokens des 9 IAs"
     echo "  ./sync.sh tokens add 2 1200 350 -> Ajoute des tokens (in/out) à l'Agent 2"
-    echo "  ./sync.sh tokens reset [id]   -> Réinitialise les tokens (d'un agent ou des 6 IAs)"
+    echo "  ./sync.sh tokens reset [id]   -> Réinitialise les tokens (d'un agent ou des 9 IAs)"
     echo "  ./sync.sh board               -> Recompile le fichier markdown sync/LIVE_BOARD.md"
     echo ""
     ;;

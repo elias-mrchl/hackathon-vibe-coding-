@@ -1,0 +1,17 @@
+{
+  "agent": 9,
+  "role": "Rôle 9 : Frontend Data Viz, Motion & UX Polish",
+  "status": "IDLE",
+  "current_task": "En attente de mission",
+  "files_touched": [],
+  "exposes": [],
+  "needs_from_others": "",
+  "updated_at": "2026-12-05T10:45:00Z",
+  "tokens": {
+    "input": 0,
+    "output": 0,
+    "total": 0,
+    "calls": 0,
+    "estimated_cost_usd": 0.0
+  }
+}

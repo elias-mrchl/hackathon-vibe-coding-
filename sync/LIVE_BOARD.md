@@ -1,10 +1,10 @@
-# 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 6 IAs
+# 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 9 IAs
 > Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.
-> **Dernière mise à jour** : `2026-12-03 15:38:18`
+> **Dernière mise à jour** : `2026-12-05 10:48:12`
 
 ---
 
-## 🪙 Compteur Global de Tokens (6 IAs)
+## 🪙 Compteur Global de Tokens (9 IAs)
 
 - **Total Global** : `0` tokens (`0` in / `0` out)
 - **Appels IA** : `0` | **Coût estimé** : `$0.000000`
@@ -21,6 +21,9 @@
 | **Agent 4** | **Rôle 4 : Frontend App & User Flows** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 5** | **Rôle 5 : AI Features & Prompt Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 6** | **Rôle 6 : DevOps, QA, Seed & Demo** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
+| **Agent 7** | **Rôle 7 : Realtime, WebSockets & Integrations** | ⚪ [EN ATTENTE] | `0` (0x) | En attente de mission | *Aucun* | - |
+| **Agent 8** | **Rôle 8 : QA, Automated Tests & Security** | ⚪ [EN ATTENTE] | `0` (0x) | En attente de mission | *Aucun* | - |
+| **Agent 9** | **Rôle 9 : Frontend Data Viz, Motion & UX Polish** | ⚪ [EN ATTENTE] | `0` (0x) | En attente de mission | *Aucun* | - |
 
 ---
 

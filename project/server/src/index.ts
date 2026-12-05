@@ -21,6 +21,9 @@ const DEFAULT_ROLES: Record<number, string> = {
   4: 'Rôle 4 : Frontend App & User Flows',
   5: 'Rôle 5 : AI Features & Prompt Engine',
   6: 'Rôle 6 : DevOps, QA, Seed & Demo',
+  7: 'Rôle 7 : Realtime, WebSockets & Integrations',
+  8: 'Rôle 8 : QA, Automated Tests & Security',
+  9: 'Rôle 9 : Frontend Data Viz, Motion & UX Polish',
 };
 
 function computeCostUsd(inputTokens: number, outputTokens: number): number {
@@ -29,7 +32,7 @@ function computeCostUsd(inputTokens: number, outputTokens: number): number {
 
 function readAgentTokenStats() {
   const telemetryAgents = tokenTelemetry.getAllAgentsStats();
-  const agents = [1, 2, 3, 4, 5, 6].map((id) => {
+  const agents = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((id) => {
     const filePath = path.join(SYNC_AGENTS_DIR, `agent-${id}.json`);
     let fileData: any = {};
     if (fs.existsSync(filePath)) {
@@ -84,7 +87,7 @@ app.get('/health', (req, res) => {
   });
 });
 
-// Compteur de tokens global pour les 6 IAs
+// Compteur de tokens global pour les 9 IAs
 app.get('/api/tokens', (_req, res) => {
   res.json(readAgentTokenStats());
 });
@@ -92,8 +95,8 @@ app.get('/api/tokens', (_req, res) => {
 app.post('/api/tokens/add', (req, res) => {
   const { agentId, inputTokens, outputTokens = 0, calls = 1 } = req.body || {};
   const id = Number(agentId);
-  if (!Number.isInteger(id) || id < 1 || id > 6) {
-    res.status(400).json({ error: 'agentId invalide (attendu 1..6)' });
+  if (!Number.isInteger(id) || id < 1 || id > 9) {
+    res.status(400).json({ error: 'agentId invalide (attendu 1..9)' });
     return;
   }
   const inTok = Math.max(0, Math.floor(Number(inputTokens) || 0));
@@ -135,8 +138,8 @@ app.post('/api/tokens/reset', (req, res) => {
   const rawId = req.body?.agentId;
   const targetIds =
     rawId !== undefined && rawId !== null
-      ? [Number(rawId)].filter((n) => Number.isInteger(n) && n >= 1 && n <= 6)
-      : [1, 2, 3, 4, 5, 6];
+      ? [Number(rawId)].filter((n) => Number.isInteger(n) && n >= 1 && n <= 9)
+      : [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
   for (const id of targetIds) {
     tokenTelemetry.reset(id);

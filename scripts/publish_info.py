@@ -44,14 +44,17 @@ def build_payload():
         "color": 0x3b82f6,  # Bleu néon
         "fields": [
             {
-                "name": "👥 Les 6 Rôles de l'Équipe",
+                "name": "👥 Les 9 Rôles de l'Équipe",
                 "value": (
                     "**Rôle 1** : 📐 Lead Architect & Shared Contracts\n"
                     "**Rôle 2** : ⚙️ Backend Core & API Engine\n"
                     "**Rôle 3** : 🎨 Frontend UI / Design System & Shell\n"
                     "**Rôle 4** : 📱 Frontend App & User Flows\n"
                     "**Rôle 5** : 🧠 AI Features & Prompt Engine\n"
-                    "**Rôle 6** : 🚀 DevOps, QA, Seed & Demo Specialist"
+                    "**Rôle 6** : 🚀 DevOps, QA, Seed & Demo Specialist\n"
+                    "**Rôle 7** : ⚡ Realtime, WebSockets & Integrations\n"
+                    "**Rôle 8** : 🛡️ QA, Automated Tests & Security\n"
+                    "**Rôle 9** : ✨ Frontend Data Viz, Motion & UX Polish"
                 ),
                 "inline": False,
             },
@@ -61,7 +64,7 @@ def build_payload():
                     "```bash\n"
                     "git clone git@github.com:elias-mrchl/hackathon-vibe-coding-.git\n"
                     "cd hackathon-vibe-coding-\n"
-                    "./setup_agent.sh <1-6>   # Configure ton IA locale\n"
+                    "./setup_agent.sh <1-9>   # Configure ton IA locale\n"
                     "./docker.sh up           # Lance le projet complet\n"
                     "```\n"
                     "👉 **Frontend** : http://localhost:3005\n"

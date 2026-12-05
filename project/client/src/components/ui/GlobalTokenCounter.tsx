@@ -72,7 +72,7 @@ export function GlobalTokenCounter({
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Coins className="w-4 h-4 text-accent" />
-            <CardTitle>Compteur Global de Tokens (6 IAs)</CardTitle>
+            <CardTitle>Compteur Global de Tokens (9 IAs)</CardTitle>
             {isMock && (
               <Badge variant="warning" dot>
                 Mock
@@ -80,7 +80,7 @@ export function GlobalTokenCounter({
             )}
           </div>
           <CardDescription>
-            Agrégation temps réel des 6 agents IA (input, output, appels &amp; coût estimé)
+            Agrégation temps réel des 9 agents IA (input, output, appels &amp; coût estimé)
           </CardDescription>
         </div>
 

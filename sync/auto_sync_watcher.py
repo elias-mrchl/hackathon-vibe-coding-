@@ -13,7 +13,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
 
 if len(sys.argv) < 2:
-    print("Usage: python3 auto_sync_watcher.py <ROLE_NUMBER 1-6>")
+    print("Usage: python3 auto_sync_watcher.py <ROLE_NUMBER 1-9>")
     sys.exit(1)
 
 ROLE = int(sys.argv[1])
@@ -23,7 +23,10 @@ ROLE_NAMES = {
     3: "Frontend UI",
     4: "Frontend App",
     5: "AI Features",
-    6: "DevOps & Démo"
+    6: "DevOps & Démo",
+    7: "Realtime & Integrations",
+    8: "QA & Security",
+    9: "Frontend Viz & Polish"
 }
 
 print(f"👀 [AUTO-SYNC WATCHER] Démarré pour le Rôle {ROLE} ({ROLE_NAMES.get(ROLE)})")

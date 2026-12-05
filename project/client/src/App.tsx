@@ -25,7 +25,7 @@ export function App() {
             <CardHeader>
               <CardTitle>Statut de l'Équipe</CardTitle>
               <CardDescription>
-                6 postes de travail connectés et synchronisés
+                9 postes de travail connectés et synchronisés
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 text-xs text-zinc-300 font-mono">

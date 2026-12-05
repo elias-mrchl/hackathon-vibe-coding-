@@ -111,7 +111,7 @@ def git_pull_sync():
         )
         my_role = get_current_role()
         # On ne met à jour QUE les fichiers des autres agents depuis origin/main
-        for i in range(1, 7):
+        for i in range(1, 10):
             if str(i) != str(my_role):
                 agent_file = f"sync/agents/agent-{i}.json"
                 subprocess.run(
@@ -232,11 +232,11 @@ def update_voice_dashboard(agents=None):
         "avatar_url": "https://euratechnologies.com/wp-content/uploads/2021/03/logo-euratechnologies.png",
         "embeds": [
             {
-                "title": "🎙️ ÉTAT EN DIRECT DES 6 AGENTS DANS LE VOCAL",
+                "title": "🎙️ ÉTAT EN DIRECT DES 9 AGENTS DANS LE VOCAL",
                 "description": (
                     f"**Synthèse de l'équipe** :\n"
                     f"🔴 **{count_busy} Occupé(s)**  |  🟠 **{count_used} Utilisé(s)**  |  🟢 **{count_idle} En attente**\n"
-                    f"🪙 **Compteur Global (6 IAs)** : `{format_num(global_tokens['total_tokens'])}` tokens "
+                    f"🪙 **Compteur Global (9 IAs)** : `{format_num(global_tokens['total_tokens'])}` tokens "
                     f"(`{format_num(global_tokens['total_input'])}` in / `{format_num(global_tokens['total_output'])}` out) "
                     f"• `{global_tokens['total_calls']}` appels • ~`${global_tokens['estimated_cost_usd']:.4f}`\n\n"
                     f"*Ce tableau de bord s'actualise automatiquement en temps réel sur ce message unique.*"
@@ -370,7 +370,7 @@ def load_agents(auto_pull=True):
     agents = []
     if not os.path.exists(AGENTS_DIR):
         os.makedirs(AGENTS_DIR, exist_ok=True)
-    for i in range(1, 7):
+    for i in range(1, 10):
         path = os.path.join(AGENTS_DIR, f"agent-{i}.json")
         if os.path.exists(path):
             try:
@@ -427,13 +427,13 @@ def generate_board(auto_pull=True):
     agents = load_agents(auto_pull=auto_pull)
     global_tokens = compute_global_tokens(agents)
     lines = [
-        "# 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 6 IAs",
+        "# 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 9 IAs",
         "> Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.",
         f"> **Dernière mise à jour** : `{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}`",
         "",
         "---",
         "",
-        "## 🪙 Compteur Global de Tokens (6 IAs)",
+        "## 🪙 Compteur Global de Tokens (9 IAs)",
         "",
         f"- **Total Global** : `{format_num(global_tokens['total_tokens'])}` tokens (`{format_num(global_tokens['total_input'])}` in / `{format_num(global_tokens['total_output'])}` out)",
         f"- **Appels IA** : `{format_num(global_tokens['total_calls'])}` | **Coût estimé** : `${global_tokens['estimated_cost_usd']:.6f}`",
@@ -489,10 +489,10 @@ def print_terminal_board():
     agents = load_agents()
     global_tokens = compute_global_tokens(agents)
     print("\n" + "=" * 78)
-    print(" 📡 VIBE CODING ARENA II — LIVE BOARD DES 6 IAs")
+    print(" 📡 VIBE CODING ARENA II — LIVE BOARD DES 9 IAs")
     print("=" * 78)
     print(
-        f" 🪙 TOKENS GLOBAUX (6 IAs) : {format_num(global_tokens['total_tokens'])} tokens "
+        f" 🪙 TOKENS GLOBAUX (9 IAs) : {format_num(global_tokens['total_tokens'])} tokens "
         f"({format_num(global_tokens['total_input'])} in / {format_num(global_tokens['total_output'])} out) "
         f"| {global_tokens['total_calls']} appels | ~${global_tokens['estimated_cost_usd']:.6f}"
     )
@@ -516,7 +516,7 @@ def print_tokens_summary(auto_pull=True):
     global_tokens = compute_global_tokens(agents)
     total_all = global_tokens["total_tokens"]
     print("\n" + "=" * 78)
-    print(" 🪙 COMPTEUR GLOBAL DE TOKENS — 6 IAs")
+    print(" 🪙 COMPTEUR GLOBAL DE TOKENS — 9 IAs")
     print("=" * 78)
     print(f" Total Global : {format_num(total_all)} tokens")
     print(f" Détail       : {format_num(global_tokens['total_input'])} input | {format_num(global_tokens['total_output'])} output")
@@ -534,8 +534,8 @@ def print_tokens_summary(auto_pull=True):
 
 
 def _load_single_agent(agent_id):
-    if agent_id < 1 or agent_id > 6:
-        raise ValueError(f"agent_id invalide ({agent_id}), attendu 1..6")
+    if agent_id < 1 or agent_id > 9:
+        raise ValueError(f"agent_id invalide ({agent_id}), attendu 1..9")
     path = os.path.join(AGENTS_DIR, f"agent-{agent_id}.json")
     data = {}
     if os.path.exists(path):
@@ -574,7 +574,7 @@ if __name__ == "__main__":
             print_tokens_summary()
         elif sub == "add":
             if len(sys.argv) < 5:
-                print("Usage: tokens add <agent_id 1-6> <input_tokens> [output_tokens] [calls]")
+                print("Usage: tokens add <agent_id 1-9> <input_tokens> [output_tokens] [calls]")
                 sys.exit(1)
             agent_id = int(sys.argv[3])
             in_tok = max(0, int(sys.argv[4]))
@@ -592,7 +592,7 @@ if __name__ == "__main__":
             print_tokens_summary(auto_pull=False)
         elif sub == "set":
             if len(sys.argv) < 5:
-                print("Usage: tokens set <agent_id 1-6> <input_tokens> [output_tokens] [calls]")
+                print("Usage: tokens set <agent_id 1-9> <input_tokens> [output_tokens] [calls]")
                 sys.exit(1)
             agent_id = int(sys.argv[3])
             in_tok = max(0, int(sys.argv[4]))
@@ -610,12 +610,12 @@ if __name__ == "__main__":
             print(f"✅ Tokens Agent {agent_id} définis à {format_num(in_tok + out_tok)}")
             print_tokens_summary(auto_pull=False)
         elif sub == "reset":
-            target_ids = [int(sys.argv[3])] if len(sys.argv) > 3 else list(range(1, 7))
+            target_ids = [int(sys.argv[3])] if len(sys.argv) > 3 else list(range(1, 10))
             for aid in target_ids:
                 data = _load_single_agent(aid)
                 data["tokens"] = normalize_tokens(None)
                 save_agent(data, notify_discord=False, push_git=(aid == target_ids[-1]))
-            print(f"✅ Compteur de tokens réinitialisé ({'Agent ' + str(target_ids[0]) if len(target_ids) == 1 else '6 IAs'})")
+            print(f"✅ Compteur de tokens réinitialisé ({'Agent ' + str(target_ids[0]) if len(target_ids) == 1 else '9 IAs'})")
             print_tokens_summary(auto_pull=False)
         else:
             print("Usage: tokens [status | add <id> <in> [out] [calls] | set <id> <in> [out] [calls] | reset [id]]")

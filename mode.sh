@@ -18,7 +18,7 @@ STATE_FILE=".ai_mode"
 
 # Récupération du rôle actuel (par git config ou rôle 1 par défaut)
 CURRENT_ROLE=$(git config user.role 2>/dev/null || true)
-if [ -z "$CURRENT_ROLE" ] || [ "$CURRENT_ROLE" -lt 1 ] || [ "$CURRENT_ROLE" -gt 6 ]; then
+if [ -z "$CURRENT_ROLE" ] || [ "$CURRENT_ROLE" -lt 1 ] || [ "$CURRENT_ROLE" -gt 9 ]; then
   CURRENT_ROLE=1
 fi
 
@@ -29,6 +29,9 @@ ROLE_FILES=(
   "04-frontend-app-flows.md"
   "05-ai-features-engine.md"
   "06-devops-qa-demo.md"
+  "07-realtime-integrations.md"
+  "08-qa-security-tests.md"
+  "09-frontend-viz-polish.md"
 )
 INDEX=$((CURRENT_ROLE - 1))
 ROLE_CONFIG="agent-configs/${ROLE_FILES[$INDEX]}"
@@ -131,8 +134,8 @@ fi
 # Reconstitution complète des règles d'agent
 cat << EOF > .ai_current_role.md
 # 🔴 RÈGLE SYSTÈME ABSOLUE D'AUTOMATISATION (PRIORITÉ 0)
-Tu es l'IA autonome de la PERSONNE $CURRENT_ROLE ($ROLE_CONFIG).
-Tu travailles dans une équipe de 6 personnes avec 6 IAs connectées en temps réel sur Discord et Git.
+Tu es l'IA autonome du POSTE $CURRENT_ROLE ($ROLE_CONFIG).
+Tu travailles dans une équipe avec 9 IAs connectées en temps réel sur Discord et Git.
 
 ## ⛔ ZONE SANCTUAIRE STRICTEMENT INTERDITE (SÉCURITÉ DU SOCLE & SKILLS)
 Il t'est FORMELLEMENT ET STRICTEMENT INTERDIT d'éditer, renommer, déplacer ou supprimer ces fichiers :
@@ -153,7 +156,7 @@ L'utilisateur ne doit JAMAIS avoir à lancer \`./sync.sh\` à la main. C'est TON
    \`./sync.sh work $CURRENT_ROLE "<résumé court de ce que tu t'apprêtes à faire>" "<fichiers que tu vas toucher>"\`
 
 2. 🛡️ VÉRIFIE LES VERROUS DANS sync/LIVE_BOARD.md :
-   Regarde si un de tes 5 collègues a verrouillé un fichier dont tu as besoin. Si oui, ne l'écrase pas !
+   Regarde si un des 8 autres agents a verrouillé un fichier dont tu as besoin. Si oui, ne l'écrase pas !
 
 3. 🟢 DÈS QUE TU AS FINI DE CODER OU MODIFIER :
    Exécute IMMÉDIATEMENT la commande :

@@ -208,7 +208,7 @@ def check_code_execution():
 
     # D. Test d'exécution du synchroniseur (./sync.sh board)
     code, stdout, stderr = run_cmd(["./sync.sh", "board"])
-    if code == 0 and "LIVE BOARD DES 6 IAs" in stdout:
+    if code == 0 and "LIVE BOARD DES 9 IAs" in stdout:
         exec_results.append(("Moteur de Sync (sync.sh)", "✅ S'exécute parfaitement (code 0)", True))
     else:
         exec_results.append(("Moteur de Sync (sync.sh)", "❌ Échec d'exécution", False))
