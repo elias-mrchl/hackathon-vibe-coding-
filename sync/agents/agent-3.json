@@ -1,17 +1,18 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "All 4 Parcoursup datasets (96,288 records, full raw JSON) downloaded and stored in local SQLite DB",
+  "status": "IN_PROGRESS",
+  "current_task": "One-question animated onboarding, hamburger account menu, and curated suggestions",
   "files_touched": [
-    "project/server/schema.sql",
-    "project/server/gov_api_service.py",
-    "project/server/main.py",
-    "project/tests/test_gov_api.py"
+    "project/server/search_bridge.py",
+    "project/client/index.html",
+    "project/client/css/base.css",
+    "project/client/js/i18n.js",
+    "project/client/js/app.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T12:19:42Z",
+  "updated_at": "2026-12-05T12:26:48Z",
   "tokens": {
     "input": 0,
     "output": 0,
