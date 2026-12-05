@@ -325,7 +325,7 @@ class GovApiServiceTest(unittest.TestCase):
                 with server_db.get_connection(db_path) as conn:
                     _, reg_body = auth.register_user(
                         conn,
-                        {"email": "admin_gov@example.com", "password": "Password123!", "full_name": "Admin"},
+                        {"email": "admin_gov@example.com", "password": "Password123!", "full_name": "Gov Coordinator"},
                         "en",
                     )
                     conn.execute("UPDATE users SET role = 'admin' WHERE id = ?", (reg_body["user"]["id"],))
