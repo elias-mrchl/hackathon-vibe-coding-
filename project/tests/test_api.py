@@ -66,7 +66,7 @@ class UniSupApiTest(unittest.TestCase):
         status, html = self._req("/")
         self.assertEqual(status, 200)
         self.assertIn("UNISUP", html)
-        self.assertIn('id="lang-select"', html)
+        self.assertNotIn('id="lang-select"', html)
         self.assertIn('id="drawer-theme-light"', html)
         self.assertIn('id="drawer-theme-dark"', html)
         self.assertIn('id="drawer-lang-slot"', html)

@@ -411,12 +411,10 @@
     });
     const lang = api.getLang();
     document.documentElement.lang = lang;
-    ["lang-select", "drawer-lang-select"].forEach((id) => {
-      const sel = document.getElementById(id);
-      if (sel && sel.value !== lang) {
-        sel.value = lang;
-      }
-    });
+    const drawerLang = document.getElementById("drawer-lang-select");
+    if (drawerLang && drawerLang.value !== lang) {
+      drawerLang.value = lang;
+    }
 
     const signedIn = Boolean(state.user);
     const dOnb = document.getElementById("drawer-onboarding-link");
@@ -3214,26 +3212,12 @@
 
     async function handleGlobalLangChange(code) {
       api.setLang(code);
-      ["lang-select", "drawer-lang-select"].forEach((id) => {
-        const sel = document.getElementById(id);
-        if (sel && sel.value !== code) {
-          sel.value = code;
-        }
-      });
+      const drawerLang = document.getElementById("drawer-lang-select");
+      if (drawerLang && drawerLang.value !== code) {
+        drawerLang.value = code;
+      }
       await loadMetadata();
       renderRoute();
-    }
-
-    const nativeLangSelect = document.getElementById("lang-select");
-    if (nativeLangSelect) {
-      const headerLangDd = createLangDropdown({
-        id: "lang-select",
-        value: api.getLang(),
-        compact: true,
-        ariaLabel: nativeLangSelect.getAttribute("aria-label") || "Language",
-        onChange: handleGlobalLangChange,
-      });
-      nativeLangSelect.replaceWith(headerLangDd.el);
     }
 
     const drawerLangSlot = document.getElementById("drawer-lang-slot");
