@@ -1,14 +1,15 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Restored pre-redesign blue rounded buttons on all pages",
+  "status": "IN_PROGRESS",
+  "current_task": "Fix suggestions: country filter + 35km distance limit ignored",
   "files_touched": [
-    "project/client/css/brand.css"
+    "project/server (matching)",
+    "project/client/js/app.js (suggestions)"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T20:53:45Z",
+  "updated_at": "2026-12-05T20:58:08Z",
   "tokens": {
     "input": 0,
     "output": 0,
