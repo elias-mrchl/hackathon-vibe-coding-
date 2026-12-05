@@ -2516,6 +2516,15 @@
     }
   }
 
+  // "FR,BE" -> "France, Belgium" in the interface language
+  function countryNames(codes) {
+    let names = null;
+    try { names = new Intl.DisplayNames([api.getLang()], { type: "region" }); } catch (_) { /* old browser */ }
+    return String(codes || "").split(",").filter(Boolean)
+      .map((c) => (names && names.of(c.toUpperCase())) || c)
+      .join(", ");
+  }
+
   async function runOnboardingSearch(baseSearch) {
     const runQuery = (body) =>
       api.request("/api/search", { method: "POST", body: JSON.stringify(body) });
@@ -2600,7 +2609,14 @@
           class: "btn btn-secondary",
           text: fr ? "Chercher partout dans le pays" : "Search anywhere in country",
           onClick: async () => {
-            const expanded = Object.assign({}, lastBody, { max_distance_km: null });
+            // "Anywhere in the country" must stay in the country, not open up all of Europe
+            const home = (lastBody.home_country || state.user?.home_country || "").toUpperCase();
+            const expanded = Object.assign({}, lastBody, {
+              max_distance_km: null,
+              country_codes: lastBody.country_codes && lastBody.country_codes.length
+                ? lastBody.country_codes
+                : (home ? [home] : []),
+            });
             const out = await runOnboardingSearch(expanded);
             ob.lastSearchBody = expanded;
             ob.suggestions = out.results;
@@ -2682,7 +2698,7 @@
             return el("div", {
               class: "alert alert-info",
               style: "margin-bottom:12px;",
-              text: t(key).replace("{detail}", n.detail || ""),
+              text: t(key).replace("{detail}", n.code === "distance_bound_country" ? countryNames(n.detail) : (n.detail || "")),
             });
           }),
           content,

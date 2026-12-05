@@ -978,7 +978,21 @@ def run_c_search(
     if max_dist is not None:
         bound_source = home_dist if home_point else anchor_dist
         if not home_point and not anchors:
-            notes.append({"code": "distance_bound_ignored", "detail": "no home or target location"})
+            # A radius was asked for but there is nothing to measure from. Never widen that to
+            # all of Europe: keep the student's own country, or return nothing if it is unknown.
+            fallback_country = normalize_country(
+                payload.get("home_country") or (user.get("home_country") if user else "") or ""
+            )
+            if fallback_country and not country_codes:
+                uni_rows = [u for u in uni_rows if str(u["country_code"] or "").upper() == fallback_country]
+                notes.append({"code": "distance_bound_country", "detail": fallback_country})
+            elif not country_codes:
+                notes.append({"code": "distance_bound_unresolved", "detail": ""})
+                return 200, {"engine": "c", "count": 0, "total_matched": 0, "results": [], "meta": meta}
+            else:
+                notes.append({"code": "distance_bound_country", "detail": ",".join(country_codes)})
+            if not uni_rows:
+                return 200, {"engine": "c", "count": 0, "total_matched": 0, "results": [], "meta": meta}
         else:
             before = len(uni_rows)
             uni_rows = [u for u in uni_rows if bound_source.get(int(u["id"]), math.inf) <= max_dist]
