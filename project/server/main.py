@@ -7,9 +7,19 @@ from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import parse_qs, urlparse
 
-import requests
-
-from . import ai_tutor_stub, auth, config, criteria_service, db, gov_api_service, search_bridge, university_service
+from . import (
+    ai_tutor_stub,
+    auth,
+    c_build,
+    career_service,
+    config,
+    criteria_service,
+    db,
+    demo_seed,
+    gov_api_service,
+    search_bridge,
+    university_service,
+)
 from .i18n import msg, resolve_lang
 
 
@@ -45,8 +55,9 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
         return data if isinstance(data, dict) else None
 
     def _serve_static(self, req_path: str) -> None:
-        spa_routes = {"", "/", "/login", "/register", "/onboarding", "/account", "/explore", "/tutor"}
-        rel = "index.html" if req_path in spa_routes else req_path.lstrip("/")
+        # Client-side routes (no file extension) all serve the single-page shell.
+        last_segment = req_path.rstrip("/").rsplit("/", 1)[-1]
+        rel = "index.html" if "." not in last_segment else req_path.lstrip("/")
         client_root = config.CLIENT_DIR.resolve()
         target = (client_root / rel).resolve()
         if not str(target).startswith(str(client_root)) or not target.is_file():
@@ -59,6 +70,7 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         self.wfile.write(data)
 
@@ -92,6 +104,20 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
 
             if path == "/api/categories":
                 self._send_json(200, {"categories": university_service.list_categories(conn, lang)})
+                return
+
+            if path == "/api/overview":
+                self._send_json(200, career_service.get_overview(conn))
+                return
+
+            if path == "/api/careers":
+                careers = career_service.list_careers(
+                    conn,
+                    lang,
+                    sector=query.get("sector", [None])[0],
+                    query_text=query.get("q", [None])[0],
+                )
+                self._send_json(200, {"careers": careers})
                 return
 
             if path == "/api/criteria":
@@ -146,7 +172,7 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                         q=query.get("q", [None])[0],
                         where=query.get("where", [None])[0],
                     )
-                except requests.RequestException as exc:
+                except gov_api_service.GovApiError as exc:
                     self._send_json(502, {"error": str(exc)})
                     return
                 self._send_json(200, data)
@@ -238,9 +264,18 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": msg("not_found", lang)})
 
 
-def create_server(host: str = config.HOST, port: int = config.PORT, db_path: Optional[str] = None) -> ThreadingHTTPServer:
-    """Initialize SQLite + C engine and return a configured HTTP server."""
+def create_server(
+    host: str = config.HOST,
+    port: int = config.PORT,
+    db_path: Optional[str] = None,
+    demo_data: Optional[bool] = None,
+) -> ThreadingHTTPServer:
+    """Initialize SQLite (+ demo schools if empty) and the C engine, return the server."""
     db.init_db(db_path)
+    if config.DEMO_DATA if demo_data is None else demo_data:
+        with db.get_connection(db_path) as conn:
+            demo_seed.seed_demo_universities(conn)
+    c_build.ensure_c_engine_built()
     search_bridge.load_c_engine()
 
     class BoundHandler(UniSupRequestHandler):

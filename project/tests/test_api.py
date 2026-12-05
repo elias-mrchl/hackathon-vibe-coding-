@@ -17,12 +17,16 @@ if str(REPO_ROOT) not in sys.path:
 from project.server.main import create_server
 
 
-class UniSupApiTest(unittest.TestCase):
+class _ServerTestCase(unittest.TestCase):
+    """Starts a real server on a free port with a throwaway database."""
+
+    DEMO_DATA = False
+
     @classmethod
     def setUpClass(cls) -> None:
         cls._tmpdir = tempfile.TemporaryDirectory()
         cls.db_path = os.path.join(cls._tmpdir.name, "test_unisup.db")
-        cls.server = create_server(host="127.0.0.1", port=0, db_path=cls.db_path)
+        cls.server = create_server(host="127.0.0.1", port=0, db_path=cls.db_path, demo_data=cls.DEMO_DATA)
         host, port = cls.server.server_address
         cls.base_url = f"http://{host}:{port}"
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
@@ -57,6 +61,11 @@ class UniSupApiTest(unittest.TestCase):
             finally:
                 err.close()
 
+
+class UniSupApiTest(_ServerTestCase):
+    # No demo data: these tests create their own schools and count exact results.
+    DEMO_DATA = False
+
     def test_01_health_and_static(self) -> None:
         status, data = self._req("/api/health")
         self.assertEqual(status, 200)
@@ -65,20 +74,30 @@ class UniSupApiTest(unittest.TestCase):
 
         status, html = self._req("/")
         self.assertEqual(status, 200)
-        self.assertIn("UNISUP", html)
+        self.assertIn("UniSup", html)
+        self.assertIn('src="/js/main.js"', html)
 
-        for route in ("/login", "/register", "/onboarding", "/account", "/explore", "/tutor"):
+        # Client-side routes all fall back to the single-page shell.
+        for route in ("/explore", "/chances", "/orientation", "/account", "/school/1"):
             r_status, r_html = self._req(route)
-            self.assertEqual(r_status, 200)
-            self.assertIn("UNISUP", r_html)
+            self.assertEqual(r_status, 200, route)
+            self.assertIn('id="main"', r_html, route)
 
-        status, svg = self._req("/assets/hero-grid.svg")
+        status, svg = self._req("/assets/favicon.svg")
         self.assertEqual(status, 200)
         self.assertIn("<svg", svg)
 
-        status, css = self._req("/css/base.css")
+        status, css = self._req("/css/tokens.css")
         self.assertEqual(status, 200)
-        self.assertIn("--blue-primary", css)
+        self.assertIn("--blue", css)
+
+        status, js = self._req("/js/main.js")
+        self.assertEqual(status, 200)
+        self.assertIn("startRouter", js)
+
+        # A missing file with an extension is a real 404, not the page shell.
+        status, _ = self._req("/js/missing.js")
+        self.assertEqual(status, 404)
 
         status, _ = self._req("/../../.env.example")
         self.assertEqual(status, 404)
@@ -281,6 +300,63 @@ class UniSupApiTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(tutor["status"], "stub")
         self.assertEqual(tutor["lang"], "fr")
+
+
+class UniSupDemoDataTest(_ServerTestCase):
+    """The demo directory the front-end relies on: overview, careers, search semantics."""
+
+    DEMO_DATA = True
+
+    def test_overview_counts(self) -> None:
+        status, data = self._req("/api/overview")
+        self.assertEqual(status, 200)
+        self.assertGreaterEqual(data["schools"], 20)
+        self.assertGreaterEqual(data["countries"], 10)
+        self.assertGreaterEqual(data["criteria"], 68)
+        self.assertGreaterEqual(data["professions"], 15)
+
+    def test_careers_by_sector_with_companies(self) -> None:
+        status, data = self._req("/api/careers?lang=fr&sector=health")
+        self.assertEqual(status, 200)
+        careers = data["careers"]
+        self.assertTrue(careers)
+        self.assertTrue(all(c["sector"] == "health" for c in careers))
+        starts = [c["salary_start_median_eur"] for c in careers]
+        self.assertEqual(starts, sorted(starts, reverse=True))
+        first = careers[0]
+        self.assertTrue(first["companies"])
+        self.assertTrue(first["schools"])
+        self.assertGreaterEqual(first["salary_5y_median_eur"], first["salary_start_median_eur"])
+
+    def test_search_returns_every_school_with_chances(self) -> None:
+        _, overview = self._req("/api/overview")
+        status, res = self._req("/api/search", method="POST", body={"student_grade": 14, "limit": 500})
+        self.assertEqual(status, 200)
+        self.assertEqual(res["count"], overview["schools"])
+        for school in res["results"]:
+            self.assertGreaterEqual(school["admission_probability"], 0)
+            self.assertLessEqual(school["admission_probability"], 100)
+
+    def test_profile_budget_applies_only_when_key_is_absent(self) -> None:
+        status, reg = self._req(
+            "/api/auth/register",
+            method="POST",
+            body={"email": "budget@example.test", "password": "budget-test-pw", "budget_max_eur": 3000},
+        )
+        self.assertEqual(status, 201)
+        token = reg["token"]
+        _, overview = self._req("/api/overview")
+
+        # Key absent: the profile budget filters out expensive schools.
+        _, implicit = self._req("/api/search", method="POST", token=token, body={"limit": 500})
+        self.assertLess(implicit["count"], overview["schools"])
+        self.assertTrue(all(s["tuition_annual_eur"] <= 3000 for s in implicit["results"]))
+
+        # Explicit null: no limit, so "My chances" can score an over-budget school.
+        _, explicit = self._req(
+            "/api/search", method="POST", token=token, body={"limit": 500, "max_budget_eur": None}
+        )
+        self.assertEqual(explicit["count"], overview["schools"])
 
 
 if __name__ == "__main__":

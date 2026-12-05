@@ -133,12 +133,8 @@ def _fetch_filtered_universities(conn: sqlite3.Connection, text_filter: str) -> 
     if not text_filter:
         return rows
     needle = text_filter.lower()
-    return [
-        u for u in rows
-        if needle in u["name_en"].lower()
-        or needle in u["name_fr"].lower()
-        or needle in u["city"].lower()
-    ]
+    searchable = ("name_en", "name_fr", "city", "cat_en", "cat_fr", "summary_en", "summary_fr")
+    return [u for u in rows if any(needle in str(u[col] or "").lower() for col in searchable)]
 
 
 def _build_c_universities(
@@ -240,6 +236,7 @@ def _build_c_prefs(
     defs_by_id: dict[int, Any],
     defs_by_code: dict[str, Any],
     enum_cache: dict[int, list[str]],
+    present_ids: Optional[set[int]] = None,
 ) -> tuple[Any, int]:
     raw_prefs = payload.get("preferences")
     if raw_prefs is None and user is not None:
@@ -258,6 +255,10 @@ def _build_c_prefs(
             else defs_by_code.get(str(p.get("code", "")))
         )
         if not cdef:
+            continue
+        # A criterion with no value for any candidate school cannot rank them: skip it
+        # instead of scoring every school 0 on it.
+        if present_ids is not None and int(cdef["id"]) not in present_ids:
             continue
         built = _build_single_c_pref(p, cdef, enum_cache.get(int(cdef["id"]), []))
         if built is not None:
@@ -317,16 +318,20 @@ def run_c_search(
 
     defs_by_id, defs_by_code, enum_cache = _load_criteria_meta(conn)
     c_unis, _keepalive = _build_c_universities(conn, uni_rows, defs_by_id, enum_cache)
+    present_ids = {
+        int(c.criteria[j].criterion_id) for c in c_unis for j in range(c.num_criteria)
+    }
     c_prefs, num_prefs = _build_c_prefs(
-        conn, payload, user, defs_by_id, defs_by_code, enum_cache
+        conn, payload, user, defs_by_id, defs_by_code, enum_cache, present_ids
     )
 
     pub_raw = payload.get("is_public")
+    # The profile only fills in a key the client left out: an explicit null means "no limit".
     grade = payload.get("student_grade")
-    if grade is None and user is not None:
+    if "student_grade" not in payload and user is not None:
         grade = user.get("grade_avg")
     budget = payload.get("max_budget_eur")
-    if budget is None and user is not None:
+    if "max_budget_eur" not in payload and user is not None:
         budget = user.get("budget_max_eur")
 
     c_query = CSearchQuery(
