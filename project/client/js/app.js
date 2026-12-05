@@ -9,6 +9,7 @@
       distance_pref: "",
       countries: [],
       target_cities: [],
+      study_duration: "",
       diplomas: [],
       fields: [],
       tuition_range: "",
@@ -94,6 +95,11 @@
       const g = Number(u.grade_avg);
       answers.grade_range = g >= 16 ? "high" : g >= 13 ? "good" : "pass";
       savedKeys.grade_range = true;
+    }
+    if (!answers.study_duration && Array.isArray(answers.diplomas) && answers.diplomas.length > 0) {
+      const d = answers.diplomas[0];
+      answers.study_duration = d === "BTS" ? "2" : d === "PASS" ? "6+" : ["Ecole d'Ingénieur", "Ecole de Commerce", "CPGE"].includes(d) ? "5" : "3";
+      savedKeys.study_duration = true;
     }
     if (!answers.tuition_range && u?.budget_max_eur !== null && u?.budget_max_eur !== undefined) {
       const b = Number(u.budget_max_eur);
@@ -1103,6 +1109,7 @@
     target_cities: "mapPin",
     grade_range: "award",
     diplomas: "book",
+    study_duration: "book",
     fields: "layers",
     category_codes: "building",
     tuition_range: "wallet",
@@ -1121,6 +1128,10 @@
   };
 
   const OPTION_ICONS = {
+    "2": "briefcase",
+    "3": "book",
+    "5": "award",
+    "6+": "heart",
     "35": "home",
     "150": "navigation",
     national: "mapPin",
@@ -1409,7 +1420,8 @@
       return true;
     });
 
-    const singleImplicitCat = a.diplomas.length === 1 && ["PASS", "Art", "Ecole d'Ingénieur", "Ecole de Commerce"].includes(a.diplomas[0]);
+    const singleImplicitCat = (a.study_duration === "6+" && a.fields.length === 1 && a.fields[0] === "health")
+      || (a.diplomas.length === 1 && ["PASS", "Art", "Ecole d'Ingénieur", "Ecole de Commerce"].includes(a.diplomas[0]));
 
     const allQuestions = [
       {
@@ -1474,26 +1486,18 @@
         ],
       },
       {
-        key: "diplomas",
-        multi: true,
+        key: "study_duration",
+        multi: false,
         cols: 2,
-        kicker: fr ? "Diplôme & Niveau" : "Diploma & Level",
-        title: t("q_diploma_title"),
-        desc: t("q_diploma_desc"),
+        kicker: fr ? "Durée d'études" : "Study Duration",
+        title: t("q_duration_title"),
+        desc: t("q_duration_desc"),
         options: [
-          { value: "Licence", label: fr ? "Licence / Bachelor (3 ans)" : "Bachelor's degree (3 yrs)" },
-          { value: "BUT", label: fr ? "BUT / IUT / Sciences appliquées" : "Applied sciences degree (BUT / UAS)" },
-          { value: "BTS", label: fr ? "BTS / Cycle court pro (2 ans)" : "Short vocational cycle (BTS / HND, 2 yrs)" },
-          { value: "CPGE", label: fr ? "Classe prépa / Grande École" : "Preparatory classes / Grande École (FR)" },
-          { value: "Ecole d'Ingénieur", label: fr ? "École d'ingénieurs (Bac+5)" : "Engineering degree (5 yrs)" },
-          { value: "Ecole de Commerce", label: fr ? "École de commerce / Master (Bac+5)" : "Business school / Master (5 yrs)" },
-          { value: "PASS", label: fr ? "Santé : médecine, pharmacie, infirmier" : "Health: medicine, pharmacy, nursing" },
-          { value: "Art", label: fr ? "Art / Architecture / Design" : "Art, Design & Architecture" },
-        ].filter((opt) => {
-          const country = (a.home_country || state.user?.home_country || "").toUpperCase();
-          if (["CPGE", "BTS"].includes(opt.value)) return country === "FR" || a.countries.includes("FR");
-          return true;
-        }),
+          { value: "2", label: fr ? "2 ans (Bac+2 · BTS, cycle court)" : "2 years (Short vocational · BTS / HND)", sub: fr ? "Insertion pro rapide" : "Fast track to career" },
+          { value: "3", label: fr ? "3 ans (Bac+3 · Licence, Bachelor, BUT)" : "3 years (Bachelor's / Licence / BUT)", sub: fr ? "Premier cycle universitaire" : "Undergraduate degree" },
+          { value: "5", label: fr ? "5 ans (Bac+5 · Master, Ingénieur, Commerce)" : "5 years (Master's / Engineering / Business)", sub: fr ? "Diplôme long ou Grande École" : "Master's or Grande École" },
+          { value: "6+", label: fr ? "6+ ans (Médecine, Santé, Doctorat)" : "6+ years (Medicine, Health & PhD)", sub: fr ? "Études longues & recherche" : "Medical & doctoral tracks" },
+        ],
       },
       {
         key: "fields",
@@ -1863,13 +1867,32 @@
     }
 
     const diplomas = [];
-    a.diplomas.forEach((d) => {
-      if (d === "PASS") {
-        diplomas.push("PASS", "Licence_Las", "IFSI");
-      } else {
-        diplomas.push(d);
-      }
-    });
+    if (a.study_duration === "2") {
+      diplomas.push("BTS");
+    } else if (a.study_duration === "3") {
+      diplomas.push("Licence", "Bachelor", "BUT");
+      if (a.fields.includes("health")) diplomas.push("IFSI");
+      if (a.fields.includes("arts")) diplomas.push("Art");
+    } else if (a.study_duration === "5") {
+      diplomas.push("Master", "CPGE");
+      if (a.fields.includes("engineering") || a.fields.includes("cs_ai") || a.fields.length === 0) diplomas.push("Ecole d'Ingénieur");
+      if (a.fields.includes("business") || a.fields.length === 0) diplomas.push("Ecole de Commerce");
+      if (a.fields.includes("arts")) diplomas.push("Art");
+      if (a.fields.includes("health")) diplomas.push("PASS", "Licence_Las");
+    } else if (a.study_duration === "6+") {
+      if (a.fields.includes("health") || a.fields.length === 0) diplomas.push("PASS", "Licence_Las");
+      diplomas.push("Master");
+      if (a.fields.includes("engineering") || a.fields.includes("cs_ai")) diplomas.push("Ecole d'Ingénieur");
+      addPref("further_study_pathway_pct", { weight: 1.8 });
+    } else {
+      a.diplomas.forEach((d) => {
+        if (d === "PASS") {
+          diplomas.push("PASS", "Licence_Las", "IFSI");
+        } else {
+          diplomas.push(d);
+        }
+      });
+    }
 
     // How much closeness matters: living with parents / a stated radius -> a lot, "anywhere in
     // Europe" -> almost nothing. The server turns this into the weight of the location score.
