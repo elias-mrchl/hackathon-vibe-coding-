@@ -1,15 +1,15 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Added 'Living with parents (commuting)' option with home-city scoring boost",
+  "status": "IN_PROGRESS",
+  "current_task": "Fix 0-results tuition cutoff for public engineering schools and add relaxed fallback search",
   "files_touched": [
-    "project/client/js/app.js",
-    "project/server/search_bridge.py"
+    "project/client/js/i18n.js",
+    "project/client/js/app.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-05T13:00:40Z",
+  "updated_at": "2026-12-05T13:01:20Z",
   "tokens": {
     "input": 0,
     "output": 0,
