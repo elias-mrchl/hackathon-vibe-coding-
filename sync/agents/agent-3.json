@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Swipe as default onboarding mode (app + demo)",
+  "status": "DONE",
+  "current_task": "Swipe is now the default onboarding mode (app + /dev/demo); demo swipe cards open on the pre-filled answer",
   "files_touched": [
     "project/client/js/app.js project/client/js/demo.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T01:47:02Z",
+  "updated_at": "2026-12-06T01:49:16Z",
   "tokens": {
     "input": 0,
     "output": 0,
