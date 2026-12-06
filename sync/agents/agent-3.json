@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Swipe sans flash noir + page masquée jusqu'au premier rendu (plus de contenu non stylé au chargement)",
+  "status": "IN_PROGRESS",
+  "current_task": "Choix après inscription : faire le questionnaire ou le passer",
   "files_touched": [
-    "project/client/index.html project/client/js/app.js project/client/css/*.css project/server/main.py"
+    "project/client/js/app.js project/client/js/i18n.js project/client/css/brand.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T03:36:13Z",
+  "updated_at": "2026-12-06T04:03:28Z",
   "tokens": {
     "input": 0,
     "output": 0,
