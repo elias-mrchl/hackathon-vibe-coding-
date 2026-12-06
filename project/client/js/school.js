@@ -610,97 +610,59 @@
     if (modal) modal.remove();
   }
 
-  async function decorateUniversityDialog(body, uni) {
-    if (!body || !uni) return;
-    const slot = el("div", { class: "apply-box", "aria-live": "polite" });
-    body.appendChild(slot);
+  function safeLink(raw) {
+    try {
+      const u = new URL(String(raw || "").trim());
+      return u.protocol === "https:" || u.protocol === "http:" ? u : null;
+    } catch {
+      return null;
+    }
+  }
 
-    if (!state.user) {
+  // "How to apply": UniSup never sends anything to the school. The student applies on the
+  // school's own channels, so this only points to them (official site, Parcoursup, admissions contact).
+  function decorateUniversityDialog(body, uni) {
+    if (!body || !uni) return;
+    const link = safeLink(uni.website);
+    const host = link ? link.hostname.replace(/^www\./, "") : "";
+    // Some French schools only have their Parcoursup program page on file, not their own site.
+    const psupPage = /(^|\.)parcoursup\.(gouv\.)?fr$/.test(host) ? link : null;
+    const site = psupPage ? null : link;
+    const onParcoursup = Boolean(psupPage) || (uni.parcoursup_formations || []).length > 0;
+    const external = (href, text) => el("a", { href, target: "_blank", rel: "noopener noreferrer", text });
+    const searchQuery = site ? `site:${host} admission contact` : `"${uni.name}" admission contact email`;
+    const searchHref = `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`;
+
+    const rows = [
+      site ? el("li", {}, [el("span", { text: t("apply_site") }), el("strong", {}, external(site.href, host))]) : null,
+      psupPage ? el("li", {}, [el("span", { text: t("apply_psup_page") }), el("strong", {}, external(psupPage.href, t("apply_psup_open")))]) : null,
+      onParcoursup
+        ? el("li", {}, [el("span", { text: t("apply_platform") }), el("strong", {}, external("https://www.parcoursup.gouv.fr/", "parcoursup.gouv.fr"))])
+        : null,
+      el("li", {}, [el("span", { text: t("apply_email") }), el("strong", {}, external(searchHref, site ? t("apply_email_find") : t("apply_email_search")))]),
+    ].filter(Boolean);
+
+    const slot = el("section", { class: "apply-box" }, [
+      el("h3", { text: t("apply_how") }),
+      el("p", { class: "apply-note", text: onParcoursup ? t("apply_note_parcoursup") : t("apply_note") }),
+      el("ul", { class: "key-value-list apply-contacts" }, rows),
+    ]);
+
+    if (state.user && isStudent() && uni.school_available) {
       slot.appendChild(
         el("a", {
-          href: "/login",
+          href: `/messages?university=${uni.id}`,
           class: "btn btn-secondary",
-          text: t("apply_signin"),
+          text: t("apply_contact"),
           onClick: (e) => {
             e.preventDefault();
             closeUniversityModal();
-            app.navigate("/login");
+            app.navigate(`/messages?university=${uni.id}`);
           },
         })
       );
-      return;
     }
-    if (!isStudent()) return;
-
-    async function render() {
-      slot.innerHTML = "";
-      let current = null;
-      try {
-        const res = await api.request("/api/applications/mine");
-        current = res.applications.find((a) => a.university.id === uni.id && a.status !== "withdrawn") || null;
-      } catch (err) {
-        slot.appendChild(notice(err.message, "error"));
-        return;
-      }
-
-      if (current) {
-        slot.append(
-          el("ul", { class: "key-value-list" }, [
-            el("li", {}, [el("span", { text: t("apply_status") }), statusText(current.status)]),
-          ]),
-          el("button", {
-            type: "button",
-            class: "btn btn-ghost",
-            text: t("apply_withdraw"),
-            onClick: async () => {
-              await api.request(`/api/applications/${current.id}/withdraw`, { method: "POST", body: "{}" });
-              render();
-            },
-          })
-        );
-      } else {
-        const consent = el("input", { type: "checkbox", id: "apply-consent" });
-        const confirm = el("button", { type: "submit", class: "btn btn-primary", text: t("apply_confirm"), disabled: true });
-        consent.addEventListener("change", () => {
-          confirm.disabled = !consent.checked;
-        });
-        const form = el("form", { class: "apply-form" }, [
-          el("label", { class: "apply-consent", for: "apply-consent" }, [consent, el("span", { text: t("apply_consent") })]),
-          confirm,
-        ]);
-        form.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          try {
-            await api.request("/api/applications", {
-              method: "POST",
-              body: JSON.stringify({ university_id: uni.id, share_profile: consent.checked }),
-            });
-            render();
-          } catch (err) {
-            slot.appendChild(notice(err.message, "error"));
-          }
-        });
-        slot.append(el("h3", { text: t("apply_cta") }), form);
-      }
-
-      if (uni.school_available) {
-        slot.appendChild(
-          el("a", {
-            href: `/messages?university=${uni.id}`,
-            class: "btn btn-secondary",
-            text: t("apply_contact"),
-            onClick: (e) => {
-              e.preventDefault();
-              closeUniversityModal();
-              app.navigate(`/messages?university=${uni.id}`);
-            },
-          })
-        );
-      } else {
-        slot.appendChild(el("p", { class: "brand-sub", text: t("apply_no_school") }));
-      }
-    }
-    render();
+    body.appendChild(slot);
   }
 
   // ---- admin console: the only place where school accounts are created ----------------------

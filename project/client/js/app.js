@@ -2497,7 +2497,8 @@
                 )),
               ])
             : null,
-          websiteHref
+          // the official site lives in the "How to apply" block that school.js appends
+          websiteHref && !window.UniSupSchool
             ? el("a", { class: "uni-modal-link", href: websiteHref, target: "_blank", rel: "noopener noreferrer", text: t("sug_website") })
             : null,
         ].filter(Boolean))
