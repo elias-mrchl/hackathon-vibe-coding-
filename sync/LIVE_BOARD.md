@@ -1,6 +1,6 @@
 # 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 9 IAs
 > Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.
-> **Dernière mise à jour** : `2026-12-06 03:50:07`
+> **Dernière mise à jour** : `2026-12-06 03:52:02`
 
 ---
 
@@ -17,7 +17,7 @@
 |---|---|---|---|---|---|---|
 | **Agent 1** | **e1 : Lead Architect & Shared Contracts** | 🟢 [TERMINÉ] | `0` (0x) | Carte interactive Leaflet ajoutée avec marqueurs Parcoursup et synchro cartes | `project/client/index.html`<br>`project/client/css/base.css`<br>`project/client/js/app.js`<br>`project/client/js/i18n.js` | - |
 | **Agent 2** | **Ar1 : Backend Core & API Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
-| **Agent 3** | **WIWI : Frontend UI / Design System & Shell** | 🟡 [EN COURS] | `0` (0x) | Démo sans barre ni mentions démo + étoile aigue-marine sur les éléments sponsorisés | `project/client/js/demo.js project/client/js/sponsor.js project/client/css/school.css project/client/css/base.css` | - |
+| **Agent 3** | **WIWI : Frontend UI / Design System & Shell** | 🟢 [TERMINÉ] | `0` (0x) | /dev/demo sans barre ni mentions démo/exemple + étoile aigue-marine sur tout ce qui est sponsorisé | `project/client/js/demo.js project/client/js/sponsor.js project/client/css/school.css project/client/css/base.css` | - |
 | **Agent 4** | **Na1 : Frontend App & User Flows** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 5** | **NA2 : AI Features & Prompt Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 6** | **al1 : DevOps, QA, Seed & Demo** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |

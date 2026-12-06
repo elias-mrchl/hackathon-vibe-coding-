@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Démo sans barre ni mentions démo + étoile aigue-marine sur les éléments sponsorisés",
+  "status": "DONE",
+  "current_task": "/dev/demo sans barre ni mentions démo/exemple + étoile aigue-marine sur tout ce qui est sponsorisé",
   "files_touched": [
     "project/client/js/demo.js project/client/js/sponsor.js project/client/css/school.css project/client/css/base.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T02:50:07Z",
+  "updated_at": "2026-12-06T02:52:02Z",
   "tokens": {
     "input": 0,
     "output": 0,
