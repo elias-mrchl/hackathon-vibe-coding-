@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Vidéo YouTube sur la page d'accueil",
+  "status": "DONE",
+  "current_task": "Choix après inscription (questionnaire ou passer, lien menu conservé) + vidéo YouTube sur l'accueil, 24 langues",
   "files_touched": [
     "project/client/js/app.js project/client/js/i18n.js project/client/css/brand.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T04:06:17Z",
+  "updated_at": "2026-12-06T04:07:37Z",
   "tokens": {
     "input": 0,
     "output": 0,
