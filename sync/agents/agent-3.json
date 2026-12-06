@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Fiche école: bloc 'Comment candidater' (site officiel / fiche Parcoursup / recherche email admissions), plus d'envoi de candidature direct",
+  "status": "IN_PROGRESS",
+  "current_task": "Mise en avant payante des universités (emplacements Sponsorisé)",
   "files_touched": [
-    "project/client/js/app.js project/client/js/school.js project/client/css/base.css"
+    "project/server/sponsor_service.py project/server/school_api.py project/server/db schema project/client/js/sponsor.js project/client/js/app.js project/client/js/school.js project/client/css/school.css project/client/index.html"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T02:22:37Z",
+  "updated_at": "2026-12-06T02:38:19Z",
   "tokens": {
     "input": 0,
     "output": 0,
