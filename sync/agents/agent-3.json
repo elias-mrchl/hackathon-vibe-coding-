@@ -2,13 +2,13 @@
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
   "status": "DONE",
-  "current_task": "/dev/demo sans barre ni mentions démo/exemple + étoile aigue-marine sur tout ce qui est sponsorisé",
+  "current_task": "Vidéo pub v2 (40 s, nouvelles fonctionnalités, sans mention démo): project/brag-output-2026-12-06-040735/brag.mp4",
   "files_touched": [
     "project/client/js/demo.js project/client/js/sponsor.js project/client/css/school.css project/client/css/base.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T02:52:02Z",
+  "updated_at": "2026-12-06T03:13:26Z",
   "tokens": {
     "input": 0,
     "output": 0,
