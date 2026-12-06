@@ -1,6 +1,6 @@
 # 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 9 IAs
 > Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.
-> **Dernière mise à jour** : `2026-12-06 03:38:19`
+> **Dernière mise à jour** : `2026-12-06 03:43:55`
 
 ---
 
@@ -17,7 +17,7 @@
 |---|---|---|---|---|---|---|
 | **Agent 1** | **e1 : Lead Architect & Shared Contracts** | 🟢 [TERMINÉ] | `0` (0x) | Carte interactive Leaflet ajoutée avec marqueurs Parcoursup et synchro cartes | `project/client/index.html`<br>`project/client/css/base.css`<br>`project/client/js/app.js`<br>`project/client/js/i18n.js` | - |
 | **Agent 2** | **Ar1 : Backend Core & API Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
-| **Agent 3** | **WIWI : Frontend UI / Design System & Shell** | 🟡 [EN COURS] | `0` (0x) | Mise en avant payante des universités (emplacements Sponsorisé) | `project/server/sponsor_service.py project/server/school_api.py project/server/db schema project/client/js/sponsor.js project/client/js/app.js project/client/js/school.js project/client/css/school.css project/client/index.html` | - |
+| **Agent 3** | **WIWI : Frontend UI / Design System & Shell** | 🟢 [TERMINÉ] | `0` (0x) | Mise en avant payante: emplacements Sponsorisé (résultats, explorer, tuteur IA) + offre et stats dans l'espace école, paiement simulé. Touché aussi server/ (sponsor_service.py, schema.sql, main.py, school_api.py) + tests/test_sponsor.py | `project/server/sponsor_service.py project/server/school_api.py project/server/db schema project/client/js/sponsor.js project/client/js/app.js project/client/js/school.js project/client/css/school.css project/client/index.html` | - |
 | **Agent 4** | **Na1 : Frontend App & User Flows** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 5** | **NA2 : AI Features & Prompt Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 6** | **al1 : DevOps, QA, Seed & Demo** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
