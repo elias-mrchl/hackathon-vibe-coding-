@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Mise en avant payante: emplacements Sponsorisé (résultats, explorer, tuteur IA) + offre et stats dans l'espace école, paiement simulé. Touché aussi server/ (sponsor_service.py, schema.sql, main.py, school_api.py) + tests/test_sponsor.py",
+  "status": "IN_PROGRESS",
+  "current_task": "Démo /dev/demo: aperçu des emplacements Sponsorisé + étape offre écoles",
   "files_touched": [
-    "project/server/sponsor_service.py project/server/school_api.py project/server/db schema project/client/js/sponsor.js project/client/js/app.js project/client/js/school.js project/client/css/school.css project/client/index.html"
+    "project/client/js/demo.js project/client/js/sponsor.js project/server/sponsor_service.py"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T02:43:55Z",
+  "updated_at": "2026-12-06T02:44:25Z",
   "tokens": {
     "input": 0,
     "output": 0,
