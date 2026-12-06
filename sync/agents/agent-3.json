@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Vidéo pub UniSup en français (brag-output/brag.mp4, 35 s)",
+  "status": "IN_PROGRESS",
+  "current_task": "Candidature: remplacer l'envoi direct par les contacts admission (email/site)",
   "files_touched": [
-    "project/client/js/app.js project/client/js/demo.js"
+    "project/client/js/app.js project/client/js/school.js project/client/css/base.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T02:12:23Z",
+  "updated_at": "2026-12-06T02:20:00Z",
   "tokens": {
     "input": 0,
     "output": 0,
