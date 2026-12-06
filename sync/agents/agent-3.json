@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Vidéo pub v2 (40 s, nouvelles fonctionnalités, sans mention démo): project/brag-output-2026-12-06-040735/brag.mp4",
+  "status": "IN_PROGRESS",
+  "current_task": "Nouveau logo UniSup (concept E · étoile du nord)",
   "files_touched": [
-    "project/client/js/demo.js project/client/js/sponsor.js project/client/css/school.css project/client/css/base.css"
+    "project/client/assets/favicon.svg project/client/index.html project/client/js/*.js project/client/css/theme.css project/client/css/brand.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T03:13:26Z",
+  "updated_at": "2026-12-06T03:25:48Z",
   "tokens": {
     "input": 0,
     "output": 0,
