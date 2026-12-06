@@ -1,6 +1,6 @@
 """Offline stage of the EU dataset pipeline: filter, classify, de-duplicate, write.
 
-Input : raw OpenAlex (+ optional Wikidata) downloads cached by build_eu_dataset.py
+Input : raw OpenAlex (+ optional Wikidata, ETER) downloads cached by build_eu_dataset.py
 Output: ``project/data/eu_universities.json.gz``
 
 Everything here is deterministic and network-free so the heuristics can be
@@ -9,6 +9,7 @@ re-tuned and the dataset rebuilt in seconds.
 
 from __future__ import annotations
 
+import csv
 import gzip
 import json
 import re
@@ -283,9 +284,11 @@ def build_records(
     openalex: list[dict[str, Any]],
     wikidata: dict[str, dict[str, str]],
     field_groups: Optional[dict[str, list[list[Any]]]] = None,
-) -> tuple[list[dict[str, Any]], Counter]:
+) -> tuple[list[dict[str, Any]], Counter, list[dict[str, Any]]]:
+    """Teaching institutions, counters, and the records the name filter rejected."""
     stats: Counter = Counter()
     kept: list[dict[str, Any]] = []
+    rejected: list[dict[str, Any]] = []
     for rec in openalex:
         stats["input"] += 1
         if rec.get("status") != "active":
@@ -300,9 +303,9 @@ def build_records(
             continue
         classes = _wd_classes(wd)
         folded = fold(rec["name"])
-        if not is_teaching_institution(folded, classes, rec["works"]):
+        teaching = is_teaching_institution(folded, classes, rec["works"])
+        if not teaching:
             stats["drop_not_teaching"] += 1
-            continue
         is_public = infer_sector(folded, classes, rec["cc"])
         category = classify_category(folded, classes, is_public)
         if category == "private_university" and is_public is None:
@@ -314,7 +317,7 @@ def build_records(
                 students = int(float(wd["students"]))
             except ValueError:
                 students = None
-        kept.append(
+        (kept if teaching else rejected).append(
             {
                 "id": rec["oa"],
                 "ror": rec["ror"],
@@ -339,8 +342,9 @@ def build_records(
                 "fields": field_affinity(groups if (groups := (field_groups or {}).get(rec["oa"])) else rec["topics"]),
             }
         )
-        stats[f"cat_{category}"] += 1
-    return kept, stats
+        if teaching:
+            stats[f"cat_{category}"] += 1
+    return kept, stats, rejected
 
 
 def dedupe(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
@@ -362,6 +366,411 @@ def dedupe(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
     return out, len(records) - len(out)
 
 
+# --------------------------------------------------------------------------- ETER (official register)
+# ETER ships one row per institution and reference year; the latest year wins.
+# Codes as documented in the ETER handbook.
+_ETER_COUNTRY = {"EL": "GR", "UK": "GB"}
+_ETER_MISSING = {"", "m", "a", "x", "xc", "xr", "c", "s", "n", "nc"}
+# Legal status: 0 public, 1 private, 2 private but government-dependent (Dutch
+# hogescholen, UK universities...). Students pay the statutory fee at the last
+# kind, so the app treats it as public - except in Italy (non-state "legally
+# recognised" universities) and Slovenia (concession schools), which charge
+# private fees.
+_ETER_PUBLIC = {"0": True, "1": False, "2": True}
+_ETER_DEPENDENT_IS_PRIVATE = {"IT", "SI"}
+# ISCED-F broad fields of study -> UniSup study fields.
+_ETER_FIELDS: dict[str, dict[str, float]] = {
+    "Education": {"humanities": 1.0},
+    "Arts and Humanities": {"arts": 0.5, "humanities": 0.5},
+    "Social sciences, journalism and information": {"humanities": 1.0},
+    "Business, administration and law": {"business": 0.6, "law": 0.4},
+    "Natural sciences, mathematics and statistics": {"sciences": 1.0},
+    "Information and Communication Technologies": {"cs_ai": 1.0},
+    "Engineering, manufacturing and construction": {"engineering": 1.0},
+    "Agriculture, forestry, fisheries and veterinary": {"sciences": 1.0},
+    "Health and welfare": {"health": 1.0},
+    "Services": {"business": 1.0},
+}
+# Not a place a school leaver applies to.
+_ETER_SKIP_CATEGORY = re.compile(r"(vocational|adult|police|military|defen[cs]e)", re.I)
+# Merged into another institution since ETER's last data year (2020), and still
+# listed as active by OpenAlex: the Greek TEIs (2019 reform), Šiauliai University
+# (into Vilnius University, 2021), the Carlow and Waterford institutes of
+# technology (into South East Technological University, 2022).
+_ETER_GONE_NAME = re.compile(
+    r"(τεχνολογικο εκπαιδευτικο ιδρυμα|\bτει\b|siauliu universitetas|institute of technology,? carlow|waterford institute of technology)",
+    re.I,
+)
+
+
+def _strip_accents(text: str) -> str:
+    """Lower-case without accents, keeping non-Latin letters (fold() drops Greek)."""
+    import unicodedata
+
+    return "".join(c for c in unicodedata.normalize("NFD", text.lower()) if not unicodedata.combining(c))
+
+
+def _eter_num(value: str) -> Optional[float]:
+    value = (value or "").strip()
+    if value in _ETER_MISSING:
+        return None
+    try:
+        return float(value.replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _eter_fields(row: dict[str, str]) -> dict[str, float]:
+    acc: dict[str, float] = defaultdict(float)
+    for level in ("5", "6", "7"):
+        for broad, weights in _ETER_FIELDS.items():
+            n = _eter_num(row.get(f"Students enrolled at ISCED {level} - {broad}", ""))
+            if not n:
+                continue
+            for field, w in weights.items():
+                acc[field] += n * w
+    total = sum(acc.values())
+    if total <= 0:
+        return {}
+    return {k: round(v / total, 3) for k, v in sorted(acc.items(), key=lambda kv: -kv[1]) if v / total >= 0.02}
+
+
+def _eter_website(url: str) -> str:
+    url = (url or "").strip()
+    if url in _ETER_MISSING:
+        return ""
+    if not re.match(r"^https?://", url, re.I):
+        url = "https://" + url
+    return url
+
+
+def load_eter(path: Path) -> list[dict[str, Any]]:
+    """Latest row per ETER institution in the dataset countries, reduced to what the app uses."""
+    if not path.exists():
+        return []
+    latest: dict[str, dict[str, str]] = {}
+    with path.open(encoding="utf-8-sig", newline="") as fh:
+        for row in csv.DictReader(fh, delimiter=";"):
+            key = row.get("ETER ID") or ""
+            if key and (key not in latest or row["Reference year"] > latest[key]["Reference year"]):
+                latest[key] = row
+    last_year: dict[str, str] = defaultdict(str)
+    for row in latest.values():
+        last_year[row["Country Code"]] = max(last_year[row["Country Code"]], row["Reference year"])
+
+    out: list[dict[str, Any]] = []
+    for row in latest.values():
+        cc = _ETER_COUNTRY.get(row["Country Code"], row["Country Code"])
+        if cc not in COUNTRIES:
+            continue
+        lat, lon = _eter_num(row.get("Geographic coordinates - latitude", "")), _eter_num(row.get("Geographic coordinates - longitude", ""))
+        students = None
+        parts = [_eter_num(row.get("Total students enrolled ISCED 5-7", "")), _eter_num(row.get("Total students enrolled at ISCED 8", ""))]
+        if any(p is not None for p in parts):
+            students = int(sum(p or 0 for p in parts)) or None
+        founded = _eter_num(row.get("Foundation year", ""))
+        ror = (row.get("ROR ID") or "").strip()
+        out.append(
+            {
+                "eter": row["ETER ID"],
+                "cc": cc,
+                "name": (row.get("Institution Name") or "").strip(),
+                "name_en": (row.get("English Institution Name") or "").strip(),
+                "acr": (row.get("Institution Acronym") or "").strip(),
+                "ror": "" if ror in _ETER_MISSING else ror.rstrip("/").rsplit("/", 1)[-1],
+                "city": (row.get("Name of the city") or "").strip(),
+                "lat": lat,
+                "lon": lon,
+                "website": _eter_website(row.get("Institutional website", "")),
+                "public": (
+                    False
+                    if cc in _ETER_DEPENDENT_IS_PRIVATE and (row.get("Legal status") or "").strip() == "2"
+                    else _ETER_PUBLIC.get((row.get("Legal status") or "").strip())
+                ),
+                "applied": (row.get("Institution Category standardized") or "").strip() == "2",
+                "category_en": (row.get("Institution Category - English") or "").strip(),
+                "students": students,
+                "founded": int(founded) if founded and 900 < founded < 2100 else None,
+                "fields": _eter_fields(row),
+                # Still reported in the country's latest year = still exists.
+                "current": row["Reference year"] == last_year[row["Country Code"]],
+            }
+        )
+    return out
+
+
+def _eter_category(category: str, eter: dict[str, Any]) -> str:
+    if eter["applied"] and category in ("general_university", "public_university", "private_university"):
+        return "applied_sciences"
+    return category
+
+
+def _token_overlap(a: frozenset[str], b: frozenset[str]) -> float:
+    return len(a & b) / len(a | b) if a and b else 0.0
+
+
+# Words that say what kind of school it is, not which one: two names sharing
+# only these ("West London College" / "University College London") are not a match.
+_GENERIC_TOKENS = frozenset(
+    """
+    college colleges school schools academy akademie akademia akademija academia accademia akadeemia akademi
+    hochschule fachhochschule hogeschool hogescholen hogskola hogskolen hoyskole institute institut instituto istituto
+    conservatorio conservatoire conservatory konservatorium ecole escuela escola scuola higher superior superiore
+    superieure superieur wyzsza szkola uczelnia panstwowa zawodowa state national nazionale nacional statale
+    technical technische technology technological applied sciences science business management music musica musik
+    art arts belle beaux bellas fine medical medicine health polytechnic politecnico w im private priv fh ltd limited
+    legalmente riconosciuta faculty studies studi european international catholic katholische kolegija visoka vysoka
+    skola sola for fur per di del delle della de des du la le el il i y city
+    """.split()
+)
+
+
+def _common_words(a: frozenset[str], b: frozenset[str]) -> set[str]:
+    """Shared words, counting compounds: "arteveldehogeschool" contains "artevelde"."""
+    out = set(a & b)
+    for x in a - b:
+        for y in b - a:
+            short, long_ = (x, y) if len(x) <= len(y) else (y, x)
+            if len(short) >= 6 and long_.startswith(short):
+                out.add(short)
+    return out
+
+
+def _distinctive(sig: frozenset[str], city: str) -> frozenset[str]:
+    return frozenset(t for t in sig if t not in _GENERIC_TOKENS and t not in fold(city).split())
+
+
+def apply_eter(
+    records: list[dict[str, Any]],
+    eter: list[dict[str, Any]],
+    rejected: list[dict[str, Any]],
+    openalex: list[dict[str, Any]],
+    log: Optional[list[tuple[dict[str, Any], dict[str, Any]]]] = None,
+) -> Counter:
+    """Enrich OpenAlex records with ETER and append the institutions OpenAlex lacks.
+
+    Each ETER row is looked up among *all* OpenAlex entries of its country:
+    a kept record is enriched; one the name filter ``rejected`` comes back,
+    since the official register proves it teaches; an inactive one means the
+    institution has merged or closed since ETER's data year, so the row is
+    dropped. Only rows with no counterpart at all are added as new institutions.
+    """
+    from project.server.eu_registry import _haversine_km, _names_match, _sig
+
+    stats: Counter = Counter()
+    # (kind, record) candidates; inactive OpenAlex rows are reduced to what matching needs.
+    pool: list[tuple[str, dict[str, Any]]] = [("kept", r) for r in records] + [("rejected", r) for r in rejected]
+    for raw in openalex:
+        if raw.get("status") != "active" and raw.get("cc") in COUNTRIES:
+            pool.append(("gone", {
+                "ror": raw.get("ror") or "", "name": raw["name"], "name_en": raw["name"], "alt": raw.get("alt") or [],
+                "country": raw["cc"], "city": raw.get("city") or "", "lat": raw.get("lat"), "lon": raw.get("lon"),
+            }))
+    alt_by_id = {raw["oa"]: raw.get("alt") or [] for raw in openalex}
+
+    by_ror: dict[str, tuple[str, dict[str, Any]]] = {}
+    by_name: dict[tuple[str, str], list[tuple[str, dict[str, Any]]]] = defaultdict(list)
+    sigs: dict[str, list[tuple[frozenset[str], str, dict[str, Any]]]] = defaultdict(list)
+
+    def index(kind: str, r: dict[str, Any]) -> None:
+        if r.get("ror"):
+            by_ror.setdefault(r["ror"], (kind, r))
+        names = {r["name"], r["name_en"], *(r.get("alt") or alt_by_id.get(r.get("id", ""), []))}
+        for n in names:
+            # Greek or Cyrillic names fold to (almost) nothing: they cannot be compared.
+            if len(key := fold(n)) < 4:
+                continue
+            by_name[(r["country"], key)].append((kind, r))
+            if (sig := _distinctive(_sig(n), r.get("city") or "")):
+                sigs[r["country"]].append((sig, kind, r))
+
+    for kind, r in pool:
+        index(kind, r)
+
+    def near(e: dict[str, Any], r: dict[str, Any], km: float) -> bool:
+        if fold(e["city"]) and fold(e["city"]) == fold(r.get("city") or ""):
+            return True
+        if e["lat"] is None or r.get("lat") is None:
+            return False
+        return _haversine_km(e["lat"], e["lon"], r["lat"], r["lon"]) <= km
+
+    def names_of(r: dict[str, Any]) -> list[str]:
+        return [n for n in {r["name"], r["name_en"], *(r.get("alt") or alt_by_id.get(r.get("id", ""), []))} if n]
+
+    def overlap(e: dict[str, Any], names: list[str], city: str) -> float:
+        mine = [d for d in (_distinctive(_sig(e["name"]), e["city"]), _distinctive(_sig(e["name_en"]), e["city"])) if d]
+        theirs = [d for d in (_distinctive(_sig(n), city) for n in names) if d]
+        best = 0.0
+        for m in mine:
+            for t in theirs:
+                common = _common_words(m, t)
+                # At least one real word in common, not just "din" or "w".
+                if any(len(tok) >= 4 for tok in common):
+                    score = len(common) / (len(m) + len(t) - len(common))
+                    # Two shared names ("Pietro", "Majella") say more than any ratio.
+                    best = max(best, score, 0.5 if sum(len(tok) >= 4 for tok in common) >= 2 else 0.0)
+        return best
+
+    def similarity(e: dict[str, Any], r: dict[str, Any]) -> float:
+        """Name likeness used to rank competing rows: 1.0 for the same name."""
+        mine = [fold(e["name"]), fold(e["name_en"])]
+        best = 0.0
+        for n in names_of(r):
+            if fold(n) in mine:
+                return 1.0
+            for m in (_sig(e["name"]), _sig(e["name_en"])):
+                best = max(best, _token_overlap(m, _sig(n)))
+        return best
+
+    def ror_plausible(e: dict[str, Any], r: dict[str, Any]) -> bool:
+        if similarity(e, r) == 1.0 or overlap(e, names_of(r), r.get("city") or "") > 0:
+            return True
+        # Nothing distinctive on one side ("The University of Leeds"): no contradiction.
+        mine = _distinctive(_sig(e["name"]), e["city"]) or _distinctive(_sig(e["name_en"]), e["city"])
+        theirs = any(_distinctive(_sig(n), r.get("city") or "") for n in names_of(r))
+        return not (mine and theirs)
+
+    def lookup(e: dict[str, Any]) -> tuple[int, float, Optional[tuple[str, dict[str, Any]]]]:
+        """(strength, likeness, match): 3 = same ROR id, 2 = same name nearby, 1 = similar name nearby."""
+        # ETER's ROR ids are sometimes wrong: then two current schools share one
+        # ("Universidade do Porto" and "Universidade Lusófona"), and the names
+        # decide. An id only one current school carries is reliable.
+        if e["ror"] and e["ror"] in by_ror and ror_owners[e["ror"]] <= 1:
+            return 3, similarity(e, by_ror[e["ror"]][1]), by_ror[e["ror"]]
+        # Same name is not enough: "Accademia di Belle Arti" exists in many towns.
+        for n in (e["name"], e["name_en"]):
+            for kind, r in by_name.get((e["cc"], fold(n)), []) if len(fold(n)) >= 4 else []:
+                if near(e, r, 50.0):
+                    return 2, 1.0, (kind, r)
+        if e["ror"] and e["ror"] in by_ror:
+            kind, r = by_ror[e["ror"]]
+            if kind == "gone" or ror_plausible(e, r):
+                return 2, similarity(e, r), (kind, r)
+        best: Optional[tuple[float, tuple[str, dict[str, Any]]]] = None
+        seen: set[int] = set()
+        for _sig_unused, kind, r in sigs[e["cc"]]:
+            if id(r) in seen or not near(e, r, 25.0):
+                continue
+            seen.add(id(r))
+            score = overlap(e, names_of(r), r.get("city") or "")
+            if score >= 0.5 and (best is None or score > best[0]):
+                best = (score, (kind, r))
+        return (1, best[0], best[1]) if best else (0, 0.0, None)
+
+    ror_owners = Counter(e["ror"] for e in eter if e["ror"] and e["current"])
+
+    # Strongest matches first, so an institution's own row claims its record
+    # before a look-alike does.
+    looked = sorted(((lookup(e), i, e) for i, e in enumerate(eter)), key=lambda t: (-t[0][0], -t[0][1], t[1]))
+
+    for (_strength, _likeness, hit), _i, e in looked:
+        kind, rec = hit if hit else ("new", None)
+        if kind == "gone":
+            stats["eter_skip_merged_or_closed"] += 1
+            continue
+        if kind == "rejected" and rec.get("eter"):
+            kind = "kept"  # already brought back by an earlier ETER row
+        if kind == "rejected":
+            if not e["current"] or e["cc"] == "FR" or _ALWAYS_EXCLUDE.search(fold(rec["name"])):
+                stats["eter_skip_rejected"] += 1
+                continue
+            rejected.remove(rec)
+            records.append(rec)
+            stats["eter_rescued_openalex"] += 1
+            kind = "kept"
+        if kind == "kept" and rec.get("eter"):
+            same_name = any(fold(n) in (fold(e["name"]), fold(e["name_en"])) for n in names_of(rec))
+            if same_name or not e["current"]:
+                # An older row of the same institution, or one it was merged into.
+                stats["eter_duplicate_row"] += 1
+                if log is not None:
+                    log.append((e, rec))
+                continue
+            kind, rec = "new", None  # a different school that only looked alike
+        if kind == "kept":
+            rec["eter"] = e["eter"]
+            if e["public"] is not None:
+                rec["is_public"] = e["public"]
+                rec["sector_known"] = True
+            rec["students"] = e["students"] or rec.get("students")
+            rec["founded"] = rec.get("founded") or e["founded"]
+            rec["category"] = _eter_category(rec["category"], e)
+            if not rec.get("fields") and e["fields"]:
+                rec["fields"] = e["fields"]
+                rec["fields_basis"] = "students"
+            if not rec.get("website"):
+                rec["website"] = e["website"]
+            stats["eter_matched"] += 1
+            continue
+
+        # Only in ETER: add it if it still exists and a student can apply there.
+        name = e["name"] or e["name_en"]
+        folded = fold(name) + " " + fold(e["name_en"])
+        if not e["current"]:
+            stats["eter_skip_not_current"] += 1
+            continue
+        if e["lat"] is None or e["lon"] is None or not e["city"] or not name:
+            stats["eter_skip_no_geo"] += 1
+            continue
+        if _ETER_SKIP_CATEGORY.search(e["category_en"]) or _ALWAYS_EXCLUDE.search(folded):
+            stats["eter_skip_not_for_students"] += 1
+            continue
+        if e["cc"] == "FR":
+            # France comes from Parcoursup and has been restructured since 2020
+            # (INSPE, merged universities): ETER-only French rows are mostly gone.
+            stats["eter_skip_fr"] += 1
+            continue
+        if _ETER_GONE_NAME.search(_strip_accents(f"{e['name']} {e['name_en']}")):
+            stats["eter_skip_merged_or_closed"] += 1
+            continue
+        category = _eter_category(classify_category(folded, [], e["public"]), e)
+        name_en = e["name_en"] or name
+        rec = {
+            "id": f"ETER-{e['eter']}",
+            "eter": e["eter"],
+            "ror": e["ror"],
+            "wikidata": "",
+            "name": name,
+            "name_en": name_en,
+            "name_fr": name if e["cc"] in ("FR", "LU", "BE") else name_en,
+            "acronyms": [e["acr"]] if e["acr"] and e["acr"] not in _ETER_MISSING else [],
+            "country": e["cc"],
+            "city": e["city"],
+            "region": "",
+            "lat": round(float(e["lat"]), 5),
+            "lon": round(float(e["lon"]), 5),
+            "website": e["website"],
+            "works": 0,
+            "cited_by": 0,
+            "students": e["students"],
+            "founded": e["founded"],
+            "is_public": e["public"],
+            "sector_known": e["public"] is not None,
+            "category": category,
+            "fields": e["fields"],
+            "fields_basis": "students",
+        }
+        records.append(rec)
+        index("kept", rec)
+        stats["eter_added"] += 1
+    return stats
+
+
+# In the UK, "academy" and "college" mostly mean secondary schools and
+# further-education colleges. Keep the official higher-education providers
+# (ETER) and the universities.
+_GB_CAMPUS = re.compile(r",.*\bcampus\b|\bcampus\s*$")
+
+
+def keep_gb(rec: dict[str, Any]) -> bool:
+    if rec["country"] != "GB":
+        return True
+    name = fold(rec["name_en"]) or fold(rec["name"])
+    if _GB_CAMPUS.search(name):
+        return False
+    return bool(rec.get("eter")) or bool(re.search(r"\bunivers\w*", name))
+
+
 def build(raw_dir: Path, out_path: Path) -> dict[str, Any]:
     from project.tools.build_eu_dataset import load_field_groups, load_openalex, load_wikidata
 
@@ -370,7 +779,25 @@ def build(raw_dir: Path, out_path: Path) -> dict[str, Any]:
     field_groups = load_field_groups(raw_dir)
     if not openalex:
         raise SystemExit("no OpenAlex data found - run the fetch-openalex stage first")
-    records, stats = build_records(openalex, wikidata, field_groups)
+    # The works-based field mix takes ~20 min of OpenAlex requests (fetch-fields):
+    # when the cache is partial, keep the mix the previous build computed.
+    previous_fields: dict[str, dict[str, float]] = {}
+    if out_path.exists():
+        with gzip.open(out_path, "rt", encoding="utf-8") as fh:
+            for r in json.load(fh).get("institutions", []):
+                if r.get("fields") and r.get("fields_basis", "research") == "research":
+                    previous_fields[r["id"]] = r["fields"]
+    records, stats, rejected = build_records(openalex, wikidata, field_groups)
+    for r in records + rejected:
+        if r["id"] not in field_groups and r["id"] in previous_fields:
+            r["fields"] = previous_fields[r["id"]]
+            stats["field_mix_from_previous_build"] += 1
+    eter = load_eter(raw_dir / "eter" / "eter.csv")
+    if eter:
+        stats.update(apply_eter(records, eter, rejected, openalex))
+    before = len(records)
+    records = [r for r in records if keep_gb(r)]
+    stats["drop_gb_not_higher_education"] = before - len(records)
     records, dupes = dedupe(records)
     stats["dedup_removed"] = dupes
     stats["output"] = len(records)
@@ -386,7 +813,11 @@ def build(raw_dir: Path, out_path: Path) -> dict[str, Any]:
              "used_for": "names, city/region, coordinates, website, research output, research-field mix"},
             {"name": "Wikidata", "url": "https://www.wikidata.org", "license": "CC0 1.0",
              "used_for": "instance-of classes, student counts, founding year, French labels (optional enrichment)"},
-        ],
+        ] + ([
+            {"name": "ETER - European Tertiary Education Register", "url": "https://zenodo.org/records/7871040",
+             "license": "CC BY 4.0",
+             "used_for": "official list of institutions, public/private status, student numbers, fields studied"},
+        ] if eter else []),
         "count": len(records),
         "institutions": records,
     }

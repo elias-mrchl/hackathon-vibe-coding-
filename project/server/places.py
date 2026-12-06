@@ -90,6 +90,7 @@ _ALIAS_GROUPS: dict[str, tuple[tuple[str, ...], ...]] = {
     ),
     "IE": (("dublin", "baile atha cliath"), ("cork", "corcaigh"), ("galway", "gaillimh")),
     "FR": (("marseilles", "marseille"), ("strasbourg", "strassburg")),
+    "GB": (("london", "londres"), ("edinburgh", "edimbourg"), ("cambridge",), ("oxford",)),
 }
 
 

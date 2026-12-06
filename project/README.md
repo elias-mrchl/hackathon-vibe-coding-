@@ -31,8 +31,10 @@ directory; `main()` passes `True`.
 
 ## Data
 
-`project/data/eu_universities.json.gz` (about 2,700 institutions) and `eu_places.json.gz`
-(about 59,000 towns) ship with the repo; licences in `project/data/NOTICE.md`.
+`project/data/eu_universities.json.gz` (about 3,200 institutions in the EU, EFTA and the UK) and
+`eu_places.json.gz` (about 64,000 towns) ship with the repo; licences in `project/data/NOTICE.md`.
+The list comes from OpenAlex, checked against ETER, the official European register: ETER adds
+the schools OpenAlex lacks or mislabels and gives public/private status and student numbers.
 They are imported idempotently at start-up (`server/eu_registry.py`):
 
 * an institution already present (curated demo data, Parcoursup) is matched by country, name tokens,
@@ -41,12 +43,13 @@ They are imported idempotently at start-up (`server/eu_registry.py`):
 * values the sources do not publish stay unknown: `has_admission_data`, `tuition_is_estimate`,
   `sector_known` are stored per row.
 
-Rebuild the files (needs network access to api.openalex.org, query.wikidata.org and
-raw.githubusercontent.com):
+Rebuild the files (needs network access to api.openalex.org, query.wikidata.org,
+zenodo.org and raw.githubusercontent.com):
 
 ```bash
 python3 project/tools/build_eu_dataset.py fetch-openalex
 python3 project/tools/build_eu_dataset.py fetch-places
+python3 project/tools/build_eu_dataset.py fetch-eter          # ~80 MB, official register
 python3 project/tools/build_eu_dataset.py fetch-wikidata      # optional, ~10 min (1 request/min)
 python3 project/tools/build_eu_dataset.py build
 python3 project/tools/build_eu_dataset.py fetch-fields        # optional: unbiased study-field mix

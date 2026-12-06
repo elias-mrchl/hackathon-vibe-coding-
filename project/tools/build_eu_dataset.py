@@ -8,6 +8,11 @@ Pipeline (each stage is independent and resumable):
                      for every EU27 + EFTA institution of type "education".
     fetch-places     GeoNames-derived city list (CC BY 4.0) used to resolve the
                      student's home town (most towns have no university).
+    fetch-eter       ETER, the European Tertiary Education Register (CC BY 4.0):
+                     the official list of higher-education institutions sent
+                     in by national statistics offices. Adds the schools
+                     OpenAlex misses or mislabels, and gives public/private
+                     status, student numbers and the fields students study.
     fetch-fields     OPTIONAL: unbiased study-field mix per institution (OpenAlex
                      works grouped by sub-field). The ``topic_share`` field used
                      as a fallback only lists an institution's top 25 topics and
@@ -24,6 +29,7 @@ Pipeline (each stage is independent and resumable):
 Usage:
     python3 project/tools/build_eu_dataset.py fetch-openalex
     python3 project/tools/build_eu_dataset.py fetch-places
+    python3 project/tools/build_eu_dataset.py fetch-eter          # ~80 MB download
     python3 project/tools/build_eu_dataset.py fetch-wikidata      # optional, ~10 min
     python3 project/tools/build_eu_dataset.py fetch-fields        # optional, ~20 min (needs a first `build`)
     python3 project/tools/build_eu_dataset.py build
@@ -78,6 +84,8 @@ WIKIDATA_URL = "https://query.wikidata.org/sparql"
 # GeoNames-derived city list (CC BY 4.0), mirrored as a plain file on GitHub.
 PLACES_URL = "https://raw.githubusercontent.com/lutangar/cities.json/master/cities.json"
 DEFAULT_PLACES_OUT = PROJECT_ROOT / "data" / "eu_places.json.gz"
+# Full ETER dump published by the ETER consortium on Zenodo (CC BY 4.0).
+ETER_URL = "https://zenodo.org/api/records/7871040/files/ETER_fullDump_27042023.csv/content"
 
 
 def _countries() -> list[str]:
@@ -305,7 +313,8 @@ def fetch_fields(raw_dir: Path, source: Path = DEFAULT_OUT) -> None:
     if not source.exists():
         raise SystemExit("run `build` once first: the institution list is taken from its output")
     with gzip.open(source, "rt", encoding="utf-8") as fh:
-        ids = [r["id"] for r in json.load(fh)["institutions"]]
+        # Institutions that only exist in ETER have no OpenAlex works to group.
+        ids = [r["id"] for r in json.load(fh)["institutions"] if r["id"].startswith("I")]
     subfields = _fetch_subfield_map(raw_dir)
     out_file = raw_dir / "fields" / "groups.jsonl"
     done: set[str] = set()
@@ -356,6 +365,26 @@ def load_field_groups(raw_dir: Path) -> dict[str, list[list[Any]]]:
             row = json.loads(line)
             out[row["oa"]] = row["groups"]
     return out
+
+
+# --------------------------------------------------------------------------- ETER (official register)
+
+
+def fetch_eter(raw_dir: Path) -> Path:
+    target = raw_dir / "eter" / "eter.csv"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists() and target.stat().st_size > 0:
+        print("[eter] cached", flush=True)
+        return target
+    with requests.get(ETER_URL, headers={"User-Agent": USER_AGENT}, timeout=300, stream=True) as resp:
+        resp.raise_for_status()
+        tmp = target.with_suffix(".tmp")
+        with tmp.open("wb") as fh:
+            for chunk in resp.iter_content(chunk_size=1 << 20):
+                fh.write(chunk)
+        tmp.replace(target)
+    print(f"[eter] downloaded {target.stat().st_size / 1e6:.1f} MB", flush=True)
+    return target
 
 
 # --------------------------------------------------------------------------- places (home-town gazetteer)
@@ -416,10 +445,10 @@ def build_places(raw_dir: Path, out_path: Path) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=["fetch-openalex", "fetch-wikidata", "fetch-fields", "fetch-places", "build", "all"])
+    parser.add_argument("stage", choices=["fetch-openalex", "fetch-wikidata", "fetch-fields", "fetch-places", "fetch-eter", "build", "all"])
     parser.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    parser.add_argument("--countries", help="comma separated ISO2 subset (default: whole EU27 + EFTA)")
+    parser.add_argument("--countries", help="comma separated ISO2 subset (default: EU27 + EFTA + UK)")
     args = parser.parse_args(argv)
 
     countries = [c.strip().upper() for c in args.countries.split(",")] if args.countries else _countries()
@@ -431,6 +460,8 @@ def main(argv: list[str] | None = None) -> int:
         fetch_fields(args.raw_dir, args.out)
     if args.stage in ("fetch-places", "all"):
         fetch_places(args.raw_dir)
+    if args.stage in ("fetch-eter", "all"):
+        fetch_eter(args.raw_dir)
     if args.stage in ("build", "all"):
         from project.tools import eu_dataset_build
 

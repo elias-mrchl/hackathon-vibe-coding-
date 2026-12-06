@@ -2,7 +2,7 @@
 
 The app targets every EU member state. EFTA countries (CH, NO, IS, LI) are
 kept because their universities take part in Erasmus+ and were already part of
-the demo data. ``PUBLIC_TUITION_EUR`` holds *indicative*, rounded annual
+the demo data, and the United Kingdom because many EU students still go there. ``PUBLIC_TUITION_EUR`` holds *indicative*, rounded annual
 statutory fees for EU students at public institutions (bachelor level); they
 are used only as flagged estimates where an institution publishes no figure.
 """
@@ -59,6 +59,8 @@ _COUNTRY_ROWS: tuple[Country, ...] = (
     Country("NO", "NOR", "Norway", "Norvège", "Norge", eu_member=False),
     Country("IS", "ISL", "Iceland", "Islande", "Ísland", eu_member=False),
     Country("LI", "LIE", "Liechtenstein", "Liechtenstein", "Liechtenstein", eu_member=False),
+    # Left the EU in 2020 but still a major study destination for EU students.
+    Country("GB", "GBR", "United Kingdom", "Royaume-Uni", "United Kingdom", eu_member=False),
 )
 
 COUNTRIES: dict[str, Country] = {c.code: c for c in _COUNTRY_ROWS}
@@ -94,6 +96,16 @@ _ALIASES: dict[str, str] = {
     "grece": "GR",
     "hellas": "GR",
     "luxemburg": "LU",
+    "uk": "GB",
+    "great britain": "GB",
+    "britain": "GB",
+    "england": "GB",
+    "scotland": "GB",
+    "wales": "GB",
+    "northern ireland": "GB",
+    "royaume uni": "GB",
+    "angleterre": "GB",
+    "ecosse": "GB",
 }
 
 _LOOKUP: dict[str, str] = {}
@@ -112,6 +124,8 @@ PUBLIC_TUITION_EUR: dict[str, float] = {
     "MT": 0.0, "NL": 2700.0, "PL": 0.0, "PT": 700.0, "RO": 0.0, "SK": 0.0,
     "SI": 0.0, "ES": 1200.0, "SE": 0.0, "CH": 1300.0, "NO": 0.0, "IS": 500.0,
     "LI": 2000.0,
+    # Since Brexit, EU students (except Irish citizens) pay international fees in the UK.
+    "GB": 20000.0,
 }
 
 
@@ -120,7 +134,7 @@ def normalize_country(raw: object) -> str:
 
     Accepts "France", "FR", "FRA", "Allemagne", "Deutschland", "France (FR)".
     Any other two-letter alphabetic value is passed through upper-cased so that
-    a non-EU home country such as "GB" or "US" is still stored consistently.
+    a home country outside the dataset such as "US" is still stored consistently.
     """
     text = str(raw or "").strip()
     if not text:

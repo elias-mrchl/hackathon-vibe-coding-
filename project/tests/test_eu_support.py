@@ -41,7 +41,10 @@ class TextAndCountryTest(unittest.TestCase):
         self.assertEqual(countries.normalize_country("Deutschland"), "DE")
         self.assertEqual(countries.normalize_country("Allemagne"), "DE")
         self.assertEqual(countries.normalize_country("Czech Republic"), "CZ")
-        self.assertEqual(countries.normalize_country("GB"), "GB")  # unknown 2-letter code is kept
+        self.assertEqual(countries.normalize_country("UK"), "GB")
+        self.assertEqual(countries.normalize_country("Royaume-Uni"), "GB")
+        self.assertEqual(countries.normalize_country("Scotland"), "GB")
+        self.assertEqual(countries.normalize_country("US"), "US")  # unknown 2-letter code is kept
         self.assertEqual(countries.normalize_country("Narnia"), "")
         self.assertEqual(countries.normalize_country(None), "")
 
@@ -56,6 +59,89 @@ class TextAndCountryTest(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_PLACES, "eu_places.json.gz not shipped")
+class EterMergeTest(unittest.TestCase):
+    """ETER (official register) rows against OpenAlex records, see tools/eu_dataset_build.py."""
+
+    @staticmethod
+    def _oa(oa_id, name, ror, city, lat, lon, cc="ES", status="active"):
+        return {"oa": oa_id, "ror": ror, "name": name, "alt": [], "cc": cc, "city": city,
+                "lat": lat, "lon": lon, "status": status}
+
+    @staticmethod
+    def _rec(raw):
+        return {"id": raw["oa"], "ror": raw["ror"], "wikidata": "", "name": raw["name"], "name_en": raw["name"],
+                "name_fr": raw["name"], "acronyms": [], "country": raw["cc"], "city": raw["city"], "region": "",
+                "lat": raw["lat"], "lon": raw["lon"], "website": "", "works": 100, "cited_by": 0, "students": None,
+                "founded": None, "is_public": None, "sector_known": False, "category": "general_university", "fields": {}}
+
+    @staticmethod
+    def _eter(eter_id, name, ror, city, lat, lon, cc="ES", public=True, current=True, students=1000):
+        return {"eter": eter_id, "cc": cc, "name": name, "name_en": "", "acr": "", "ror": ror, "city": city,
+                "lat": lat, "lon": lon, "website": "https://example.org", "public": public, "applied": False,
+                "category_en": "University", "students": students, "founded": None,
+                "fields": {"health": 1.0}, "current": current}
+
+    def setUp(self) -> None:
+        from project.tools import eu_dataset_build
+
+        self.build = eu_dataset_build
+
+    def test_shared_wrong_ror_is_resolved_by_name(self) -> None:
+        uned = self._oa("I1", "Universidad Nacional de Educación a Distancia", "02msb5n36", "Madrid", 40.44, -3.72)
+        udima = self._oa("I2", "Universidad a Distancia de Madrid", "01r9skd65", "Madrid", 40.45, -3.70)
+        records = [self._rec(uned), self._rec(udima)]
+        eter = [  # ETER gives both rows UDIMA's ROR id
+            self._eter("ES0067", "Universidad Nacional de Educación a Distancia", "01r9skd65", "Madrid", 40.44, -3.72, students=150000),
+            self._eter("ES0049", "Universidad a Distancia de Madrid (UDIMA)", "01r9skd65", "Madrid", 40.45, -3.70, public=False, students=7000),
+        ]
+        stats = self.build.apply_eter(records, eter, [], [uned, udima])
+        by_id = {r["id"]: r for r in records}
+        self.assertEqual(by_id["I1"]["eter"], "ES0067")
+        self.assertEqual(by_id["I1"]["students"], 150000)
+        self.assertEqual(by_id["I2"]["eter"], "ES0049")
+        self.assertIs(by_id["I2"]["is_public"], False)
+        self.assertEqual(stats["eter_added"], 0)
+
+    def test_unique_ror_matches_despite_different_language(self) -> None:
+        eth = self._oa("I3", "ETH Zurich", "05a28rw58", "Zurich", 47.37, 8.55, cc="CH")
+        records = [self._rec(eth)]
+        eter = [self._eter("CH0012", "Eidgenössische Technische Hochschule Zürich", "05a28rw58", "Zurich", 47.37, 8.55, cc="CH")]
+        self.build.apply_eter(records, eter, [], [eth])
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["eter"], "CH0012")
+        self.assertTrue(records[0]["sector_known"])
+
+    def test_merged_or_closed_institutions_are_not_added(self) -> None:
+        gone = self._oa("I4", "Athlone Institute of Technology", "0xgone000", "Athlone", 53.42, -7.94, cc="IE", status="inactive")
+        eter = [
+            self._eter("IE0001", "Athlone Institute of Technology", "", "Athlone", 53.42, -7.94, cc="IE"),
+            self._eter("IE0002", "Old Closed College", "", "Cork", 51.9, -8.47, cc="IE", current=False),
+        ]
+        records: list = []
+        stats = self.build.apply_eter(records, eter, [], [gone])
+        self.assertEqual(records, [])
+        self.assertEqual(stats["eter_skip_merged_or_closed"], 1)
+        self.assertEqual(stats["eter_skip_not_current"], 1)
+
+    def test_same_generic_name_in_another_town_is_a_new_school(self) -> None:
+        rome = self._oa("I5", "Accademia di Belle Arti", "", "Rome", 41.9, 12.5, cc="IT")
+        records = [self._rec(rome)]
+        eter = [self._eter("IT0001", "Accademia di Belle Arti", "", "Bari", 41.12, 16.87, cc="IT")]
+        stats = self.build.apply_eter(records, eter, [], [rome])
+        self.assertEqual(stats["eter_added"], 1)
+        added = [r for r in records if r["id"] == "ETER-IT0001"][0]
+        self.assertEqual(added["city"], "Bari")
+        self.assertEqual(added["fields_basis"], "students")
+
+    def test_uk_keeps_registered_providers_and_universities_only(self) -> None:
+        base = {"country": "GB", "name": "", "name_en": ""}
+        self.assertTrue(self.build.keep_gb({**base, "name_en": "University of Leeds"}))
+        self.assertTrue(self.build.keep_gb({**base, "name_en": "Royal Academy of Dance", "eter": "UK0001"}))
+        self.assertFalse(self.build.keep_gb({**base, "name_en": "Bellahouston Academy"}))
+        self.assertFalse(self.build.keep_gb({**base, "name_en": "Ulster University, Derry-Londonderry Campus"}))
+        self.assertTrue(self.build.keep_gb({"country": "DE", "name": "Bellahouston Academy", "name_en": ""}))
+
+
 class GazetteerTest(unittest.TestCase):
     def test_exonyms_and_endonyms_resolve_to_the_same_town(self) -> None:
         gaz = places.get_gazetteer()

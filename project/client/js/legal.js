@@ -26,6 +26,7 @@
           { h: "Data sources and licences" },
           [
             "Universities: [OpenAlex](https://openalex.org) and [Wikidata](https://www.wikidata.org), CC0.",
+            "Official list of institutions, public or private status and student numbers: [ETER, the European Tertiary Education Register](https://www.eter-project.com), CC BY 4.0. Data up to the 2020 academic year.",
             "Towns and coordinates: [GeoNames](https://www.geonames.org), CC BY 4.0.",
             "French programs and admission rates: [Parcoursup open data](https://data.enseignementsup-recherche.gouv.fr), Licence Ouverte 2.0.",
             "Map tiles: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL.",
@@ -47,6 +48,7 @@
           { h: "Sources et licences" },
           [
             "Universités : [OpenAlex](https://openalex.org) et [Wikidata](https://www.wikidata.org), CC0.",
+            "Liste officielle des établissements, statut public ou privé et nombre d'étudiants : [ETER, le registre européen de l'enseignement supérieur](https://www.eter-project.com), CC BY 4.0. Données jusqu'à l'année universitaire 2020.",
             "Villes et coordonnées : [GeoNames](https://www.geonames.org), CC BY 4.0.",
             "Formations françaises et taux d'admission : [données ouvertes Parcoursup](https://data.enseignementsup-recherche.gouv.fr), Licence Ouverte 2.0.",
             "Fonds de carte : © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL.",

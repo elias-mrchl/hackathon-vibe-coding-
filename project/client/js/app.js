@@ -1228,7 +1228,7 @@
     return isPhoneViewport();
   }
 
-  // All EU member states plus the EFTA countries that take part in Erasmus+.
+  // All EU member states, the EFTA countries that take part in Erasmus+, and the UK.
   // Names are localised with Intl.DisplayNames; en/fr are the fallback.
   const EU_COUNTRIES = [
     { code: "AT", en: "Austria", fr: "Autriche" },
@@ -1262,6 +1262,7 @@
     { code: "NO", en: "Norway", fr: "Norvège" },
     { code: "IS", en: "Iceland", fr: "Islande" },
     { code: "LI", en: "Liechtenstein", fr: "Liechtenstein" },
+    { code: "GB", en: "United Kingdom", fr: "Royaume-Uni" },
   ];
 
   // Town autocomplete is served by GET /api/places (GeoNames gazetteer, whole EU).

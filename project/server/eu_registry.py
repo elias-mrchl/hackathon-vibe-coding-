@@ -1,8 +1,9 @@
 """Loader for the EU higher-education register shipped in ``project/data``.
 
 ``project/data/eu_universities.json.gz`` is produced by
-``project/tools/build_eu_dataset.py`` from open data (OpenAlex + Wikidata, both
-CC0). This module upserts it into the ``universities`` table:
+``project/tools/build_eu_dataset.py`` from open data (OpenAlex and Wikidata,
+CC0; ETER, the official European Tertiary Education Register, CC BY 4.0). This
+module upserts it into the ``universities`` table:
 
 * rows that already exist (curated demo universities, Parcoursup institutions)
   are matched by country + geography + significant name tokens and only
@@ -72,9 +73,11 @@ def load_dataset(path: Optional[Path] = None) -> Optional[dict[str, Any]]:
 
 def estimate_tuition(country: str, category: str, is_public: bool) -> float:
     """Indicative annual tuition (EUR) when an institution publishes none."""
+    public_fee = float(PUBLIC_TUITION_EUR.get(country, 1000.0))
     if is_public:
-        return float(PUBLIC_TUITION_EUR.get(country, 1000.0))
-    return _PRIVATE_BASE_TUITION.get(category, _PRIVATE_DEFAULT_TUITION)
+        return public_fee
+    # A private school is never cheaper than the public fee (UK: ~20,000 EUR).
+    return max(public_fee, _PRIVATE_BASE_TUITION.get(category, _PRIVATE_DEFAULT_TUITION))
 
 
 def research_prior(works: Optional[int]) -> float:
@@ -187,7 +190,11 @@ def _summaries(inst: dict[str, Any], cat_names: tuple[str, str]) -> tuple[str, s
     fr_fields = ", ".join(_FIELD_LABELS[f][1] for f in top)
     en = f"{cat_names[0]} in {city}, {country_name(cc, 'en')}."
     fr = f"{cat_names[1]} à {city}, {country_name(cc, 'fr')}."
-    if en_fields:
+    if en_fields and inst.get("fields_basis") == "students":
+        # From ETER enrolment figures: what students there actually study.
+        en += f" Most students study {en_fields}."
+        fr += f" La plupart des étudiants y suivent : {fr_fields}."
+    elif en_fields:
         en += f" Main research fields: {en_fields}."
         fr += f" Principaux domaines de recherche : {fr_fields}."
     if inst.get("students"):
