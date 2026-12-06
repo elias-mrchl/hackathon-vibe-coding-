@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Nouveau logo UniSup (U + étoile du nord) dans l'en-tête et le favicon",
+  "status": "IN_PROGRESS",
+  "current_task": "Corrige flash noir au swipe + contenu non stylé au chargement",
   "files_touched": [
-    "project/client/assets/favicon.svg project/client/index.html project/client/js/*.js project/client/css/theme.css project/client/css/brand.css"
+    "project/client/index.html project/client/js/app.js project/client/css/*.css project/server/main.py"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T03:27:17Z",
+  "updated_at": "2026-12-06T03:31:08Z",
   "tokens": {
     "input": 0,
     "output": 0,
