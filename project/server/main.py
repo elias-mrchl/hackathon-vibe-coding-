@@ -22,6 +22,7 @@ from . import (
     places,
     school_api,
     search_bridge,
+    sponsor_service,
     university_service,
 )
 from .i18n import msg, resolve_lang
@@ -401,6 +402,16 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
 
             if path == "/api/search":
                 status, body = search_bridge.run_c_search(conn, payload, lang, user)
+                self._send_json(status, body)
+                return
+
+            if path == "/api/sponsored":
+                status, body = sponsor_service.sponsored(conn, payload, lang, user)
+                self._send_json(status, body)
+                return
+
+            if path == "/api/sponsored/click":
+                status, body = sponsor_service.record_click(conn, payload, lang)
                 self._send_json(status, body)
                 return
 

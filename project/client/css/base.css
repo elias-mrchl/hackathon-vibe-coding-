@@ -3816,77 +3816,7 @@ html.has-scroll-motion [data-reveal="scale"].is-above {
   }
 }
 
-/* /dev/demo: step bar pinned under the header; the page below is the normal one */
-.demo-bar {
-  position: sticky;
-  top: var(--header-h, 64px);
-  z-index: 30;
-  border-bottom: 1px solid var(--border-hairline);
-  background-color: var(--bg-surface);
-}
-
-.demo-bar-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 60px;
-  padding-top: 8px;
-  padding-bottom: 8px;
-}
-
-.demo-bar-label {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  font-size: 14px;
-  color: var(--ink-secondary);
-  white-space: nowrap;
-}
-
-.demo-bar-label strong {
-  overflow: hidden;
-  font-size: 15px;
-  color: var(--ink-primary);
-  text-overflow: ellipsis;
-}
-
-.demo-bar-kind {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--accent-ink);
-}
-
-.demo-bar-sep {
-  color: var(--ink-muted);
-}
-
-.demo-bar-actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-}
-
-.demo-bar-btn {
-  min-height: 44px;
-  white-space: nowrap;
-}
-
-.demo-label-short {
-  display: none;
-}
-
-.demo-bar-btn:disabled {
-  opacity: 1;
-  color: var(--ink-muted);
-  cursor: not-allowed;
-}
-
+/* /dev/demo: the normal pages, with only a loading line and errors of its own */
 .demo-wait {
   margin-top: 48px;
   font-size: 15px;
@@ -3896,41 +3826,6 @@ html.has-scroll-motion [data-reveal="scale"].is-above {
 
 .demo-error {
   margin-top: 24px;
-}
-
-/* Sticky parts of the pages sit below the demo bar too */
-.demo-page .lookup-map-col {
-  top: calc(var(--header-h, 64px) + 60px + 24px);
-}
-
-.demo-page .lookup-map {
-  height: calc(100vh - var(--header-h, 64px) - 60px - 64px);
-}
-
-@media (max-width: 760px) {
-  .demo-bar-inner {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-  }
-  .demo-bar-actions {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .demo-bar-btn {
-    padding-right: 6px;
-    padding-left: 6px;
-    font-size: 14px;
-  }
-  .demo-label-full {
-    display: none;
-  }
-  .demo-label-short {
-    display: inline;
-  }
-  .demo-page .lookup-map-col {
-    top: auto;
-  }
 }
 
 .admin-head {

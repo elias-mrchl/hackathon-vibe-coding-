@@ -494,9 +494,10 @@
     const dOnb = document.getElementById("drawer-onboarding-link");
     const dOnbLbl = document.getElementById("drawer-onboarding-label");
     if (dOnb && dOnbLbl) {
-      // Signed-in users re-run onboarding only from Admin (Onboarding-Debug); Explore is already in the menu
+      // Shown to visitors and to students who skipped the questions at sign-up; once answers are
+      // saved, they are edited from the results page instead.
       dOnbLbl.setAttribute("data-i18n", "drawer_onboarding");
-      dOnb.hidden = signedIn;
+      dOnb.hidden = signedIn && hasSavedOnboardingAnswers(state.user);
     }
 
     document.querySelectorAll("[data-i18n]").forEach((node) => {
@@ -704,6 +705,26 @@
       ]),
     ]);
 
+    // Presentation video. youtube-nocookie: YouTube sets no cookies until the visitor presses play.
+    const videoBand = el("section", { class: "band band-video", "aria-labelledby": "video-heading" }, [
+      el("div", { class: "container" }, [
+        el("div", { "data-reveal": "left" }, [
+          el("div", { class: "kicker", text: t("land_video_kicker") }),
+          el("h2", { id: "video-heading", style: "margin-top:8px; font-size:26px;", text: t("land_video_title") }),
+        ]),
+        el("div", { class: "video-frame", "data-reveal": "up" }, [
+          el("iframe", {
+            src: "https://www.youtube-nocookie.com/embed/ILXSHSJtcDs?rel=0",
+            title: t("land_video_frame"),
+            loading: "lazy",
+            allow: "accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",
+            referrerpolicy: "strict-origin-when-cross-origin",
+            allowfullscreen: "",
+          }),
+        ]),
+      ]),
+    ]);
+
     const howBand = el("section", { class: "band" }, [
       el("div", { class: "container" }, [
         el("div", { "data-reveal": "left" }, [
@@ -786,6 +807,7 @@
     ]);
 
     root.appendChild(hero);
+    root.appendChild(videoBand);
     root.appendChild(howBand);
     root.appendChild(featuresBand);
     root.appendChild(faqBand);
@@ -926,6 +948,43 @@
   }
 
   /* ---------------- REGISTER PAGE (/register) ---------------- */
+  // Right after sign-up: start the questions now, or skip them and come back later from the menu.
+  function showOnboardingChoice(root) {
+    root.innerHTML = "";
+    const startBtn = el("button", {
+      type: "button",
+      class: "btn btn-primary",
+      onClick: () => navigate("/onboarding"),
+    }, [el("span", { text: t("reg_done_start") }), icon("arrowRight", 16)]);
+    root.appendChild(
+      el("section", { class: "page-section container" }, [
+        el("div", { class: "auth-shell reg-choice" }, [
+          el("div", { class: "auth-header" }, [
+            el("div", { class: "kicker kicker-green", text: t("reg_done_kicker") }),
+            el("h1", { text: t("reg_done_title") }),
+            el("p", { text: t("reg_done_text").replace("{menu}", t("drawer_onboarding")) }),
+          ]),
+          el("div", { class: "reg-choice-actions" }, [
+            startBtn,
+            el("button", {
+              type: "button",
+              class: "btn btn-secondary",
+              text: t("reg_done_skip"),
+              onClick: () => navigate("/explore"),
+            }),
+          ]),
+        ]),
+      ])
+    );
+    startBtn.focus();
+  }
+
+  function hasSavedOnboardingAnswers(user) {
+    const saved = user && user.onboarding_answers;
+    if (!saved || typeof saved !== "object") return false;
+    return Object.values(saved).some((v) => (Array.isArray(v) ? v.length > 0 : v !== null && v !== undefined && String(v).trim() !== ""));
+  }
+
   function renderRegister(root) {
     const feedback = el("div", { "aria-live": "polite" });
     const nameInp = el("input", { id: "reg-name", type: "text", required: true });
@@ -960,7 +1019,7 @@
           api.setLang(langSel.value);
           await refreshSession();
           resetOnboarding();
-          navigate("/onboarding");
+          showOnboardingChoice(root);
         } catch (err) {
           feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
         }
@@ -2763,6 +2822,7 @@
               text: t(key).replace("{detail}", n.code === "distance_bound_country" ? countryNames(n.detail) : (n.detail || "")),
             });
           }),
+          rows.length > 0 && window.UniSupSponsor ? window.UniSupSponsor.slot("matches", lastBody) : null,
           content,
           rows.length > 0
             ? el("p", { class: "brand-sub", style: "margin-top:12px;", text: `${t("sug_estimate_hint")}. ${t("sug_data_credit")}` })
@@ -3290,7 +3350,10 @@
       },
     });
 
-    const animClass = ob.dir === "prev" ? "anim-prev" : ob.dir === "next" ? "anim-next" : "";
+    // Slide the card in only when the question changes, not when the next option of the same question shows.
+    const questionChanged = ob.animKey !== q.key;
+    ob.animKey = q.key;
+    const animClass = !questionChanged ? "" : ob.dir === "prev" ? "anim-prev" : ob.dir === "next" ? "anim-next" : "";
     const card = el("div", { class: `ob-card ${animClass}`.trim() }, [
       el("div", { class: "kicker kicker-green", text: q.kicker || t("onb_kicker") }),
       el("div", { class: "ob-q-head" }, [
@@ -4319,7 +4382,7 @@
       };
     }
 
-    function renderResults(f, { res, widened }) {
+    function renderResults(f, { res, widened, body }) {
       const all = res.results || [];
       let sortMode = f.city ? "near" : "match";
       const PAGE = 20;
@@ -4364,6 +4427,8 @@
           text: `${tr("Nothing matched every filter, so the search was", "Aucun résultat avec tous les filtres : la recherche a été")} ${widened.join(", ")}.`,
         }));
       }
+
+      if (all.length && window.UniSupSponsor) resultsSlot.appendChild(window.UniSupSponsor.slot("explore", body));
 
       const list = el("ol", { class: "lookup-list" });
       const mapEl = el("div", { class: "lookup-map", role: "img", "aria-label": tr("Map of the results", "Carte des résultats") });
@@ -5562,6 +5627,12 @@
             body: JSON.stringify({ prompt: promptInp.value.trim(), target_career: careerInp.value.trim() }),
           });
           out.appendChild(tutorResultPanel(res, 20));
+          if (window.UniSupSponsor) {
+            // the student's last matches search if there is one, otherwise their home country
+            const home = state.user && state.user.home_country;
+            const search = state.onboarding.lastSearchBody || (home ? { country_codes: [home] } : {});
+            out.appendChild(window.UniSupSponsor.slot("tutor", search));
+          }
         } catch (err) {
           out.appendChild(el("div", { class: "alert alert-error", text: err.message }));
         }
@@ -5588,6 +5659,10 @@
     );
   }
 
+  // The page-entry fade plays when the page changes, not on every re-render of the same page
+  // (a swipe re-renders onboarding: replaying the fade made the screen flash dark).
+  let lastPageKey = "";
+
   function renderRoute() {
     closeOpenLangDropdown();
     if (window.UniSupHeroAtlas) window.UniSupHeroAtlas.destroy();
@@ -5596,6 +5671,9 @@
     const root = document.getElementById("main-content");
     root.innerHTML = "";
     const path = window.location.pathname || "/";
+    const pageKey = `${path}|${new URLSearchParams(window.location.search).get("step") || ""}`;
+    root.classList.toggle("page-enter", pageKey !== lastPageKey);
+    lastPageKey = pageKey;
     if (path === "/login") renderLogin(root);
     else if (path === "/register") renderRegister(root);
     else if (path === "/onboarding") renderOnboarding(root);
@@ -5828,6 +5906,19 @@
     } catch (err) {
       showStartupError(err);
     }
+    revealApp();
+  }
+
+  // index.html keeps the page hidden (class "app-loading") so nothing shows half-styled or
+  // animates into place. Show it once the first page is rendered and the display font is in
+  // (waiting at most 1.2 s for the font).
+  function revealApp() {
+    const doc = document.documentElement;
+    if (!doc.classList.contains("app-loading")) return;
+    const font = document.fonts && document.fonts.load ? document.fonts.load('800 16px "Archivo"').catch(() => null) : null;
+    Promise.race([font, new Promise((resolve) => window.setTimeout(resolve, 1200))]).then(() => {
+      window.requestAnimationFrame(() => doc.classList.remove("app-loading"));
+    });
   }
 
   // A blank page tells nobody what failed: say it, and keep the details in the console.

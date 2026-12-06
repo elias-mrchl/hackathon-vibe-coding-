@@ -8,7 +8,7 @@ import re
 import sqlite3
 from typing import Any, Mapping, Optional
 
-from . import messaging_service, school_service
+from . import messaging_service, school_service, sponsor_service
 from .i18n import msg
 
 APPLICATION_WITHDRAW = re.compile(r"^/api/applications/(\d+)/withdraw$")
@@ -29,6 +29,8 @@ def _get(conn, path: str, query, user, lang: str) -> Optional[Response]:
         return school_service.list_my_applications(conn, user, lang)
     if path == "/api/school/overview":
         return school_service.overview(conn, user, lang)
+    if path == "/api/school/sponsorship":
+        return sponsor_service.school_status(conn, user, lang)
     if path == "/api/school/students":
         return school_service.list_students(conn, user, query, lang)
     if m := SCHOOL_STUDENT.match(path):
@@ -51,6 +53,10 @@ def _post(conn, path: str, payload, user, lang: str) -> Optional[Response]:
         return school_service.apply_to_university(conn, user, payload, lang)
     if m := APPLICATION_WITHDRAW.match(path):
         return school_service.withdraw_application(conn, user, int(m.group(1)), lang)
+    if path == "/api/school/sponsorship":
+        return sponsor_service.activate(conn, user, payload, lang)
+    if path == "/api/school/sponsorship/cancel":
+        return sponsor_service.cancel(conn, user, lang)
     if path == "/api/messages":
         return messaging_service.start_thread(conn, user, payload, lang)
     if m := THREAD_MESSAGES.match(path):

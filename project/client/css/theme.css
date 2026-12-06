@@ -34,12 +34,8 @@
 
 /* Header, brand mark & navigation */
 
-:root[data-theme="dark"] .brand-link svg rect {
-  stroke: var(--blue-primary);
-}
-
-:root[data-theme="dark"] .brand-link svg path {
-  stroke: var(--green-accent);
+:root[data-theme="dark"] .brand-mark-star {
+  fill: #4a86dc;
 }
 
 :root[data-theme="dark"] .nav-link.active,

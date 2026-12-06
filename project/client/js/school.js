@@ -274,6 +274,7 @@
       el("section", { class: "page-section container" }, [
         head,
         stats,
+        window.UniSupSponsor ? window.UniSupSponsor.schoolPanel() : null,
         el("div", { class: "school-toolbar" }, [tabs, search]),
         listSlot,
         moreSlot,

@@ -1,0 +1,80 @@
+/brag --format landscape --duration 40 --tone default --title "UniSup"
+
+Make a launch ad for UniSup. Every piece of text on screen and in the share copy must be in French. No English anywhere.
+
+It must look and read like the real, live product. Never show or say "démo", "demo", "exemple", "aperçu", "preview", "simulé", "test" or anything that suggests this is a demo or a mock-up. Do not show the /dev/demo URL, a step counter, or any demo controls. The /dev/demo route is only the capture source.
+
+Source: the real app in project/client, captured from the guided walkthrough at /dev/demo (project/client/js/demo.js), in French and dark theme. Build every scene from the real pages, layout 1:1, with the app's own CSS: landing page, swipe onboarding, results, school sheet (openUniversityModal), Explore Simple (list + map), AI tutor, and the school space's "Mise en avant" panel (project/client/js/sponsor.js). Keep the app's look: dark background, white Archivo uppercase headings, single blue accent #2d6cbd, square corners, thin borders. The only other colour allowed is the aquamarine star that marks sponsored items. No other gradients, no glow, no emojis, no pill badges.
+
+Persona: Camille Martin, from Lille, Informatique, Data & IA, good grades, budget up to 3 000 € a year. Never show her email or any account details.
+
+Storyboard (40 s, cuts on a 120 BPM grid):
+1. Hook (3 s): "32 pays. 10 839 établissements. Par où commencer ?" (32 and 10 839 are the real counts; re-check them in the data).
+2. Landing (3.5 s): the real hero exactly as the live page shows it ("Construisez votre avenir avec     UniSup", kicker "Orientation en Europe · 24 langues", "10 800+ établissements européens"). Use the
+page's real text, not text from this prompt, if they differ.                                        
+3. TITLE SLIDE (3 s, the centrepiece): huge "Le Tinder des universités." full screen ("universités" in blue), then "Glisser à droite pour choisir · à gauche pour passer" with the app's ✕ / ✓ buttons.4. Swipe (5 s): the real swipe cards. "Même région (< 150 km)" flies off right with the "Choisir" stamp,then "Informatique, Data & IA", then "Bon (≈ 13–15,9 / 20)". Caption: "6 questions. 30 secondes."
+5. Results (4 s): "Meilleures universités pour vous", "Classées parmi 474 résultats…", ranked cards (1. Université de Lille …) with the admission rate on the right.
+6. School sheet (5 s): the Université de Lille popup, figures counting up: "Frais par an 170 €" · "Taux d'admission 67,8 %" · "Note min. estimée 11,8/20". Then glide down to the new "Comment candidater" block: "Fiche Parcoursup · Voir la formation", "Candidatures · parcoursup.gouv.fr", "Email des admissions · Le rechercher". Caption: "Les vrais chiffres. Le bon contact."
+7. Explore (4 s): "Explorer les universités", Lille · Informatique, Data & IA · France, staged loader "Recherche…" → "Sélection des écoles autour de Lille…" → "Traitement des résultats…", then "16 établissements", the list, and the map pins dropping in.
+8. AI tutor (4 s): "Tuteur d'Orientation IA", the question typed out ("J'habite à Lille, j'ai de bonnes notes, j'adore le code et l'IA… Où devrais-je postuler ?"), then the answer rows. Show the labels in French (Métier visé, Salaire de départ estimé, Entreprises qui recrutent), hide the "tuteur non configuré" notice and the raw criteria codes.
+9. For schools (5 s): first the « Sponsorisé » slot as students see it, with the light shiny aquamarine star next to the label and the school name, the line "Affiché car il correspond à votre recherche. N'influence pas le classement.", and the placeholder school name "Votre établissement ici" (never a real university's name, since none of them pays). Cut to the school space panel "Mise en avant" (star next to the title): plans "30 jours 490 € HT" / "90 jours 1 290 € HT", choose 30 jours, "Payer 490 €", status flips to "ACTIVE · Jusqu'au …". Caption: "Écoles : soyez vues par les bons élèves." Do not show the "paiement simulé" line.
+10. Close (3.5 s): UNISUP logo, "Trouve ton université. En Europe." and "unisup". Nothing else: no URL to /dev/demo, no "démo".
+
+Rules: only real figures from the app and its data, no invented stats, testimonials, view counts or rankings. School-space stats stay at their real values (0) or are left off. French number format (67,8 %, 170 €, 1 290 €, 10 839) and correct accents. Every line readable within about 1 second. Never show the site footer (it holds a contact email). Music on, light swoosh SFX on each swipe and a soft chime when the sponsored star appears, no voiceover. Share copy in French: one punchy line plus #Parcoursup #Orientation #EdTech.
+
+What changed from the last version:
+- No demo wording: a new rule bans "démo", "exemple", "aperçu", "simulé", "test", the /dev/demo URL and any step counter. The closing card is now just "unisup".
+- School sheet: it now ends on the new "Comment candidater" block.
+- New scene 9: the « Sponsorisé » slot with the aquamarine star, then the school's "Mise en avant" panel. The run is 40 s instead of 35.
+- Landing: the prompt now says to use the real hero text, since the old prompt's text isn't on the page.
+- Tutor: the prompt asks for the French labels and no "not configured" notice, as I did in the last video.
+
+The sponsored card in the ad uses "Votre établissement ici" instead of a real university name. No university actually pays, so showing a real name under « Sponsorisé » would claim they bought an ad, in a video meant to be shared publicly.
+
+The app's checkout doesn't take real payments yet. Scene 9 only shows the screens, so the ad doesn't say schools can already pay. Keep that in mind if anyone asks during the pitch.
+
+
+/brag --format landscape --duration 35 --tone default --title "UniSup"
+
+Make a launch ad for UniSup. Every piece of text on screen and in the share copy must be in French. No English anywhere.
+
+Source: the real app in project/client, and above all the guided demo at /dev/demo
+(project/client/js/demo.js). Build the scenes from the real pages, layout 1:1: landing page
+(renderLanding), onboarding with swipe cards, results, school sheet (openUniversityModal),
+Explore Simple (renderLookup with list + map), AI tutor, profile. Keep the app's look:
+dark background, white Archivo uppercase headings, single blue accent #2d6cbd, square corners,
+thin borders. No gradients, no glow, no emojis, no pill badges.
+
+Demo persona: Camille Martin, from Lille, Computer Science, Data & AI, good grades,
+budget €700–3,000 a year.
+
+Storyboard (about 35 s):
+1. Hook (3 s): "Parcoursup, 24 pays, des milliers d'écoles… par où commencer ?"
+2. Landing (4 s): the real hero, "Choisissez la bonne université en Europe avec clarté, sans hasard."
+   plus the kicker "Orientation Européenne · 71 Critères Dynamiques".
+3. TITLE SLIDE (3 s, the centrepiece): huge "Le Tinder des universités." on a full screen,
+   then the subline "Glisser à droite pour choisir · à gauche pour passer".
+4. Swipe (5 s): animate the onboarding swipe cards. "Même région (< 150 km)" flies off right
+   with the "Choisir" stamp, then "Informatique, Data & IA", then "Bon (≈ 13–15,9 / 20)".
+   Counter "Question 3 sur 6". Caption: "6 questions. 30 secondes."
+5. Results (4 s): "Meilleures universités pour vous" and the ranked cards
+   (1. Université de Lille, 2. …), with the admission rate on the right of each card.
+6. School sheet (5 s): the popup for Université de Lille with the three figures counting up:
+   "Frais par an 170 €" · "Taux d'admission 67,8 %" · "Note min. estimée 11,8/20".
+   Caption: "Les vrais chiffres Parcoursup, pas des promesses."
+7. Explore (4 s): "Explorer les universités", Lille · Informatique · France, staged loader
+   "Recherche…" → "Sélection des écoles autour de Lille…" → "Traitement des résultats…",
+   then "16 établissements" with the list and the map pins appearing.
+8. AI tutor (4 s): "Tuteur d'Orientation IA", the question typed out
+   "J'habite à Lille, j'ai de bonnes notes, j'adore le code et l'IA… Où devrais-je postuler ?"
+   and the start of an answer.
+9. Close (3 s): UNISUP logo, "Trouve ton université. En Europe." and "unisup · démo : /dev/demo".
+
+Rules: only real figures (the ones above come from the demo), no invented stats or
+testimonials. Text readable within 1 second, French accents correct, French number format
+(67,8 %, 170 €). Music on, light swoosh SFX on each swipe, no voiceover.
+Share copy in French: one punchy line plus 2–3 hashtags (#Parcoursup #Orientation #EdTech).
+
+- "24 pays" in the hook needs checking. The app's French copy says it covers "les 27 pays de l'UE plus l'AELE". If the hook should say that instead, swap the number before running.
+- The brag skill may hand off to brag-slim. On this model (Opus 5.5), /brag switches to its slimmer version unless you add "use the full brag" to the prompt. That's fine for this ad.
+- It works from the code, not screenshots. It rebuilds each page from the source files, so the demo doesn't need to be running. If you want it to copy the look exactly, the demo screenshots are in /tmp/claude-1000/s/994529441604/scratchpad/ (dm_*.png, q_swipecard.png).

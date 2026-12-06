@@ -344,3 +344,31 @@ CREATE TABLE IF NOT EXISTS forbidden_words (
 );
 
 CREATE INDEX IF NOT EXISTS idx_forbidden_words_category ON forbidden_words(category);
+
+-- Paid placement ("Sponsorisé" slots above the normal results; the ranking itself is never changed).
+-- Payment is simulated for now: payment_ref is 'SIMULATED-…' and no card data is collected.
+CREATE TABLE IF NOT EXISTS sponsorships (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    university_id INTEGER NOT NULL,
+    plan TEXT NOT NULL,
+    price_eur INTEGER NOT NULL,
+    starts_at TEXT NOT NULL DEFAULT (datetime('now')),
+    ends_at TEXT NOT NULL,
+    payment_ref TEXT NOT NULL DEFAULT '',
+    created_by INTEGER,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (university_id) REFERENCES universities(id) ON DELETE CASCADE,
+    FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sponsorships_window ON sponsorships(university_id, ends_at);
+
+-- Displays and clicks of sponsored slots, for the school's own statistics (no student id kept).
+CREATE TABLE IF NOT EXISTS sponsor_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    university_id INTEGER NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('impression', 'click')),
+    context TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (university_id) REFERENCES universities(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_sponsor_events_uni ON sponsor_events(university_id, kind, created_at);

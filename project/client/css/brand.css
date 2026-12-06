@@ -114,6 +114,20 @@ h3, h4 {
   font-size: 17px;
 }
 
+/* Logo: a U holding a north star (the U follows the text colour, the star is the accent) */
+.brand-mark {
+  display: block;
+  flex: none;
+}
+
+.brand-mark-u {
+  stroke: currentColor;
+}
+
+.brand-mark-star {
+  fill: #2d6cbd;
+}
+
 .brand-sub {
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1172,7 +1186,7 @@ main {
 
 /* Motion ------------------------------------------------------------------------------------- */
 
-main > * {
+main.page-enter > * {
   animation: pageIn 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
@@ -1374,4 +1388,40 @@ main > * {
 /* The product name in the landing title, in the logo's blue */
 .hero h1 .brand-word {
   color: var(--blue-primary);
+}
+
+/* After sign-up: start the questions or skip them */
+.reg-choice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.reg-choice-actions .btn {
+  min-height: 44px;
+}
+
+@media (max-width: 520px) {
+  .reg-choice-actions .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+/* Landing: presentation video (16:9, square corners like the rest of the site) */
+.video-frame {
+  position: relative;
+  max-width: 960px;
+  margin-top: 24px;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 1px solid var(--border-hairline);
+}
+
+.video-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }

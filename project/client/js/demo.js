@@ -38,6 +38,7 @@
     { id: "explore", en: "Explore", fr: "Explorer" },
     { id: "tutor", en: "AI tutor", fr: "Tuteur IA" },
     { id: "account", en: "Your profile", fr: "Votre profil" },
+    { id: "sponsor", en: "For schools", fr: "Côté écoles" },
   ];
   const stepIndex = (id) => STEPS.findIndex((s) => s.id === id);
 
@@ -142,52 +143,7 @@
     await app.completeOnboarding();
   }
 
-  // ---- step bar ----
-  // Full label on wide screens, a short one on phones; screen readers always get the full one
-  function label(full, short) {
-    return {
-      "aria-label": full,
-      children: [
-        el("span", { class: "demo-label-full", "aria-hidden": "true", text: full }),
-        el("span", { class: "demo-label-short", "aria-hidden": "true", text: short || full }),
-      ],
-    };
-  }
-
-  function barButton(cls, full, short, onClick, disabled = false) {
-    const l = label(full, short);
-    return el("button", { type: "button", class: `btn ${cls} demo-bar-btn`, "aria-label": l["aria-label"], disabled, onClick }, l.children);
-  }
-
-  function bar(step) {
-    const idx = stepIndex(step);
-    const cur = STEPS[idx];
-    const onFirst = idx === 0;
-    const onLast = idx === STEPS.length - 1;
-
-    const back = barButton("btn-secondary", tr("Back", "Retour"), null, () => prev(), onFirst);
-    const next = onFirst
-      ? barButton("btn-primary", tr("Skip to matches", "Voir les résultats"), tr("Skip", "Passer"), () => advance())
-      : onLast
-        ? barButton("btn-primary", tr("Finish", "Terminer"), null, () => exit())
-        : barButton("btn-primary", tr("Next", "Suivant"), null, () => advance());
-    const restart = barButton("btn-ghost", tr("Restart", "Recommencer"), tr("Restart", "Rejouer"), () => restartDemo());
-    const quit = barButton("btn-ghost", tr("Exit demo", "Quitter la démo"), tr("Exit", "Quitter"), () => exit());
-
-    return el("div", { class: "demo-bar", role: "region", "aria-label": tr("Demo controls", "Contrôles de la démo") }, [
-      el("div", { class: "demo-bar-inner container" }, [
-        el("p", { class: "demo-bar-label" }, [
-          el("span", { class: "demo-bar-kind", text: tr("Demo", "Démo") }),
-          el("span", { class: "demo-bar-sep", "aria-hidden": "true", text: "·" }),
-          el("span", { class: "tabular", text: tr(`${idx + 1} of ${STEPS.length}`, `${idx + 1} sur ${STEPS.length}`) }),
-          el("span", { class: "demo-bar-sep", "aria-hidden": "true", text: "·" }),
-          el("strong", { text: isFr() ? cur.fr : cur.en }),
-        ]),
-        el("div", { class: "demo-bar-actions" }, [restart, quit, back, next]),
-      ]),
-    ]);
-  }
-
+  // ---- step navigation (no visible controls: arrow keys and the pages' own links) ----
   async function advance() {
     if (busy || !state.demo) return;
     const idx = stepIndex(state.demo.step);
@@ -215,39 +171,12 @@
     goTo(target);
   }
 
-  function restartDemo() {
-    if (busy) return;
-    state.demo = null;
-    goTo("onboarding");
-  }
-
-  async function exit() {
-    let prevToken = null;
-    try {
-      prevToken = sessionStorage.getItem(PREV_TOKEN_KEY);
-      sessionStorage.removeItem(PREV_TOKEN_KEY);
-      sessionStorage.removeItem(STEP_KEY);
-    } catch (_) { /* storage blocked */ }
-    state.demo = null;
-    if (prevToken) {
-      api.setToken(prevToken);
-    } else {
-      try { await api.request("/api/auth/logout", { method: "POST", body: "{}" }); } catch (_) { /* already signed out */ }
-      api.setToken("");
-    }
-    await app.refreshSession();
-    app.resetOnboarding();
-    app.navigate("/");
-  }
-
   function alertInPage(message) {
     const root = document.getElementById("main-content");
     if (!root) return;
     root.querySelectorAll(".demo-error").forEach((n) => n.remove());
     const box = el("div", { class: "container demo-error" }, el("div", { class: "alert alert-error", role: "alert", text: message }));
-    const barNode = root.querySelector(".demo-bar");
-    if (barNode) barNode.after(box);
-    else root.prepend(box);
+    root.prepend(box);
   }
 
   // ---- rendering ----
@@ -257,7 +186,7 @@
     const page = el("div", { class: "demo-page" });
 
     if (!state.demo) {
-      root.appendChild(el("p", { class: "container demo-wait", text: tr("Preparing the demo…", "Préparation de la démo…") }));
+      root.appendChild(el("p", { class: "container demo-wait", text: tr("Loading…", "Chargement…") }));
       try {
         await start(step);
       } catch (err) {
@@ -281,7 +210,6 @@
     }
     setStep(step, { replace: true });
 
-    root.appendChild(bar(step));
     root.appendChild(page);
 
     if (step === "matches" || step === "school") {
@@ -318,6 +246,18 @@
     }
     if (step === "account") {
       app.renderAccount(page);
+      return;
+    }
+    if (step === "sponsor") {
+      // What a school sees: the paid placement offer, in preview mode (nothing is bought or sent)
+      page.appendChild(
+        el("section", { class: "page-section container" }, [
+          el("div", { class: "kicker", style: "margin-bottom:14px;", text: tr("School space", "Espace école") }),
+          window.UniSupSponsor
+            ? window.UniSupSponsor.schoolPanel({ preview: true })
+            : el("p", { text: tr("Not available.", "Indisponible.") }),
+        ])
+      );
       return;
     }
     app.renderOnboarding(page);
