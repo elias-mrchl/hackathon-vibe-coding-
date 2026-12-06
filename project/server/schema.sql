@@ -372,3 +372,13 @@ CREATE TABLE IF NOT EXISTS sponsor_events (
     FOREIGN KEY (university_id) REFERENCES universities(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_sponsor_events_uni ON sponsor_events(university_id, kind, created_at);
+
+CREATE TABLE IF NOT EXISTS wishlists (
+    user_id INTEGER NOT NULL,
+    university_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (user_id, university_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (university_id) REFERENCES universities(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_wishlists_user ON wishlists(user_id, created_at DESC);

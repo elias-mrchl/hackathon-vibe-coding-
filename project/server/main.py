@@ -24,6 +24,7 @@ from . import (
     search_bridge,
     sponsor_service,
     university_service,
+    wishlist_service,
 )
 from .i18n import msg, resolve_lang
 from .textnorm import fold
@@ -75,7 +76,7 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
         return data if isinstance(data, dict) else None
 
     def _serve_static(self, req_path: str) -> None:
-        spa_routes = {"", "/", "/login", "/register", "/onboarding", "/account", "/admin", "/explore", "/lookup", "/tutor", "/school", "/messages",
+        spa_routes = {"", "/", "/login", "/register", "/onboarding", "/account", "/admin", "/explore", "/lookup", "/wishlist", "/tutor", "/school", "/messages",
                       "/legal", "/privacy", "/terms", "/cookies", "/accessibility", "/dev/demo"}
         rel = "index.html" if req_path in spa_routes else req_path.lstrip("/")
         client_root = config.CLIENT_DIR.resolve()
@@ -181,6 +182,20 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(200, criteria_service.get_user_preferences(conn, int(user["id"])))
                 return
 
+            if path == "/api/wishlist":
+                if not user:
+                    self._send_json(401, {"error": msg("unauthorized", lang)})
+                    return
+                uid = int(user["id"])
+                self._send_json(
+                    200,
+                    {
+                        "wishlist": wishlist_service.list_wishlist(conn, uid, lang),
+                        "ids": wishlist_service.list_wishlist_ids(conn, uid),
+                    },
+                )
+                return
+
             if path == "/api/countries":
                 counts = {
                     r["country_code"]: int(r["n"])
@@ -221,6 +236,15 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                     200,
                     {"universities": unis, "total_count": total, "limit": limit, "offset": offset},
                 )
+                return
+
+            if path.startswith("/api/wishlist/"):
+                raw_id = path.removeprefix("/api/wishlist/").strip("/")
+                if not raw_id.isdigit():
+                    self._send_json(404, {"error": msg("not_found", lang)})
+                    return
+                status, body = wishlist_service.remove_from_wishlist(conn, int(user["id"]), int(raw_id), lang)
+                self._send_json(status, body)
                 return
 
             if path.startswith("/api/universities/"):
@@ -415,6 +439,22 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(status, body)
                 return
 
+            if path == "/api/wishlist":
+                if not user:
+                    self._send_json(401, {"error": msg("unauthorized", lang)})
+                    return
+                status, body = wishlist_service.add_to_wishlist(conn, int(user["id"]), payload, lang)
+                self._send_json(status, body)
+                return
+
+            if path == "/api/wishlist/merge":
+                if not user:
+                    self._send_json(401, {"error": msg("unauthorized", lang)})
+                    return
+                status, body = wishlist_service.merge_wishlist(conn, int(user["id"]), payload, lang)
+                self._send_json(status, body)
+                return
+
             if path == "/api/gov/parcoursup/sync":
                 if not user:
                     self._send_json(401, {"error": msg("unauthorized", lang)})
@@ -500,6 +540,15 @@ class UniSupRequestHandler(BaseHTTPRequestHandler):
                     self._send_json(400, {"error": msg("invalid_json", lang)})
                     return
                 status, body = auth.delete_account(conn, int(user["id"]), payload, lang)
+                self._send_json(status, body)
+                return
+
+            if path.startswith("/api/wishlist/"):
+                raw_id = path.removeprefix("/api/wishlist/").strip("/")
+                if not raw_id.isdigit():
+                    self._send_json(404, {"error": msg("not_found", lang)})
+                    return
+                status, body = wishlist_service.remove_from_wishlist(conn, int(user["id"]), int(raw_id), lang)
                 self._send_json(status, body)
                 return
 

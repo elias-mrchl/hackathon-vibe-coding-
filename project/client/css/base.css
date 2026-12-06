@@ -2656,6 +2656,23 @@ a:focus-visible {
   margin-top: 0;
 }
 
+.uni-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.wishlist-btn-full {
+  min-height: 44px;
+  gap: 8px;
+}
+
+.wishlist-btn-full.is-saved svg,
+.wishlist-btn-compact.is-saved svg {
+  fill: currentColor;
+}
+
 @media (max-width: 767px) {
   .uni-modal-head {
     padding: 20px 20px 0;
@@ -3625,6 +3642,20 @@ html.has-scroll-motion [data-reveal="scale"].is-above {
   margin: 48px 0 16px;
 }
 
+.lookup-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lookup-wishlist-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
 .lookup-count {
   margin: 0;
   font-size: 17px;
@@ -3670,8 +3701,21 @@ html.has-scroll-motion [data-reveal="scale"].is-above {
   border-bottom: 1px solid var(--border-hairline);
 }
 
+.lookup-row {
+  display: flex;
+  align-items: stretch;
+  transition: background-color 0.15s ease-out;
+}
+
+.lookup-row:hover,
+.lookup-list li.is-active {
+  background-color: var(--bg-surface);
+}
+
 .lookup-item {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
@@ -3684,6 +3728,77 @@ html.has-scroll-motion [data-reveal="scale"].is-above {
   text-align: left;
   cursor: pointer;
   transition: background-color 0.15s ease-out;
+}
+
+.lookup-row-action {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 12px 0 4px;
+}
+
+.wishlist-btn-compact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out;
+}
+
+.wishlist-btn-compact:hover {
+  background-color: var(--bg-muted);
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.wishlist-btn-compact:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.wishlist-btn-compact.is-saved {
+  background-color: var(--blue-tint);
+  border-color: var(--blue-border);
+  color: var(--accent-ink);
+}
+
+.wishlist-btn-compact.is-saved:hover {
+  border-color: var(--accent-ink);
+}
+
+.wishlist-head {
+  margin-bottom: 24px;
+}
+
+.wishlist-list {
+  max-width: 880px;
+}
+
+.wishlist-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 56ch;
+}
+
+.wishlist-empty-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.wishlist-empty-hint {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
 }
 
 .lookup-item:hover,
@@ -3808,11 +3923,18 @@ html.has-scroll-motion [data-reveal="scale"].is-above {
     flex-wrap: wrap;
     margin-top: 32px;
   }
-  .lookup-sort {
+  .lookup-head-actions {
     width: 100%;
+  }
+  .lookup-sort {
+    flex: 1 1 auto;
+    width: auto;
   }
   .lookup-item {
     padding: 16px 12px;
+  }
+  .lookup-row-action {
+    padding: 0 8px 0 0;
   }
 }
 

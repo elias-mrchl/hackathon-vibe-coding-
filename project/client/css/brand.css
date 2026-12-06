@@ -298,6 +298,18 @@ h3, h4 {
   color: var(--ink-primary);
 }
 
+:root[data-theme] .wishlist-btn-full.is-saved {
+  background-color: var(--blue-tint);
+  border-color: var(--blue-border);
+  color: var(--accent-ink);
+}
+
+:root[data-theme] .wishlist-btn-full.is-saved:hover {
+  background-color: var(--blue-tint);
+  border-color: var(--accent-ink);
+  color: var(--accent-ink);
+}
+
 :root[data-theme] .btn-ghost {
   background-color: transparent;
   border-color: transparent;

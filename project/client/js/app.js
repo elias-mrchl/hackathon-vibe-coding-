@@ -65,7 +65,182 @@
     },
     exploreTab: "unisup",
     adminTab: "overview",
+    wishlistIds: new Set(),
+    wishlistItems: [],
   };
+
+  const WISHLIST_STORAGE_KEY = "unisup_wishlist_v1";
+
+  function readGuestWishlist() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(WISHLIST_STORAGE_KEY) || "null");
+      if (!raw || !Array.isArray(raw.items)) return { ids: [], items: [] };
+      const items = raw.items.filter((item) => item && Number.isFinite(Number(item.id)) && Number(item.id) > 0);
+      return { ids: items.map((item) => Number(item.id)), items };
+    } catch (_) {
+      return { ids: [], items: [] };
+    }
+  }
+
+  function writeGuestWishlist(items) {
+    try {
+      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify({ ids: items.map((u) => Number(u.id)), items }));
+    } catch (_) { /* storage blocked */ }
+  }
+
+  function clearGuestWishlist() {
+    try { localStorage.removeItem(WISHLIST_STORAGE_KEY); } catch (_) { /* storage blocked */ }
+  }
+
+  function wishlistSummary(u) {
+    return {
+      id: Number(u.id),
+      name: u.name || "",
+      city: u.city || "",
+      country_code: u.country_code || "",
+      category_name: u.category_name || "",
+      tuition_annual_eur: u.tuition_annual_eur ?? null,
+      tuition_is_estimate: Boolean(u.tuition_is_estimate),
+      website: u.website || "",
+      lat: u.lat ?? null,
+      lon: u.lon ?? null,
+    };
+  }
+
+  function svgBookmark() {
+    return svgIcon([["path", { d: "M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" }]], 18, 1.9);
+  }
+
+  function wishlistActionLabel(name, saved) {
+    const fr = api.getLang() === "fr";
+    if (saved) return fr ? `Retirer ${name} de la liste de souhaits` : `Remove ${name} from wishlist`;
+    return fr ? `Ajouter ${name} à la liste de souhaits` : `Add ${name} to wishlist`;
+  }
+
+  function syncWishlistButtonState(btn) {
+    const uid = Number(btn.getAttribute("data-wishlist-btn"));
+    const name = btn.getAttribute("data-uni-name") || "";
+    const saved = state.wishlistIds.has(uid);
+    const fr = api.getLang() === "fr";
+    const label = wishlistActionLabel(name, saved);
+    btn.classList.toggle("is-saved", saved);
+    btn.setAttribute("aria-pressed", String(saved));
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+    const textNode = btn.querySelector(".wishlist-btn-label");
+    if (textNode) {
+      textNode.textContent = saved
+        ? (fr ? "Dans ma liste" : "Saved to wishlist")
+        : (fr ? "Ajouter aux souhaits" : "Add to wishlist");
+    }
+  }
+
+  let activeWishlistPaint = null;
+
+  function syncWishlistUI() {
+    const count = state.wishlistIds.size;
+    const badge = document.getElementById("drawer-wishlist-badge");
+    if (badge) {
+      badge.hidden = count <= 0;
+      badge.textContent = count > 99 ? "99+" : String(count);
+    }
+    document.querySelectorAll("[data-wishlist-count]").forEach((node) => {
+      node.textContent = count > 0 ? `(${count})` : "";
+      node.hidden = count <= 0;
+    });
+    document.querySelectorAll("[data-wishlist-btn]").forEach(syncWishlistButtonState);
+    if (typeof activeWishlistPaint === "function") {
+      if (document.querySelector(".wishlist-page")) activeWishlistPaint();
+      else activeWishlistPaint = null;
+    }
+  }
+
+  async function loadWishlist() {
+    if (state.user) {
+      try {
+        const guest = readGuestWishlist();
+        const res = guest.ids.length > 0
+          ? await api.request("/api/wishlist/merge", {
+              method: "POST",
+              body: JSON.stringify({ university_ids: guest.ids }),
+            })
+          : await api.request("/api/wishlist");
+        if (guest.ids.length > 0) clearGuestWishlist();
+        state.wishlistItems = res.wishlist || [];
+        state.wishlistIds = new Set((res.ids || state.wishlistItems.map((u) => u.id)).map(Number));
+      } catch (_) {
+        state.wishlistItems = [];
+        state.wishlistIds = new Set();
+      }
+    } else {
+      const guest = readGuestWishlist();
+      state.wishlistItems = guest.items;
+      state.wishlistIds = new Set(guest.ids);
+    }
+    syncWishlistUI();
+  }
+
+  async function toggleWishlist(uni, { onToggle, onError } = {}) {
+    const uid = Number(uni && uni.id);
+    if (!uid) return;
+    const prevIds = new Set(state.wishlistIds);
+    const prevItems = state.wishlistItems.slice();
+    const wasSaved = state.wishlistIds.has(uid);
+
+    if (wasSaved) {
+      state.wishlistIds.delete(uid);
+      state.wishlistItems = state.wishlistItems.filter((item) => Number(item.id) !== uid);
+    } else {
+      state.wishlistIds.add(uid);
+      state.wishlistItems = [wishlistSummary(uni), ...state.wishlistItems.filter((item) => Number(item.id) !== uid)];
+    }
+    syncWishlistUI();
+    if (onToggle) onToggle(!wasSaved);
+
+    if (state.user) {
+      try {
+        if (wasSaved) {
+          await api.request(`/api/wishlist/${uid}`, { method: "DELETE" });
+        } else {
+          await api.request("/api/wishlist", { method: "POST", body: JSON.stringify({ university_id: uid }) });
+        }
+      } catch (err) {
+        state.wishlistIds = prevIds;
+        state.wishlistItems = prevItems;
+        syncWishlistUI();
+        if (onToggle) onToggle(wasSaved);
+        if (onError) onError(err);
+      }
+    } else {
+      writeGuestWishlist(state.wishlistItems);
+    }
+  }
+
+  function wishlistButton(u, { compact = false, onToggle = null, onError = null } = {}) {
+    const fr = api.getLang() === "fr";
+    const saved = state.wishlistIds.has(Number(u.id));
+    const label = wishlistActionLabel(u.name || "", saved);
+    const btn = el("button", {
+      type: "button",
+      class: `wishlist-btn${compact ? " wishlist-btn-compact" : " btn btn-secondary wishlist-btn-full"}${saved ? " is-saved" : ""}`,
+      "data-wishlist-btn": String(u.id),
+      "data-uni-name": u.name || "",
+      "aria-pressed": String(saved),
+      "aria-label": label,
+      title: label,
+      onClick: (e) => {
+        e.stopPropagation();
+        toggleWishlist(u, { onToggle, onError });
+      },
+    }, [
+      svgBookmark(),
+      compact ? null : el("span", {
+        class: "wishlist-btn-label",
+        text: saved ? (fr ? "Dans ma liste" : "Saved to wishlist") : (fr ? "Ajouter aux souhaits" : "Add to wishlist"),
+      }),
+    ].filter(Boolean));
+    return btn;
+  }
 
   function hydrateOnboardingState(revisitAll = false) {
     const answers = defaultOnboardingAnswers();
@@ -594,6 +769,7 @@
       state.user = null;
       state.preferences = null;
       resetOnboarding();
+      await loadWishlist();
       navigate("/");
     }
   }
@@ -627,6 +803,7 @@
     if (!api.getToken()) {
       state.user = null;
       state.preferences = null;
+      await loadWishlist();
       return;
     }
     try {
@@ -638,6 +815,7 @@
       state.user = null;
       state.preferences = null;
     }
+    await loadWishlist();
   }
 
   /* ---------------- LANDING PAGE (/) ---------------- */
@@ -2543,6 +2721,9 @@
               el("dd", { class: "tabular", title: hint || null, text: value }),
             ])
           )),
+          el("div", { class: "uni-modal-actions" }, [
+            wishlistButton(u, { compact: false }),
+          ]),
           u.summary ? el("p", { class: "uni-modal-summary", text: u.summary }) : null,
           details.length ? el("ul", { class: "key-value-list uni-modal-details" }, details) : null,
           programs.length
@@ -4398,6 +4579,24 @@
       ].filter(Boolean).map(([v, text]) => el("option", { value: v, text })));
       sortSel.value = sortMode;
 
+      const wishlistLink = el("a", {
+        href: "/wishlist",
+        class: "btn btn-secondary btn-sm lookup-wishlist-link",
+        onClick: (e) => {
+          e.preventDefault();
+          navigate("/wishlist");
+        },
+      }, [
+        svgBookmark(),
+        el("span", { text: t("nav_wishlist") }),
+        el("span", {
+          class: "tabular",
+          "data-wishlist-count": "1",
+          hidden: state.wishlistIds.size <= 0,
+          text: state.wishlistIds.size > 0 ? `(${state.wishlistIds.size})` : "",
+        }),
+      ]);
+
       const what = describe(f);
       const head = el("div", { class: "lookup-head" }, [
         el("p", { class: "lookup-count" }, [
@@ -4408,7 +4607,7 @@
           res.total_matched > all.length ? ` ${tr("of", "sur")} ${res.total_matched}` : null,
           what ? el("span", { class: "lookup-what", text: ` · ${what}` }) : null,
         ].filter(Boolean)),
-        sortSel,
+        el("div", { class: "lookup-head-actions" }, [wishlistLink, sortSel]),
       ]);
       resultsSlot.appendChild(head);
       const notes = (res.meta && res.meta.notes) || [];
@@ -4481,23 +4680,26 @@
           const m = markers.get(u.id);
           if (m && map) { map.setView(m.getLatLng(), Math.max(map.getZoom(), 12)); m.openPopup(); }
         };
-        return el("li", { "data-uid": String(u.id) }, el("button", {
-          type: "button",
-          class: "lookup-item",
-          onClick: () => openUniversityModal(u.id),
-          onMouseenter: focusMarker,
-          onFocus: focusMarker,
-        }, [
-          el("span", { class: "lookup-item-main" }, [
-            el("strong", { class: "lookup-item-name", text: u.name }),
-            meta ? el("span", { class: "lookup-item-meta", text: meta }) : null,
-            u.category_name ? el("span", { class: "lookup-item-kind", text: u.category_name }) : null,
-          ].filter(Boolean)),
-          el("span", { class: "lookup-item-side" }, [
-            el("span", { class: "lookup-item-fee tabular", text: fmtTuition(u) }),
-            el("span", { class: "lookup-item-unit", text: tr("per year", "par an") }),
+        return el("li", { "data-uid": String(u.id), class: "lookup-row" }, [
+          el("button", {
+            type: "button",
+            class: "lookup-item",
+            onClick: () => openUniversityModal(u.id),
+            onMouseenter: focusMarker,
+            onFocus: focusMarker,
+          }, [
+            el("span", { class: "lookup-item-main" }, [
+              el("strong", { class: "lookup-item-name", text: u.name }),
+              meta ? el("span", { class: "lookup-item-meta", text: meta }) : null,
+              u.category_name ? el("span", { class: "lookup-item-kind", text: u.category_name }) : null,
+            ].filter(Boolean)),
+            el("span", { class: "lookup-item-side" }, [
+              el("span", { class: "lookup-item-fee tabular", text: fmtTuition(u) }),
+              el("span", { class: "lookup-item-unit", text: tr("per year", "par an") }),
+            ]),
           ]),
-        ]));
+          el("div", { class: "lookup-row-action" }, wishlistButton(u, { compact: true })),
+        ]);
       }
 
       function paint() {
@@ -5596,6 +5798,95 @@
     runSearch();
   }
 
+  /* ---------------- WISHLIST PAGE (/wishlist) ---------------- */
+  function renderWishlist(root) {
+    const fr = api.getLang() === "fr";
+    const tr = (en, frText) => (fr ? frText : en);
+    const bodySlot = el("div", { "aria-live": "polite" });
+    const countLabel = el("span", { class: "wishlist-head-count tabular" });
+
+    function paint() {
+      const items = state.wishlistItems.slice();
+      countLabel.textContent = items.length === 1
+        ? `1 ${tr("saved university", "université enregistrée")}`
+        : `${items.length} ${tr("saved universities", "universités enregistrées")}`;
+      bodySlot.innerHTML = "";
+
+      if (items.length === 0) {
+        bodySlot.appendChild(
+          el("div", { class: "panel wishlist-empty" }, [
+            el("p", {
+              class: "wishlist-empty-title",
+              text: tr("Your wishlist is empty.", "Votre liste de souhaits est vide."),
+            }),
+            el("p", {
+              class: "wishlist-empty-hint",
+              text: tr(
+                "Save universities from Explore or from any school detail sheet to compare them later.",
+                "Enregistrez des établissements depuis Explorer ou depuis une fiche école pour les retrouver ici."
+              ),
+            }),
+            el("button", {
+              type: "button",
+              class: "btn btn-primary",
+              text: tr("Explore universities", "Explorer les universités"),
+              onClick: () => navigate("/explore"),
+            }),
+          ])
+        );
+        return;
+      }
+
+      const list = el("ol", { class: "lookup-list wishlist-list" }, items.map((u) => {
+        const meta = [u.city, countryNames(u.country_code)].filter(Boolean).join(", ");
+        return el("li", { "data-uid": String(u.id), class: "lookup-row" }, [
+          el("button", {
+            type: "button",
+            class: "lookup-item",
+            onClick: () => openUniversityModal(u.id),
+          }, [
+            el("span", { class: "lookup-item-main" }, [
+              el("strong", { class: "lookup-item-name", text: u.name }),
+              meta ? el("span", { class: "lookup-item-meta", text: meta }) : null,
+              u.category_name ? el("span", { class: "lookup-item-kind", text: u.category_name }) : null,
+            ].filter(Boolean)),
+            el("span", { class: "lookup-item-side" }, [
+              el("span", { class: "lookup-item-fee tabular", text: fmtTuition(u) }),
+              el("span", { class: "lookup-item-unit", text: tr("per year", "par an") }),
+            ]),
+          ]),
+          el("div", { class: "lookup-row-action" }, wishlistButton(u, { compact: true })),
+        ]);
+      }));
+      bodySlot.appendChild(list);
+    }
+
+    activeWishlistPaint = paint;
+
+    root.appendChild(
+      el("section", { class: "page-section container wishlist-page" }, [
+        el("header", { class: "explore-head wishlist-head" }, [
+          el("div", {}, [
+            el("div", { class: "kicker", text: tr("Saved shortlist", "Sélection enregistrée") }),
+            el("h1", { text: t("nav_wishlist") }),
+            el("p", { class: "explore-lead" }, countLabel),
+          ]),
+          el("a", {
+            href: "/explore",
+            class: "btn btn-secondary",
+            text: tr("Back to Explore", "Retour à Explorer"),
+            onClick: (e) => {
+              e.preventDefault();
+              navigate("/explore");
+            },
+          }),
+        ]),
+        bodySlot,
+      ])
+    );
+    paint();
+  }
+
   /* ---------------- AI TUTOR PAGE (/tutor) ---------------- */
   function tutorResultPanel(res, gap) {
     const insight = res.career_salary_insight || {};
@@ -5684,6 +5975,7 @@
       window.history.replaceState({}, "", `/explore${window.location.search || "?mode=normal"}`);
       renderExplore(root);
     }
+    else if (path === "/wishlist") renderWishlist(root);
     else if (path === "/tutor") renderTutor(root);
     else if (window.UniSupRoutes && window.UniSupRoutes[path]) window.UniSupRoutes[path](root);
     else renderLanding(root);
@@ -5859,6 +6151,7 @@
         drawerLang.value = code;
       }
       await loadMetadata();
+      if (state.user) await loadWishlist();
       renderRoute();
     }
 
