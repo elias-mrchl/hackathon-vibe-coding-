@@ -2,13 +2,13 @@
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
   "status": "DONE",
-  "current_task": "Swipe is now the default onboarding mode (app + /dev/demo); demo swipe cards open on the pre-filled answer",
+  "current_task": "Vidéo pub UniSup en français (brag-output/brag.mp4, 35 s)",
   "files_touched": [
     "project/client/js/app.js project/client/js/demo.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T01:49:16Z",
+  "updated_at": "2026-12-06T02:12:23Z",
   "tokens": {
     "input": 0,
     "output": 0,
