@@ -4441,7 +4441,7 @@
     ["sciences", "Math, Physics, Chemistry & Sports", "Maths, Physique, Chimie & STAPS"],
   ];
   const LOOKUP_MIN_FIELD_FIT = 50;
-  const LOOKUP_PARAMS = ["city", "field", "country", "radius", "budget", "sector"];
+  const LOOKUP_PARAMS = ["city", "field", "country", "radius", "budget", "sector", "name"];
   const EXPLORE_MODE_KEY = "unisup_explore_mode";
 
   // Explore has two modes on one page: Normal (a few filters, list + map) and Advanced (the full
@@ -4555,6 +4555,15 @@
       ["private", tr("Private only", "Privé uniquement")],
     ].map(([v, text]) => el("option", { value: v, text })));
     sectorSel.value = params.get("sector") || "";
+    const nameInp = el("input", {
+      id: "lk-name",
+      type: "search",
+      autocomplete: "off",
+      spellcheck: "false",
+      maxlength: "120",
+      placeholder: tr("Sorbonne, Polytechnique…", "Sorbonne, Polytechnique…"),
+      value: params.get("name") || "",
+    });
 
     // Town suggestions for the city box, limited to the chosen country when there is one
     const suggestCity = createPlaceSuggester(() => countrySel.value, () => {});
@@ -4581,6 +4590,7 @@
       el("details", { class: "lookup-more" }, [
         el("summary", { text: tr("More filters", "Plus de filtres") }),
         el("div", { class: "lookup-more-grid" }, [
+          field("lk-name", tr("School name", "Nom de l'établissement"), nameInp),
           field("lk-radius", tr("How far from the city", "Distance max. de la ville"), radiusSel),
           field("lk-budget", tr("Tuition per year", "Frais par an"), budgetSel),
           field("lk-sector", tr("Public or private", "Public ou privé"), sectorSel),
@@ -4588,7 +4598,7 @@
       ]),
       submitBtn,
     ]);
-    if (params.get("radius") || params.get("budget") || params.get("sector")) form.querySelector(".lookup-more").open = true;
+    if (params.get("radius") || params.get("budget") || params.get("sector") || params.get("name")) form.querySelector(".lookup-more").open = true;
 
     const resultsSlot = el("div", { class: "lookup-results", "aria-live": "polite" });
     let splitCtrl = null;
@@ -4602,13 +4612,15 @@
         radius: Number(radiusSel.value) || 10,
         budget: budgetSel.value ? Number(budgetSel.value) : null,
         sector: sectorSel.value,
+        name: nameInp.value.trim(),
       };
     }
 
     function buildBody(f) {
       return {
         limit: 1000,
-        query: "",
+        // Matched against the school's name and town; never dropped when widening
+        query: f.name,
         country_codes: f.country ? [f.country] : [],
         target_cities: f.city ? [f.city] : [],
         // The lookup is about the city typed here, not the student's home town
@@ -4656,6 +4668,7 @@
       if (f.city && f.radius !== 10) q.set("radius", String(f.radius));
       if (f.budget !== null) q.set("budget", String(f.budget));
       if (f.sector) q.set("sector", f.sector);
+      if (f.name) q.set("name", f.name);
       const qs = q.toString();
       window.history.replaceState({}, "", explorePath(qs));
     }
@@ -4663,6 +4676,7 @@
     function describe(f) {
       const fieldLabel = LOOKUP_FIELDS.find(([v]) => v === f.field);
       return [
+        f.name ? tr(`“${f.name}”`, `« ${f.name} »`) : "",
         f.city,
         fieldLabel ? (fr ? fieldLabel[2] : fieldLabel[1]) : "",
         f.country ? countryNames(f.country) : "",
@@ -4701,6 +4715,19 @@
       const all = res.results || [];
       resultsSlot.innerHTML = "";
       if (splitCtrl) { splitCtrl.destroy(); splitCtrl = null; }
+      if (!all.length) {
+        // Mostly a school name leaves the list empty: the other filters get widened away
+        resultsSlot.appendChild(el("p", {
+          class: "lookup-start",
+          text: f.name
+            ? tr(
+              `No school named “${f.name}”. Check the spelling or try a shorter part of the name.`,
+              `Aucun établissement nommé « ${f.name} ». Vérifiez l'orthographe ou essayez une partie du nom.`
+            )
+            : tr("No school found.", "Aucun établissement trouvé."),
+        }));
+        return;
+      }
 
       const banners = [];
       const notes = (res.meta && res.meta.notes) || [];
@@ -4742,7 +4769,7 @@
     else {
       resultsSlot.appendChild(el("p", {
         class: "lookup-start",
-        text: tr("Type a city or pick a field, then press Search.", "Tapez une ville ou choisissez un domaine, puis lancez la recherche."),
+        text: tr("Type a city, pick a field or look up a school by name, then press Search.", "Tapez une ville, choisissez un domaine ou cherchez un établissement par son nom, puis lancez la recherche."),
       }));
       cityInp.focus();
     }
