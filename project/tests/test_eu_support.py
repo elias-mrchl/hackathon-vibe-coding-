@@ -154,6 +154,15 @@ class ParcoursupCoverageTest(unittest.TestCase):
         # no loose prefixes: "digitalisation de la relation client" is a sales diploma
         self.assertFalse(search_bridge._has_keyword({"digitalisation", "relation", "client"}, cs))
 
+    def test_programme_phrases_and_school_names_count_for_the_field(self) -> None:
+        cs = search_bridge.FIELD_KEYWORDS["cs_ai"]
+        # Epitech's only Parcoursup programme
+        label = "Diplôme d'Etablissement - Expert(e) en Technologies de l’information - Formation Bac + 5"
+        self.assertTrue(search_bridge._has_keyword(search_bridge._field_terms(label), cs))
+        self.assertTrue(search_bridge._has_keyword(search_bridge._field_terms("BUT Science des données"), cs))
+        self.assertFalse(search_bridge._has_keyword(search_bridge._field_terms("Licence Information et communication"), cs))
+        self.assertIn("epitech", search_bridge.FIELD_SCHOOL_NAMES["cs_ai"])
+
     def test_schools_are_placed_where_their_programmes_are(self) -> None:
         conn = sqlite3.connect(":memory:")
         conn.executescript(

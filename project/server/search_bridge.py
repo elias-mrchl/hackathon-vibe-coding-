@@ -106,6 +106,41 @@ FIELD_KEYWORDS: dict[str, frozenset[str]] = {
     ),
 }
 
+# Multi-word programme names (folded) that single words cannot catch: Epitech's only
+# Parcoursup programme is "Expert(e) en technologies de l'information".
+FIELD_PHRASES: dict[str, tuple[str, ...]] = {
+    "cs_ai": (
+        "technologies de l information", "technologie de l information", "systemes d information",
+        "systeme d information", "science des donnees", "sciences des donnees", "analyse de donnees",
+        "intelligence artificielle", "jeu video", "jeux video", "developpement web", "developpeur web",
+        "developpement informatique", "developpement logiciel", "developpement d applications",
+        "conception d applications", "programmation", "cloud computing", "information technology",
+    ),
+    "law": ("sciences politiques", "science politique", "carrieres juridiques"),
+    "health": ("soins infirmiers", "masso kinesitherapie", "sciences de la sante"),
+    "business": ("gestion des entreprises", "commerce international", "relation client"),
+    "arts": ("arts appliques", "metiers d art", "cinema d animation"),
+}
+# Schools whose name says the field (private computer-science schools).
+FIELD_SCHOOL_NAMES: dict[str, frozenset[str]] = {
+    "cs_ai": frozenset("epitech epita efrei esiea supinfo epsi esgi ynov ensimag isen hetic guardia eisti".split()),
+}
+FIELD_KEYWORDS = {
+    field: words | frozenset(FIELD_PHRASES.get(field, ())) | FIELD_SCHOOL_NAMES.get(field, frozenset())
+    for field, words in FIELD_KEYWORDS.items()
+}
+_ALL_PHRASES = tuple(sorted({p for ps in FIELD_PHRASES.values() for p in ps}))
+
+
+def _field_terms(text: object) -> set[str]:
+    """Words of ``text`` plus the field phrases it contains, comparable with FIELD_KEYWORDS."""
+    folded = fold(text)
+    terms = set(folded.split())
+    padded = f" {folded} "
+    terms.update(p for p in _ALL_PHRASES if f" {p} " in padded)
+    return terms
+
+
 # Institution categories that already imply a study field.
 CATEGORY_FIELD_HINT: dict[str, dict[str, float]] = {
     "engineering_school": {"engineering": 90.0, "cs_ai": 55.0, "sciences": 45.0},
@@ -569,7 +604,8 @@ def _best_field_fit(u: sqlite3.Row, fields: list[str], psup_tokens: Optional[set
         profile = {}
     if not isinstance(profile, dict):
         profile = {}
-    name_tokens = None if profile else set(tokens(f"{u['name_en']} {u['name_fr']} {u['summary_en']} {u['summary_fr']}"))
+    name_tokens = None if profile else _field_terms(f"{u['name_en']} {u['name_fr']} {u['summary_en']} {u['summary_fr']}")
+    own_name = set(tokens(f"{u['name_en']} {u['name_fr']}"))
     category_hint = CATEGORY_FIELD_HINT.get(u["category_code"], {})
 
     best: Optional[float] = None
@@ -586,6 +622,8 @@ def _best_field_fit(u: sqlite3.Row, fields: list[str], psup_tokens: Optional[set
             evidence.append(75.0)
         if psup_tokens and _has_keyword(psup_tokens, keywords):
             evidence.append(85.0)
+        if own_name & FIELD_SCHOOL_NAMES.get(field, frozenset()):
+            evidence.append(90.0)
         if evidence:
             score = max(evidence)
             best = score if best is None else max(best, score)
@@ -604,7 +642,7 @@ def _psup_tokens_by_uni(conn: sqlite3.Connection) -> dict[int, set[str]]:
         GROUP BY university_id
         """
     ).fetchall():
-        out[int(r["university_id"])] = set(tokens(r["txt"]))
+        out[int(r["university_id"])] = _field_terms(r["txt"])
     return out
 
 
