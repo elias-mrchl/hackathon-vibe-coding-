@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "/dev/demo guided walkthrough: 6-step bar, demo student, 6 pre-filled questions, real pages 1:1 (+route in server/main.py, script tag in index.html)",
+  "status": "IN_PROGRESS",
+  "current_task": "Swipe as default onboarding mode (app + demo)",
   "files_touched": [
-    "project/client/js/demo.js project/client/js/app.js project/client/css/base.css project/client/index.html project/server/main.py"
+    "project/client/js/app.js project/client/js/demo.js"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T01:45:25Z",
+  "updated_at": "2026-12-06T01:47:02Z",
   "tokens": {
     "input": 0,
     "output": 0,
