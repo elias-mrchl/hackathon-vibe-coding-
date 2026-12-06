@@ -70,10 +70,11 @@ class UniSupApiTest(unittest.TestCase):
         self.assertIn('id="drawer-theme-light"', html)
         self.assertIn('id="drawer-theme-dark"', html)
         self.assertIn('id="drawer-lang-slot"', html)
+        # The header only holds the brand and the menu; pages are listed in the menu.
         self.assertIn('data-route="/tutor"', html)
-        self.assertIn('data-i18n="nav_tutor"', html)
-        self.assertLess(html.index('data-i18n="nav_explore"'), html.index('data-i18n="nav_tutor"'))
-        self.assertLess(html.index('data-i18n="nav_tutor"'), html.index('data-i18n="nav_account"'))
+        self.assertIn('data-i18n="drawer_tutor"', html)
+        self.assertLess(html.index('data-i18n="nav_explore"'), html.index('data-i18n="drawer_tutor"'))
+        self.assertLess(html.index('data-i18n="drawer_tutor"'), html.index('data-i18n="menu_account_settings"'))
 
         for route in ("/login", "/register", "/onboarding", "/account", "/explore", "/tutor"):
             r_status, r_html = self._req(route)
