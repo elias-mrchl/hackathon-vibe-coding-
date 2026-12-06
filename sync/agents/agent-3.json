@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Candidature: remplacer l'envoi direct par les contacts admission (email/site)",
+  "status": "DONE",
+  "current_task": "Fiche école: bloc 'Comment candidater' (site officiel / fiche Parcoursup / recherche email admissions), plus d'envoi de candidature direct",
   "files_touched": [
     "project/client/js/app.js project/client/js/school.js project/client/css/base.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T02:20:00Z",
+  "updated_at": "2026-12-06T02:22:37Z",
   "tokens": {
     "input": 0,
     "output": 0,
