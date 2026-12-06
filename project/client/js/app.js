@@ -4152,7 +4152,7 @@
 
     function buildBody(f) {
       return {
-        limit: 200,
+        limit: 1000,
         query: "",
         country_codes: f.country ? [f.country] : [],
         target_cities: f.city ? [f.city] : [],
@@ -4252,8 +4252,11 @@
       const what = describe(f);
       const head = el("div", { class: "lookup-head" }, [
         el("p", { class: "lookup-count" }, [
+          // Say so if the server stopped before the end, instead of passing the cut-off as the total.
+          res.total_matched > all.length ? `${tr("First", "Les")} ` : null,
           el("strong", { class: "tabular", text: String(all.length) }),
           ` ${all.length === 1 ? tr("school", "établissement") : tr("schools", "établissements")}`,
+          res.total_matched > all.length ? ` ${tr("of", "sur")} ${res.total_matched}` : null,
           what ? el("span", { class: "lookup-what", text: ` · ${what}` }) : null,
         ].filter(Boolean)),
         sortSel,

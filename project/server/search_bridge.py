@@ -65,6 +65,8 @@ BASE_COLUMN_FALLBACKS: dict[str, tuple[str, Optional[str]]] = {
     "acceptance_rate_pct": ("acceptance_rate", "has_admission_data"),
 }
 
+MAX_RESULTS = 1000
+
 # Whole-token keywords per study field (folded). Used on names/summaries/programme labels.
 FIELD_KEYWORDS: dict[str, frozenset[str]] = {
     "cs_ai": frozenset(
@@ -429,31 +431,6 @@ def _diploma_filter(conn: sqlite3.Connection, rows: list[sqlite3.Row], diplomas:
 # Parcoursup lists BTS and CPGE classes under the lycée (secondary school) that teaches them,
 # so the register holds thousands of lycées. They only belong in results for a student who
 # asked for one of those two programmes, and only if the lycée actually runs it.
-LYCEE_DIPLOMAS = {"BTS", "CPGE"}
-_LYCEE_PREFIXES = ("lycee", "lp ", "lpo ", "lgt ", "lyc ", "erea ")
-
-
-def _is_lycee(u: sqlite3.Row) -> bool:
-    name = fold(u["name_fr"] or u["name_en"] or "")
-    return name.startswith(_LYCEE_PREFIXES)
-
-
-def _drop_lycees(conn: sqlite3.Connection, rows: list[sqlite3.Row], diplomas: list[str]) -> list[sqlite3.Row]:
-    wanted = LYCEE_DIPLOMAS & set(diplomas)
-    lycee_ids = [int(u["id"]) for u in rows if _is_lycee(u)]
-    if not lycee_ids:
-        return rows
-    allowed: set[int] = set()
-    if wanted:
-        for r in conn.execute(
-            f"SELECT DISTINCT university_id FROM parcoursup_formations "
-            f"WHERE university_id IS NOT NULL AND fili IN ({','.join('?' for _ in wanted)}) AND {_latest_psup_clause()}",
-            sorted(wanted),
-        ).fetchall():
-            allowed.add(int(r["university_id"]))
-    return [u for u in rows if not _is_lycee(u) or int(u["id"]) in allowed]
-
-
 # --------------------------------------------------------------------------------------
 # location
 # --------------------------------------------------------------------------------------
@@ -543,7 +520,12 @@ def _target_anchors(
             anchors.append((float(hit["lat"]), float(hit["lon"])))
         if not found:
             notes.append({"code": "target_unresolved", "detail": str(raw)})
-    return anchors, inside, notes
+    # Schools in the same street give the same distances: one anchor per ~1 km cell keeps
+    # a big city (Paris: ~900 schools) from costing millions of distance computations.
+    cells: dict[tuple[float, float], tuple[float, float]] = {}
+    for a in anchors:
+        cells.setdefault((round(a[0], 2), round(a[1], 2)), a)
+    return list(cells.values()), inside, notes
 
 
 # --------------------------------------------------------------------------------------
@@ -558,6 +540,19 @@ def _profile_fit(share: float, works: Optional[int]) -> float:
         return concentration
     volume = min(100.0, math.log10(1.0 + share * works) / math.log10(30000.0) * 100.0)
     return 0.6 * concentration + 0.4 * volume
+
+
+def _has_keyword(words: set[str], keywords: frozenset[str]) -> bool:
+    """Whole-word match that also accepts plural and feminine forms: Parcoursup writes
+    "Services informatiques", "Carrieres juridiques", "Humanites numeriques"."""
+    for w in words:
+        if w in keywords:
+            return True
+        if len(w) > 4 and w[-1] in "sxe" and w[:-1] in keywords:
+            return True
+        if len(w) > 5 and w.endswith("es") and w[:-2] in keywords:
+            return True
+    return False
 
 
 def _best_field_fit(u: sqlite3.Row, fields: list[str], psup_tokens: Optional[set[str]]) -> Optional[float]:
@@ -587,9 +582,9 @@ def _best_field_fit(u: sqlite3.Row, fields: list[str], psup_tokens: Optional[set
         if field in category_hint:
             evidence.append(category_hint[field])
         keywords = FIELD_KEYWORDS.get(field, frozenset())
-        if name_tokens is not None and name_tokens & keywords:
+        if name_tokens is not None and _has_keyword(name_tokens, keywords):
             evidence.append(75.0)
-        if psup_tokens and psup_tokens & keywords:
+        if psup_tokens and _has_keyword(psup_tokens, keywords):
             evidence.append(85.0)
         if evidence:
             score = max(evidence)
@@ -601,7 +596,9 @@ def _psup_tokens_by_uni(conn: sqlite3.Connection) -> dict[int, set[str]]:
     out: dict[int, set[str]] = {}
     for r in conn.execute(
         f"""
-        SELECT university_id, group_concat(DISTINCT program_name || ' ' || form_label || ' ' || detail_label) AS txt
+        SELECT university_id,
+               group_concat(DISTINCT coalesce(program_name, '') || ' ' || coalesce(form_label, '') || ' '
+                                     || coalesce(detail_label, '') || ' ' || coalesce(full_label, '')) AS txt
         FROM parcoursup_formations
         WHERE university_id IS NOT NULL AND {_latest_psup_clause()}
         GROUP BY university_id
@@ -882,7 +879,8 @@ def run_c_search(
         return 503, {"error": msg("c_engine_unavailable", lang)}
     bad = (400, {"error": msg("bad_request", lang)})
 
-    limit = _parse_int_range(payload.get("limit", 50), 1, 200)
+    # Up to 1,000: the Explore list shows every school in a big city (Paris has ~650).
+    limit = _parse_int_range(payload.get("limit", 50), 1, MAX_RESULTS)
     if limit is None:
         return bad
 
@@ -963,8 +961,6 @@ def run_c_search(
     meta: dict[str, Any] = {"considered": considered, "notes": notes, "home": None}
     if diplomas:
         uni_rows = _diploma_filter(conn, uni_rows, diplomas)
-    if not uni_ids:  # an explicit id lookup (school pages) must still find a lycée
-        uni_rows = _drop_lycees(conn, uni_rows, diplomas)
     if not uni_rows:
         return 200, {"engine": "c", "count": 0, "total_matched": 0, "results": [], "meta": meta}
 

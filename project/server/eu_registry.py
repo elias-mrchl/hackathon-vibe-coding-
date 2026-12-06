@@ -350,6 +350,62 @@ def refresh_search_columns(conn: sqlite3.Connection) -> int:
     return len(rows)
 
 
+# A school placed this far from every one of its own Parcoursup programmes was
+# geocoded to the wrong town of the same name (Saint-Denis, La Reunion -> Saint-Denis
+# near Paris; IUT Saint-Nazaire -> Saint-Nazaire in the Gard).
+_PSUP_MISPLACED_KM = 30.0
+
+
+def coordinates_from_parcoursup(conn: sqlite3.Connection) -> int:
+    """Place schools where Parcoursup says their programmes are taught.
+
+    Fills schools without coordinates and moves the ones that sit far from all of
+    their own programmes. Among a school's programme locations, one in the school's
+    own town wins, else the most common one. Returns the number of rows changed.
+    """
+    try:
+        progs = conn.execute(
+            """
+            SELECT university_id, city, lat, lon, session FROM parcoursup_formations
+            WHERE university_id IS NOT NULL AND lat IS NOT NULL AND lon IS NOT NULL
+            """
+        ).fetchall()
+    except sqlite3.OperationalError:  # no Parcoursup table yet
+        return 0
+    latest: dict[int, str] = {}
+    for p in progs:
+        uid = int(p[0])
+        latest[uid] = max(latest.get(uid, ""), str(p[4] or ""))
+    by_uni: dict[int, list[tuple[str, float, float]]] = {}
+    for uid_raw, city, lat, lon, session in progs:
+        uid = int(uid_raw)
+        if str(session or "") != latest[uid] or not (-90 <= float(lat) <= 90 and -180 <= float(lon) <= 180):
+            continue
+        by_uni.setdefault(uid, []).append((fold(city), float(lat), float(lon)))
+    if not by_uni:
+        return 0
+
+    changed = 0
+    for row in conn.execute("SELECT id, city, lat, lon FROM universities").fetchall():
+        spots = by_uni.get(int(row[0]))
+        if not spots:
+            continue
+        if row[2] is not None and row[3] is not None:
+            if any(_haversine_km(float(row[2]), float(row[3]), la, lo) <= _PSUP_MISPLACED_KM for _, la, lo in spots):
+                continue  # already where its programmes are
+        own_town = fold(row[1])
+        same_town = [sp for sp in spots if own_town and (sp[0] == own_town or sp[0].startswith(own_town + " "))]
+        pool = same_town or spots
+        counts: dict[tuple[float, float], int] = {}
+        for _, la, lo in pool:
+            key = (round(la, 4), round(lo, 4))
+            counts[key] = counts.get(key, 0) + 1
+        lat, lon = max(counts.items(), key=lambda kv: kv[1])[0]
+        conn.execute("UPDATE universities SET lat = ?, lon = ? WHERE id = ?", (lat, lon, row[0]))
+        changed += 1
+    return changed
+
+
 def geocode_missing_coordinates(conn: sqlite3.Connection) -> int:
     """Give every university without coordinates the position of its town (gazetteer lookup).
 
@@ -359,11 +415,12 @@ def geocode_missing_coordinates(conn: sqlite3.Connection) -> int:
     """
     from . import places  # local import: places is only needed here
 
+    # Parcoursup knows where its programmes are taught: better than a town-name lookup.
+    done = coordinates_from_parcoursup(conn)
     rows = conn.execute(
         "SELECT id, city, country_code FROM universities WHERE lat IS NULL OR lon IS NULL"
     ).fetchall()
     cache: dict[tuple[str, str], Optional[tuple[float, float]]] = {}
-    done = 0
     for r in rows:
         key = (str(r["country_code"] or "").upper(), fold(r["city"]))
         if key not in cache:

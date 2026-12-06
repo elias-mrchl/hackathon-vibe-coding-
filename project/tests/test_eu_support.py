@@ -142,6 +142,42 @@ class EterMergeTest(unittest.TestCase):
         self.assertTrue(self.build.keep_gb({"country": "DE", "name": "Bellahouston Academy", "name_en": ""}))
 
 
+class ParcoursupCoverageTest(unittest.TestCase):
+    """Schools listed on Parcoursup must be findable: right place, right field, not filtered out."""
+
+    def test_plural_programme_words_count_for_the_field(self) -> None:
+        cs = search_bridge.FIELD_KEYWORDS["cs_ai"]
+        # "BTS Services informatiques aux organisations" (EPSI, lycées)
+        self.assertTrue(search_bridge._has_keyword({"services", "informatiques", "organisations"}, cs))
+        self.assertTrue(search_bridge._has_keyword({"humanites", "numeriques"}, cs))
+        self.assertTrue(search_bridge._has_keyword({"carrieres", "juridiques"}, search_bridge.FIELD_KEYWORDS["law"]))
+        # no loose prefixes: "digitalisation de la relation client" is a sales diploma
+        self.assertFalse(search_bridge._has_keyword({"digitalisation", "relation", "client"}, cs))
+
+    def test_schools_are_placed_where_their_programmes_are(self) -> None:
+        conn = sqlite3.connect(":memory:")
+        conn.executescript(
+            """
+            CREATE TABLE universities (id INTEGER PRIMARY KEY, city TEXT, lat REAL, lon REAL);
+            CREATE TABLE parcoursup_formations (university_id INTEGER, city TEXT, lat REAL, lon REAL, session TEXT);
+            -- 1: no coordinates; 2: geocoded to the wrong Saint-Denis; 3: already right
+            INSERT INTO universities VALUES (1, 'Lyon 2e Arrondissement', NULL, NULL),
+                                            (2, 'Saint-Denis', 48.936, 2.354),
+                                            (3, 'Paris', 48.853, 2.349);
+            INSERT INTO parcoursup_formations VALUES
+                (1, 'Lyon 2e Arrondissement', 45.765, 4.837, '2025'),
+                (2, 'Saint-Denis', -20.902, 55.485, '2025'),
+                (2, 'Saint-Denis', 48.9, 2.3, '2019'),
+                (3, 'Paris', 48.85, 2.35, '2025'), (3, 'Marseille', 43.3, 5.4, '2025');
+            """
+        )
+        self.assertEqual(eu_registry.coordinates_from_parcoursup(conn), 2)
+        rows = {r[0]: (r[1], r[2]) for r in conn.execute("SELECT id, lat, lon FROM universities")}
+        self.assertEqual(rows[1], (45.765, 4.837))
+        self.assertEqual(rows[2], (-20.902, 55.485))
+        self.assertEqual(rows[3], (48.853, 2.349))
+
+
 class GazetteerTest(unittest.TestCase):
     def test_exonyms_and_endonyms_resolve_to_the_same_town(self) -> None:
         gaz = places.get_gazetteer()
