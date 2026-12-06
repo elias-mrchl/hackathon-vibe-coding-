@@ -1,6 +1,6 @@
 # 📡 LIVE BOARD — ÉTAT EN TEMPS RÉEL DES 9 IAs
 > Ce fichier est le tableau de bord partagé. Chaque IA le consulte AVANT d'écrire du code pour ne jamais écraser le travail d'une autre IA.
-> **Dernière mise à jour** : `2026-12-06 02:16:08`
+> **Dernière mise à jour** : `2026-12-06 02:20:01`
 
 ---
 
@@ -17,7 +17,7 @@
 |---|---|---|---|---|---|---|
 | **Agent 1** | **e1 : Lead Architect & Shared Contracts** | 🟢 [TERMINÉ] | `0` (0x) | Carte interactive Leaflet ajoutée avec marqueurs Parcoursup et synchro cartes | `project/client/index.html`<br>`project/client/css/base.css`<br>`project/client/js/app.js`<br>`project/client/js/i18n.js` | - |
 | **Agent 2** | **Ar1 : Backend Core & API Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
-| **Agent 3** | **WIWI : Frontend UI / Design System & Shell** | 🟢 [TERMINÉ] | `0` (0x) | Explore Simple: airy filter bar, spaced 2-line result rows, 48px list/map gutter, 20-row pages, 44px targets; anti-slop pass | `project/client/css/base.css project/client/js/app.js` | - |
+| **Agent 3** | **WIWI : Frontend UI / Design System & Shell** | 🟡 [EN COURS] | `0` (0x) | Explore: minimal university modal + staged search loading | `project/client/css/base.css project/client/js/app.js` | - |
 | **Agent 4** | **Na1 : Frontend App & User Flows** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 5** | **NA2 : AI Features & Prompt Engine** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
 | **Agent 6** | **al1 : DevOps, QA, Seed & Demo** | ⚪ [EN ATTENTE] | `0` (0x) | En attente du lancement officiel (Samedi 09h30) | *Aucun* | - |
