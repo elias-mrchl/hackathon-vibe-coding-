@@ -2,13 +2,13 @@
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
   "status": "IN_PROGRESS",
-  "current_task": "Choix après inscription : faire le questionnaire ou le passer",
+  "current_task": "Vidéo YouTube sur la page d'accueil",
   "files_touched": [
     "project/client/js/app.js project/client/js/i18n.js project/client/css/brand.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T04:03:28Z",
+  "updated_at": "2026-12-06T04:06:17Z",
   "tokens": {
     "input": 0,
     "output": 0,
