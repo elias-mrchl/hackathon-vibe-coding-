@@ -1,67 +1,121 @@
-# ⚡ Système d'Agents & Playbook pour Hackathon Vibe Coding (6 Personnes)
-### 🎮 Spécial Vibe Coding Arena II (EuraTechnologies - 5 & 6 Décembre)
+# UniSup
 
-Bienvenue dans le kit de survie et d'accélération pour votre participation à la **Vibe Coding Arena II (VCA 2)** à **EuraTechnologies (Lille)** !
+> UniSup aide un lycéen ou un étudiant européen à trouver les universités qui lui correspondent : il donne sa ville, sa moyenne, son budget et ses envies, UniSup classe environ 3 200 établissements de l'UE et estime ses chances d'admission.
 
-Consultez immédiatement :
-- 🏆 [VCA2_STRATEGY.md](file:///home/elias/perso/ia/agent_hack/VCA2_STRATEGY.md) : **Stratégie de victoire, grille de notation officielle (25 pts), format des battles 1v1 et règles anti-crash**.
-- 💻 [MULTI_PC_SYNC.md](file:///home/elias/perso/ia/agent_hack/MULTI_PC_SYNC.md) : **Comment synchroniser les 6 ordinateurs sans conflit Git (Git Auto-Sync + Webhook Discord)**.
-- 📡 [sync/LIVE_BOARD.md](file:///home/elias/perso/ia/agent_hack/sync/LIVE_BOARD.md) : **Tableau de bord en temps réel de ce que font les 6 IAs**.
-- 📘 [TEAM_PLAYBOOK.md](file:///home/elias/perso/ia/agent_hack/TEAM_PLAYBOOK.md) : **Les règles de collaboration et isolation des 6 IAs**.
+Projet réalisé pendant la Vibe Coding Arena II (EuraTechnologies, Lille).
 
----
+## Démarrage rapide
 
-## 💡 Le Problème du Vibe Coding à Plusieurs
-En hackathon solo, l'IA est un superpouvoir. À 6 personnes, sans organisation stricte, **l'IA devient un cauchemar** :
-- L'IA de Bob supprime les routes de l'IA d'Alice.
-- L'IA de Chloé invente des endpoints qui n'existent pas dans le backend de David.
-- Des conflits Git insolubles apparaissent toutes les 30 minutes.
-
-Ce kit résout ce problème en instaurant un **système de bacs à sable étanches (sandboxes)** et un protocole **Contract-First**.
-
----
-
-## 👥 Les 6 Rôles Définis
-
-| # | Rôle | Titre | Dossiers sous sa responsabilité |
-|---|---|---|---|
-| **1** | [01-lead-architect.md](file:///home/elias/perso/ia/agent_hack/agent-configs/01-lead-architect.md) | **Lead Architect & Contracts** | `contracts/`, `prisma/`, configs root, BDD schema |
-| **2** | [02-backend-core.md](file:///home/elias/perso/ia/agent_hack/agent-configs/02-backend-core.md) | **Backend Core & API** | `server/api/`, `server/routes/`, `server/services/` |
-| **3** | [03-frontend-ui-designer.md](file:///home/elias/perso/ia/agent_hack/agent-configs/03-frontend-ui-designer.md) | **Frontend UI & Design System** | `client/src/components/ui/`, `styles/`, Landing Page |
-| **4** | [04-frontend-app-flows.md](file:///home/elias/perso/ia/agent_hack/agent-configs/04-frontend-app-flows.md) | **Frontend App & User Flows** | `client/src/pages/`, `features/`, `hooks/`, App State |
-| **5** | [05-ai-features-engine.md](file:///home/elias/perso/ia/agent_hack/agent-configs/05-ai-features-engine.md) | **AI Features & Prompt Engine** | `server/ai/`, prompts, agents, modèles LLM |
-| **6** | [06-devops-qa-demo.md](file:///home/elias/perso/ia/agent_hack/agent-configs/06-devops-qa-demo.md) | **DevOps, QA, Seed & Demo** | `scripts/`, Docker, Vercel/Cloud, `demo/` |
-
----
-
-## 🚀 Mise en Route Express (en 2 minutes)
-
-Chaque membre de l'équipe clone le repo, puis exécute le script avec son numéro de rôle :
+Prérequis : Python 3.10+ et `gcc` (pour le moteur de recherche en C).
 
 ```bash
-# 1. Exemple pour la personne qui prend le rôle 3 (Frontend UI) :
-./setup_agent.sh 3
-
-# 2. Vérifier que la machine est 100% prête et envoyer le bilan de santé sur Discord :
-./check.sh
-
-# 3. Lancer l'application complète dans Docker (Hot-Reload actif) :
-./docker.sh
+git clone https://github.com/elias-mrchl/hackathon-vibe-coding-.git
+cd hackathon-vibe-coding-
+pip install -r project/requirements.txt
+python3 -m project.server
 ```
 
-Ce script génère automatiquement en local les fichiers d'instructions adaptés pour son outil d'IA :
-- `.cursorrules` (pour Cursor)
-- `CLAUDE.md` (pour Claude Code et Antigravity)
-- `.windsurfrules` (pour Windsurf)
+Ouvrir `http://localhost:8000`. Au premier lancement, le serveur compile le moteur C et remplit la base SQLite (`project/data/unisup.db`) avec le registre européen : comptez quelques secondes.
 
----
+Pour une visite guidée prête à présenter, ouvrir `http://localhost:8000/dev/demo`.
 
-## 📖 Règle Fondamentale : "Contract-First"
+Le mode d'emploi côté utilisateur (étudiant, école, administrateur) est dans le [guide utilisateur](project/docs/USER_GUIDE.md).
 
-Pour que le Frontend (Rôles 3 & 4) n'attende **JAMAIS** le Backend (Rôles 2 & 5) :
-1. L'Architecte (Rôle 1) crée un fichier dans [`contracts/`](file:///home/elias/perso/ia/agent_hack/contracts/example-feature.ts) avec l'interface et un objet `MOCK_...`.
-2. Le Frontend code sa page directement avec le mock.
-3. Le Backend code l'endpoint qui renvoie exactement cette interface.
-4. Au moment du branchement final : il suffit de passer `USE_MOCK = false` !
+## Ce que fait l'application
 
-Consultez le guide complet dans [TEAM_PLAYBOOK.md](file:///home/elias/perso/ia/agent_hack/TEAM_PLAYBOOK.md).
+| Fonction | Où | Compte requis |
+| :--- | :--- | :--- |
+| Questionnaire d'orientation (swipe ou liste) | `/onboarding` | Oui |
+| Recherche simple par ville, domaine, pays, nom d'école | `/explore` | Non |
+| Recherche détaillée, classement personnalisé, carte | `/explore?mode=advanced` | Non (meilleur avec) |
+| Formations Parcoursup avec taux d'admission | `/explore`, onglet *Formations en France* | Non |
+| Liste de souhaits | `/wishlist` | Non (fusionnée au compte à la connexion) |
+| Tuteur IA (débouchés, salaires, critères) | `/tutor` | Oui pour une vraie réponse IA |
+| Candidature et messagerie avec une école | fiche d'une université, `/messages` | Oui |
+| Espace école : candidats, statuts, messages | `/school` | Compte école |
+| Console d'administration | `/admin` | Admin |
+
+L'interface existe dans les 24 langues officielles de l'UE, en thème clair ou sombre, et reste utilisable sur téléphone.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["SPA vanilla JS<br/>(project/client)"] -->|"HTTP / JSON"| Server["Serveur Python<br/>http.server :8000"]
+    Server -->|"ctypes"| Engine["Moteur de scoring C11<br/>libunisup_search.so"]
+    Server -->|"SQL"| DB[("SQLite<br/>unisup.db")]
+    Server -->|"HTTPS"| Gov["Open data Parcoursup"]
+    Server -->|"HTTPS"| LLM["OpenRouter / Gemini<br/>(tuteur IA)"]
+```
+
+| Dossier | Contenu |
+| :--- | :--- |
+| `project/server/` | API HTTP, authentification, services (recherche, écoles, messagerie, tuteur, admin) |
+| `project/c_engine/` | Moteur de scoring et de probabilité d'admission en C11, avec ses tests |
+| `project/client/` | Application monopage : HTML, CSS, JavaScript sans framework, carte Leaflet |
+| `project/data/` | Registre des universités et des villes d'Europe (`.json.gz`), licences dans `NOTICE.md` |
+| `project/tools/` | Script de reconstruction des données (OpenAlex, ETER, Wikidata, GeoNames) |
+| `project/tests/` | Tests du backend et du moteur (pytest) |
+
+Le détail technique (algorithme de suggestion, endpoints, provenance des données, règles de l'espace école) est dans [project/README.md](project/README.md).
+
+## Configuration
+
+Toutes les variables sont facultatives. Le serveur lit aussi un fichier `.env` à la racine du dépôt ou dans `project/` ; une variable exportée dans le shell est prioritaire.
+
+| Variable | Défaut | Rôle |
+| :--- | :--- | :--- |
+| `UNISUP_PORT` | `8000` | Port d'écoute |
+| `UNISUP_HOST` | `0.0.0.0` | Interface d'écoute |
+| `UNISUP_DB_PATH` | `project/data/unisup.db` | Fichier SQLite |
+| `UNISUP_C_LIB_PATH` | `project/build/libunisup_search.so` | Bibliothèque du moteur C |
+| `UNISUP_TOKEN_TTL` | `604800` (7 jours) | Durée de vie d'une session, en secondes |
+| `UNISUP_ADMIN_EMAIL` / `UNISUP_ADMIN_PASSWORD` | *(vide)* | Crée ou met à jour un compte admin au démarrage |
+| `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` | *(vide)* / `openai/gpt-4o-mini` | Tuteur IA via OpenRouter (utilisé en priorité) |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | *(vide)* / `gemini-flash-lite-latest` | Tuteur IA via Gemini |
+
+Sans clé d'API, le tuteur répond avec des conseils d'exemple et le signale à l'écran.
+
+Pour créer un administrateur sans variable d'environnement :
+
+```bash
+python3 -m project.server.admin_service admin@unisup.test MotDePasseSolide "Admin UniSup"
+```
+
+## Commandes utiles
+
+| Commande | Rôle |
+| :--- | :--- |
+| `python3 -m project.server` | Lance le site sur le port 8000 |
+| `UNISUP_PORT=8010 python3 -m project.server` | Lance le site sur un autre port |
+| `make -C project/c_engine test` | Tests unitaires du moteur C |
+| `python3 -m pytest project/tests` | Tests du backend et du moteur (`pip install pytest` d'abord) |
+| `python3 -m project.server.school_demo --university tu-munich` | Ajoute des candidats et messages d'exemple à une école qui a déjà un compte |
+
+## Problèmes fréquents
+
+| Symptôme | Cause et solution |
+| :--- | :--- |
+| Les recherches répondent `503` | Le moteur C n'a pas pu être compilé : installer `gcc` (sous Windows, passer par WSL ou MSYS2) |
+| `Address already in use` | Le port 8000 est pris : `UNISUP_PORT=8010 python3 -m project.server` |
+| `python3` introuvable sous Windows | Utiliser `python` ou `py` |
+| Le tuteur donne toujours la même réponse | Pas de clé d'API, ou utilisateur non connecté : voir [Configuration](#configuration) |
+| L'onglet *Formations en France* est vide | L'open data Parcoursup est injoignable ; un admin peut synchroniser la copie locale depuis `/admin` |
+
+`docker-compose.yml` vient du kit de départ du hackathon et ne lance pas cette application.
+
+## Organisation de l'équipe
+
+Le dépôt contient aussi le kit qui a servi à coordonner l'équipe et ses agents IA pendant le hackathon :
+
+- [TEAM_PLAYBOOK.md](TEAM_PLAYBOOK.md) : rôles, territoires de code, règle *Contract-First*.
+- [MULTI_PC_SYNC.md](MULTI_PC_SYNC.md) : synchronisation Git entre les machines.
+- [VCA2_STRATEGY.md](VCA2_STRATEGY.md) : grille de notation et format des battles.
+- [sync/LIVE_BOARD.md](sync/LIVE_BOARD.md) : tableau de bord des agents.
+- [AGENTS.md](AGENTS.md) : skills obligatoires par domaine.
+
+Pour configurer un poste avec un rôle (1 à 6) :
+
+```bash
+./setup_agent.sh 3
+```

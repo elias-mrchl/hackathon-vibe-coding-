@@ -3,6 +3,8 @@
 Python `http.server` + SQLite + a C11 search engine (ctypes) + a vanilla-JS single page app.
 It suggests universities for a student living **anywhere in the EU** (plus CH, NO, IS, LI).
 
+How to use the site (students, schools, admins): [docs/USER_GUIDE.md](docs/USER_GUIDE.md) (French).
+
 ## Run
 
 From the repository root (Python 3.10+ and `gcc` for the C engine):
@@ -83,7 +85,7 @@ export OPENROUTER_MODEL="openai/gpt-4o-mini"   # optional, any model id from ope
 python3 -m project.server
 ```
 
-`OPENROUTER_API_KEY` is read from the process environment (the server does not load `.env` itself).
+`OPENROUTER_API_KEY` can also be put in `.env` (repo root or `project/`); a variable exported in the shell wins.
 
 | Situation | Answer |
 |-----------|--------|
