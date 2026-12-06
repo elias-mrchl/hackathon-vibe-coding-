@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "IN_PROGRESS",
-  "current_task": "Corrige flash noir au swipe + contenu non stylé au chargement",
+  "status": "DONE",
+  "current_task": "Swipe sans flash noir + page masquée jusqu'au premier rendu (plus de contenu non stylé au chargement)",
   "files_touched": [
     "project/client/index.html project/client/js/app.js project/client/css/*.css project/server/main.py"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T03:31:08Z",
+  "updated_at": "2026-12-06T03:36:13Z",
   "tokens": {
     "input": 0,
     "output": 0,
