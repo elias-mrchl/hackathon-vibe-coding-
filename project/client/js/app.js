@@ -598,6 +598,8 @@
   }
 
   function navigate(path) {
+    // Inside /dev/demo, links to pages the demo covers move between its steps instead
+    if (state.demo && window.UniSupDemo && window.UniSupDemo.handleNavigate(path)) return;
     if (window.location.pathname !== path) {
       window.history.pushState({}, "", path);
     }
@@ -1213,7 +1215,7 @@
       const saved = localStorage.getItem("unisup_onb_mode");
       if (saved === "swipe" || saved === "list") return saved;
     } catch (_) {}
-    return "auto";
+    return "swipe";
   }
 
   function saveOnboardingMode(mode) {
@@ -1694,6 +1696,12 @@
 
     if (options.includeAll) return allQuestions;
     const branchVisible = allQuestions.filter((q) => !q.when || q.when(a, state.user, ob));
+    // /dev/demo: a short, fixed set of questions in this order
+    if (state.demo && Array.isArray(state.demo.questionKeys)) {
+      return state.demo.questionKeys
+        .map((k) => branchVisible.find((q) => q.key === k) || allQuestions.find((q) => q.key === k))
+        .filter(Boolean);
+    }
     if (ob.revisitAll) return branchVisible;
     const unanswered = branchVisible.filter((q) => !ob.savedKeys[q.key]);
     return unanswered.length > 0 ? unanswered : branchVisible;
@@ -2406,86 +2414,95 @@
   async function openUniversityModal(uniId) {
     const existing = document.getElementById("uni-detail-modal");
     if (existing) existing.remove();
+    const fr = api.getLang() === "fr";
+    const tr = (en, frText) => (fr ? frText : en);
+    const opener = document.activeElement;
 
-    const scrim = el("div", { id: "uni-detail-modal", class: "modal-scrim", role: "dialog", "aria-modal": "true" });
-    const box = el("div", { class: "modal-box" }, [
-      el("div", { class: "modal-body", text: t("sug_loading") }),
+    const scrim = el("div", { id: "uni-detail-modal", class: "modal-scrim uni-modal-scrim", role: "dialog", "aria-modal": "true", "aria-labelledby": "uni-modal-title" });
+    const box = el("div", { class: "modal-box uni-modal" }, [
+      el("div", { class: "uni-modal-loading", text: t("sug_loading") }),
     ]);
     scrim.appendChild(box);
+
+    const close = () => {
+      scrim.remove();
+      document.removeEventListener("keydown", onKey);
+      if (opener && typeof opener.focus === "function" && document.contains(opener)) opener.focus();
+    };
+    function onKey(e) {
+      if (!document.contains(scrim)) { document.removeEventListener("keydown", onKey); return; }
+      if (e.key === "Escape") { e.preventDefault(); close(); }
+    }
+    document.addEventListener("keydown", onKey);
     scrim.addEventListener("click", (e) => {
-      if (e.target === scrim) scrim.remove();
+      if (e.target === scrim) close();
     });
     document.body.appendChild(scrim);
 
     try {
-      const safeHref = (raw) => {
-        if (!raw) return null;
-        try {
-          const parsed = new URL(String(raw), window.location.origin);
-          return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
-        } catch {
-          return null;
-        }
-      };
       const res = await api.request(`/api/universities/${encodeURIComponent(uniId)}`);
       const u = res.university;
-      const websiteHref = safeHref(u.website);
+      const websiteHref = safeHttpUrl(u.website);
+      const known = (v) => v !== null && v !== undefined;
+      const country = countryNames(u.country_code);
+
+      // The three numbers a student compares first; unknown ones are left out rather than shown as n/a
+      const figures = [
+        [tr("Tuition per year", "Frais par an"), fmtTuition(u), u.tuition_is_estimate ? t("sug_estimate_hint") : ""],
+        known(u.acceptance_rate) ? [tr("Acceptance rate", "Taux d'admission"), `${u.acceptance_rate}%`, ""] : null,
+        known(u.min_grade) ? [tr("Estimated min. grade", "Note min. estimée"), `${u.min_grade}/20`, ""] : null,
+      ].filter(Boolean);
+
+      const details = [
+        u.students ? el("li", {}, [el("span", { text: t("sug_students") }), el("strong", { class: "tabular", text: Number(u.students).toLocaleString(api.getLang()) })]) : null,
+        fieldProfileLine(u),
+      ].filter(Boolean);
+
+      const programs = u.parcoursup_formations || [];
+
+      const closeBtn = el("button", {
+        type: "button",
+        class: "uni-modal-close",
+        "aria-label": t("sug_close"),
+        onClick: close,
+      });
+      closeBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
       box.innerHTML = "";
       box.append(
-        el("div", { class: "modal-head" }, [
-          el("div", {}, [
-            el("div", { class: "kicker", text: `${u.city}, ${u.country_code} · ${u.category_name}` }),
-            el("h2", { style: "font-size:21px; margin-top:4px;", text: u.name }),
+        el("header", { class: "uni-modal-head" }, [
+          el("div", { class: "uni-modal-title-wrap" }, [
+            el("p", { class: "uni-modal-place", text: [[u.city, country].filter(Boolean).join(", "), u.category_name].filter(Boolean).join(" · ") }),
+            el("h2", { id: "uni-modal-title", class: "uni-modal-title", text: u.name }),
           ]),
-          el("button", {
-            type: "button",
-            class: "drawer-close-btn",
-            "aria-label": t("sug_close"),
-            text: "×",
-            onClick: () => scrim.remove(),
-          }),
+          closeBtn,
         ]),
-        el("div", { class: "modal-body" }, [
-          u.summary ? el("p", { style: "margin-bottom:14px;", text: u.summary }) : null,
-          el("ul", { class: "key-value-list" }, [
-            el("li", {}, [el("span", { text: "Tuition / yr" }), el("strong", { class: "tabular", title: u.tuition_is_estimate ? t("sug_estimate_hint") : "", text: fmtTuition(u) })]),
-            el("li", {}, [
-              el("span", { text: "Acceptance rate" }),
-              el("strong", { class: "tabular", title: u.has_admission_data ? "" : t("sug_no_admission"), text: u.acceptance_rate === null || u.acceptance_rate === undefined ? t("sug_na") : `${u.acceptance_rate}%` }),
-            ]),
-            el("li", {}, [
-              el("span", { text: "Estimated min grade" }),
-              el("strong", { class: "tabular", text: u.min_grade === null || u.min_grade === undefined ? t("sug_na") : `${u.min_grade} / 20` }),
-            ]),
-            u.students ? el("li", {}, [el("span", { text: t("sug_students") }), el("strong", { class: "tabular", text: Number(u.students).toLocaleString(api.getLang()) })]) : null,
-            u.is_public === null || u.is_public === undefined
-              ? el("li", {}, [el("span", { text: "Sector" }), el("strong", { text: t("sug_sector_unknown") })])
-              : null,
-            fieldProfileLine(u),
-            websiteHref
-              ? el("li", {}, [
-                  el("span", { text: "Website" }),
-                  el("a", { href: websiteHref, target: "_blank", rel: "noopener noreferrer", style: "color:var(--blue-primary); font-weight:600;", text: t("sug_website") }),
-                ])
-              : null,
-          ].filter(Boolean)),
-          u.parcoursup_formations && u.parcoursup_formations.length > 0
-            ? el("div", { style: "margin-top:18px;" }, [
-                el("h3", { style: "font-size:15px; margin-bottom:8px;", text: `${t("sug_programs")} (${u.parcoursup_formations.length})` }),
-                el(
-                  "ul",
-                  { class: "key-value-list" },
-                  u.parcoursup_formations.slice(0, 8).map((pf) =>
-                    el("li", {}, [
-                      el("span", { text: pf.lib_for_voe_ins || pf.fili }),
-                      el("strong", { class: "tabular", text: pf.taux_acces_ens !== null ? `${pf.taux_acces_ens}%` : "—" }),
-                    ])
-                  )
-                ),
+        el("div", { class: "modal-body uni-modal-body" }, [
+          el("dl", { class: "uni-modal-figures" }, figures.map(([label, value, hint]) =>
+            el("div", { class: "uni-modal-figure" }, [
+              el("dt", { text: label }),
+              el("dd", { class: "tabular", title: hint || null, text: value }),
+            ])
+          )),
+          u.summary ? el("p", { class: "uni-modal-summary", text: u.summary }) : null,
+          details.length ? el("ul", { class: "key-value-list uni-modal-details" }, details) : null,
+          programs.length
+            ? el("section", { class: "uni-modal-programs" }, [
+                el("h3", { text: `${t("sug_programs")} · ${programs.length}` }),
+                el("ul", { class: "key-value-list" }, programs.slice(0, 6).map((pf) =>
+                  el("li", {}, [
+                    el("span", { text: pf.lib_for_voe_ins || pf.fili }),
+                    el("strong", { class: "tabular", text: known(pf.taux_acces_ens) ? `${pf.taux_acces_ens}%` : "—" }),
+                  ])
+                )),
               ])
+            : null,
+          websiteHref
+            ? el("a", { class: "uni-modal-link", href: websiteHref, target: "_blank", rel: "noopener noreferrer", text: t("sug_website") })
             : null,
         ].filter(Boolean))
       );
+      closeBtn.focus();
       if (window.UniSupSchool) window.UniSupSchool.decorateUniversityDialog(box.querySelector(".modal-body"), u);
     } catch (err) {
       box.innerHTML = "";
@@ -2754,6 +2771,51 @@
     );
   }
 
+  // Save the answers, then run the search and keep the results on state.onboarding.
+  // Used by the last onboarding question and by the /dev/demo walkthrough.
+  async function completeOnboarding() {
+    const ob = state.onboarding;
+    const mapped = mapAnswersToQuery();
+    await api.request("/api/preferences", {
+      method: "PUT",
+      body: JSON.stringify({
+        grade_avg: mapped.grade_avg,
+        budget_max_eur: mapped.budget_max_eur,
+        home_city: mapped.home_city || undefined,
+        home_country: mapped.home_country || undefined,
+        onboarding_answers: ob.answers,
+        preferences: mapped.preferences,
+      }),
+    });
+    await refreshSession();
+    const baseSearch = {
+      is_public: mapped.is_public,
+      category_ids: mapped.category_ids,
+      country_codes: mapped.country_codes,
+      target_cities: mapped.target_cities,
+      diplomas: mapped.diplomas,
+      fields: mapped.fields,
+      home_country: mapped.home_country || undefined,
+      home_city: mapped.home_city || undefined,
+      home_lat: mapped.home_lat ?? undefined,
+      home_lon: mapped.home_lon ?? undefined,
+      max_distance_km: mapped.max_distance_km,
+      distance_importance: mapped.distance_importance,
+      student_grade: mapped.grade_avg,
+      max_budget_eur: mapped.budget_max_eur,
+      preferences: mapped.preferences,
+      limit: 25,
+    };
+    ob.lastSearchBody = baseSearch;
+    const out = await runOnboardingSearch(baseSearch);
+    ob.relaxed = out.relaxed;
+    ob.distanceNote = out.distanceNote;
+    ob.notes = out.notes;
+    ob.total = out.total;
+    ob.suggestions = out.results;
+    ob.done = true;
+  }
+
   function renderOnboarding(root) {
     if (!state.user) {
       navigate("/register");
@@ -2866,45 +2928,7 @@
       ob.loading = true;
       feedback.innerHTML = "";
       try {
-        const mapped = mapAnswersToQuery();
-        await api.request("/api/preferences", {
-          method: "PUT",
-          body: JSON.stringify({
-            grade_avg: mapped.grade_avg,
-            budget_max_eur: mapped.budget_max_eur,
-            home_city: mapped.home_city || undefined,
-            home_country: mapped.home_country || undefined,
-            onboarding_answers: ob.answers,
-            preferences: mapped.preferences,
-          }),
-        });
-        await refreshSession();
-        const baseSearch = {
-          is_public: mapped.is_public,
-          category_ids: mapped.category_ids,
-          country_codes: mapped.country_codes,
-          target_cities: mapped.target_cities,
-          diplomas: mapped.diplomas,
-          fields: mapped.fields,
-          home_country: mapped.home_country || undefined,
-          home_city: mapped.home_city || undefined,
-          home_lat: mapped.home_lat ?? undefined,
-          home_lon: mapped.home_lon ?? undefined,
-          max_distance_km: mapped.max_distance_km,
-          distance_importance: mapped.distance_importance,
-          student_grade: mapped.grade_avg,
-          max_budget_eur: mapped.budget_max_eur,
-          preferences: mapped.preferences,
-          limit: 25,
-        };
-        ob.lastSearchBody = baseSearch;
-        const out = await runOnboardingSearch(baseSearch);
-        ob.relaxed = out.relaxed;
-        ob.distanceNote = out.distanceNote;
-        ob.notes = out.notes;
-        ob.total = out.total;
-        ob.suggestions = out.results;
-        ob.done = true;
+        await completeOnboarding();
         renderRoute();
       } catch (err) {
         feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
@@ -2966,6 +2990,13 @@
       const swipeOpts = q.options.filter((o) => !o.skipInSwipe);
       const activeOpts = swipeOpts.length > 0 ? swipeOpts : q.options;
       const skipOpt = q.options.find((o) => o.skipInSwipe);
+      // /dev/demo: open each question on the pre-filled answer, so one swipe right confirms it
+      if (state.demo && ob.swipeKey !== q.key) {
+        ob.swipeKey = q.key;
+        const cur = ob.answers[q.key];
+        const pick = activeOpts.findIndex((o) => (q.multi ? (cur || []).includes(o.value) : o.value === cur));
+        if (pick > 0) ob.optIdx = pick;
+      }
       if (ob.optIdx < 0 || ob.optIdx >= activeOpts.length) ob.optIdx = 0;
       const opt = activeOpts[ob.optIdx];
       const val = ob.answers[q.key];
@@ -3999,6 +4030,12 @@
 
   // Explore has two modes on one page: Normal (a few filters, list + map) and Advanced (the full
   // explorer). The URL decides first (?mode=, or lookup filters in it), then the last choice.
+  // The Explore URL for a query string; inside /dev/demo it stays on the demo route
+  function explorePath(qs) {
+    if (state.demo) return `/dev/demo?step=explore${qs ? `&${qs}` : ""}`;
+    return `/explore${qs ? `?${qs}` : ""}`;
+  }
+
   function exploreMode() {
     const params = new URLSearchParams(window.location.search);
     const m = params.get("mode");
@@ -4017,7 +4054,7 @@
     const setMode = (next) => {
       if (next === mode) return;
       try { localStorage.setItem(EXPLORE_MODE_KEY, next); } catch (_) { /* storage blocked */ }
-      window.history.replaceState({}, "", next === "advanced" ? "/explore?mode=advanced" : "/explore");
+      window.history.replaceState({}, "", explorePath(next === "advanced" ? "mode=advanced" : ""));
       renderRoute();
     };
     const modeBtn = (value, label) => el("button", {
@@ -4070,6 +4107,8 @@
       type: "text",
       list: "lk-city-list",
       autocomplete: "off",
+      autocorrect: "off",
+      spellcheck: "false",
       placeholder: tr("Lille, Lyon, Berlin…", "Lille, Lyon, Berlin…"),
       value: params.get("city") || "",
     });
@@ -4202,7 +4241,7 @@
       if (f.budget !== null) q.set("budget", String(f.budget));
       if (f.sector) q.set("sector", f.sector);
       const qs = q.toString();
-      window.history.replaceState({}, "", `/explore${qs ? `?${qs}` : ""}`);
+      window.history.replaceState({}, "", explorePath(qs));
     }
 
     function describe(f) {
@@ -4220,9 +4259,16 @@
       syncUrl(f);
       submitBtn.disabled = true;
       resultsSlot.innerHTML = "";
-      resultsSlot.appendChild(el("div", { class: "exp-loading", text: tr("Searching…", "Recherche…") }));
+      const loader = loadingView(f);
+      resultsSlot.appendChild(loader.node);
       try {
-        const out = await searchNeverEmpty(buildBody(f), wideningSteps(f));
+        // The search itself is fast; the short staged wait lets the steps read as a sequence.
+        const [out] = await Promise.all([
+          searchNeverEmpty(buildBody(f), wideningSteps(f)),
+          new Promise((resolve) => setTimeout(resolve, LOADING_MIN_MS)),
+        ]);
+        if (mySeq !== seq) return;
+        await loader.finish();
         if (mySeq !== seq) return;
         renderResults(f, out);
       } catch (err) {
@@ -4230,14 +4276,53 @@
         resultsSlot.innerHTML = "";
         resultsSlot.appendChild(el("div", { class: "alert alert-error", text: err.message }));
       } finally {
+        loader.stop();
         if (mySeq === seq) submitBtn.disabled = false;
       }
+    }
+
+    // One status line that steps through the search, over a thin progress line
+    const LOADING_MIN_MS = 2400;
+    function loadingView(f) {
+      const steps = [
+        tr("Searching…", "Recherche…"),
+        f.city
+          ? tr(`Matching schools around ${f.city}…`, `Sélection des écoles autour de ${f.city}…`)
+          : tr("Matching schools to your filters…", "Sélection des écoles selon vos filtres…"),
+        tr("Processing results…", "Traitement des résultats…"),
+      ];
+      const label = el("p", { class: "lookup-loading-step", role: "status", text: steps[0] });
+      const bar = el("div", { class: "lookup-loading-bar" });
+      const node = el("div", { class: "lookup-loading" }, [
+        label,
+        el("div", { class: "lookup-loading-track", "aria-hidden": "true" }, bar),
+      ]);
+      const stepMs = LOADING_MIN_MS / steps.length;
+      const timers = [];
+      requestAnimationFrame(() => { bar.style.transform = "scaleX(0.3)"; });
+      steps.slice(1).forEach((text, i) => {
+        timers.push(setTimeout(() => {
+          label.textContent = text;
+          bar.style.transform = `scaleX(${0.3 + 0.3 * (i + 1)})`;
+        }, stepMs * (i + 1)));
+      });
+      return {
+        node,
+        stop: () => timers.forEach(clearTimeout),
+        finish: () => new Promise((resolve) => {
+          timers.forEach(clearTimeout);
+          label.textContent = steps[steps.length - 1];
+          bar.style.transform = "scaleX(1)";
+          setTimeout(resolve, 260);
+        }),
+      };
     }
 
     function renderResults(f, { res, widened }) {
       const all = res.results || [];
       let sortMode = f.city ? "near" : "match";
-      let shown = 30;
+      const PAGE = 20;
+      let shown = PAGE;
       resultsSlot.innerHTML = "";
       if (map) { map.remove(); map = null; }
 
@@ -4325,7 +4410,6 @@
         const meta = [
           [u.city, countryNames(u.country_code)].filter(Boolean).join(", "),
           d !== null && f.city ? `${d} km` : "",
-          u.category_name,
         ].filter(Boolean).join(" · ");
         const focusMarker = () => {
           const m = markers.get(u.id);
@@ -4340,8 +4424,9 @@
         }, [
           el("span", { class: "lookup-item-main" }, [
             el("strong", { class: "lookup-item-name", text: u.name }),
-            el("span", { class: "lookup-item-meta", text: meta }),
-          ]),
+            meta ? el("span", { class: "lookup-item-meta", text: meta }) : null,
+            u.category_name ? el("span", { class: "lookup-item-kind", text: u.category_name }) : null,
+          ].filter(Boolean)),
           el("span", { class: "lookup-item-side" }, [
             el("span", { class: "lookup-item-fee tabular", text: fmtTuition(u) }),
             el("span", { class: "lookup-item-unit", text: tr("per year", "par an") }),
@@ -4355,7 +4440,7 @@
         moreBtn.hidden = shown >= all.length;
       }
       sortSel.addEventListener("change", () => { sortMode = sortSel.value; paint(); });
-      moreBtn.addEventListener("click", () => { shown += 30; paint(); });
+      moreBtn.addEventListener("click", () => { shown += PAGE; paint(); });
       paint();
     }
 
@@ -5660,7 +5745,8 @@
         if (modal) modal.remove();
         return;
       }
-      if (window.location.pathname === "/onboarding" && !state.onboarding.done) {
+      const onQuestions = window.location.pathname === "/onboarding" || (state.demo && state.demo.step === "onboarding");
+      if (onQuestions && !state.onboarding.done) {
         const drawerOpen = document.getElementById("nav-drawer")?.classList.contains("open");
         const modalOpen = Boolean(document.getElementById("uni-detail-modal"));
         if (drawerOpen || modalOpen || activeLangDropdown) return;
@@ -5762,6 +5848,10 @@
     );
   }
 
-  window.UniSupApp = { api, el, t, state, navigate };
+  window.UniSupApp = {
+    api, el, t, state, navigate,
+    renderRoute, renderOnboarding, renderExplore, renderTutor, renderAccount,
+    openUniversityModal, resetOnboarding, refreshSession, completeOnboarding,
+  };
   document.addEventListener("DOMContentLoaded", init);
 })();
