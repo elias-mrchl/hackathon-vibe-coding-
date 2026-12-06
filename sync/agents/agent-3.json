@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "/dev/demo: emplacements « Sponsorisé · exemple » (aperçu, non facturé) + étape 7 Côté écoles (offre et paiement simulé)",
+  "status": "IN_PROGRESS",
+  "current_task": "Démo sans barre ni mentions démo + étoile aigue-marine sur les éléments sponsorisés",
   "files_touched": [
-    "project/client/js/demo.js project/client/js/sponsor.js project/server/sponsor_service.py"
+    "project/client/js/demo.js project/client/js/sponsor.js project/client/css/school.css project/client/css/base.css"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T02:46:15Z",
+  "updated_at": "2026-12-06T02:50:07Z",
   "tokens": {
     "input": 0,
     "output": 0,
