@@ -1,14 +1,14 @@
 {
   "agent": 3,
   "role": "WIWI : Frontend UI / Design System & Shell",
-  "status": "DONE",
-  "current_task": "Minimal university modal (key figures row, Esc/focus handling) + staged 3-step search loader",
+  "status": "IN_PROGRESS",
+  "current_task": "/dev/demo guided walkthrough (+1 line in index.html and server/main.py)",
   "files_touched": [
-    "project/client/css/base.css project/client/js/app.js"
+    "project/client/js/demo.js project/client/js/app.js project/client/css/base.css project/client/index.html project/server/main.py"
   ],
   "exposes": [],
   "needs_from_others": "",
-  "updated_at": "2026-12-06T01:23:09Z",
+  "updated_at": "2026-12-06T01:38:12Z",
   "tokens": {
     "input": 0,
     "output": 0,
