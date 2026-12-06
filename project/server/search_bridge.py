@@ -70,8 +70,10 @@ MAX_RESULTS = 1000
 # Whole-token keywords per study field (folded). Used on names/summaries/programme labels.
 FIELD_KEYWORDS: dict[str, frozenset[str]] = {
     "cs_ai": frozenset(
-        "informatique informatik informatica computer computing computational numerique data logiciel software "
-        "cybersecurite cyber reseaux telecom telecommunications digital artificial intelligence ia ai "
+        # not "numerique" or "digital" alone: "modelisation numerique" is surveying, "contenus
+        # numeriques" is media, "digital marketing" is business. Their computing uses are phrases.
+        "informatique informatik informatica computer computing computational data logiciel software "
+        "cybersecurite cyber reseaux telecom telecommunications artificial intelligence ia ai developpeur "
         "informatyki informatiky tietotekniikka".split()
     ),
     "engineering": frozenset(
@@ -101,8 +103,9 @@ FIELD_KEYWORDS: dict[str, frozenset[str]] = {
         "sociales social letras filosofia".split()
     ),
     "sciences": frozenset(
+        # not "sciences" alone: Sciences Po, science politique, sciences humaines, science des donnees
         "mathematiques mathematics mathematik matematica physique physics physik fisica chimie chemistry chemie "
-        "sciences science naturwissenschaften terre earth staps sport sports geologie".split()
+        "naturwissenschaften terre earth staps sport sports geologie biologie biology astronomie".split()
     ),
 }
 
@@ -115,11 +118,19 @@ FIELD_PHRASES: dict[str, tuple[str, ...]] = {
         "intelligence artificielle", "jeu video", "jeux video", "developpement web", "developpeur web",
         "developpement informatique", "developpement logiciel", "developpement d applications",
         "conception d applications", "programmation", "cloud computing", "information technology",
+        "systemes numeriques", "services numeriques", "metiers du numerique", "ecole du numerique",
+        "sciences du numerique", "ingenierie numerique", "transformation digitale",
     ),
     "law": ("sciences politiques", "science politique", "carrieres juridiques"),
     "health": ("soins infirmiers", "masso kinesitherapie", "sciences de la sante"),
     "business": ("gestion des entreprises", "commerce international", "relation client"),
     "arts": ("arts appliques", "metiers d art", "cinema d animation"),
+    "sciences": (
+        "sciences de la vie", "sciences de la terre", "sciences de la matiere", "sciences physiques",
+        "sciences exactes", "sciences fondamentales", "sciences et technologies", "sciences du vivant",
+        "sciences pour l ingenieur", "sciences de la lumiere", "sciences de l univers", "sciences naturelles",
+        "natural sciences", "faculty of science", "faculte des sciences", "sciences et techniques",
+    ),
 }
 # Schools whose name says the field (private computer-science schools).
 FIELD_SCHOOL_NAMES: dict[str, frozenset[str]] = {
@@ -130,20 +141,44 @@ FIELD_KEYWORDS = {
     for field, words in FIELD_KEYWORDS.items()
 }
 _ALL_PHRASES = tuple(sorted({p for ps in FIELD_PHRASES.values() for p in ps}))
+# Programme wording that contains a field word but means something else, rewritten before
+# matching (left: folded text, right: what it is).
+_FALSE_FRIENDS: tuple[tuple[str, str], ...] = (
+    ("economie sociale familiale", "esf"),  # social work BTS, not business
+    ("activites physiques et sportives", "staps"),
+    ("activites physiques", "sport"),  # BPJEPS, not physics
+    ("education physique", "sport"),
+    ("concours pass", "concours"),  # a business-school entrance exam, not the medicine year
+    ("architectures en metal", "construction metallique"),  # building trade BTS
+    ("modes de vie", "usages"),
+    ("reseaux electriques", "electrotechnique"),
+    ("reseaux sociaux", "communication"),
+)
 
 
 def _field_terms(text: object) -> set[str]:
     """Words of ``text`` plus the field phrases it contains, comparable with FIELD_KEYWORDS."""
-    folded = fold(text)
-    terms = set(folded.split())
-    padded = f" {folded} "
+    padded = f" {fold(text)} "
+    for phrase, meaning in _FALSE_FRIENDS:
+        padded = padded.replace(f" {phrase} ", f" {meaning} ")
+    terms = set(padded.split())
     terms.update(p for p in _ALL_PHRASES if f" {p} " in padded)
     return terms
 
 
+# Indirect evidence alone stays under the 50 a field search asks for (it still ranks).
+INDIRECT_FIT_CAP = 45.0
+# Share of a school's research that makes a field one of its own (Telecom Paris for computer
+# science: yes; Centrale Lille at 13 %: no).
+MAJOR_RESEARCH_SHARE = 0.25
+# Below this many papers a research mix is noise (CNOUS, the student-housing agency: 6 papers).
+MIN_RESEARCH_WORKS = 50
+
 # Institution categories that already imply a study field.
 CATEGORY_FIELD_HINT: dict[str, dict[str, float]] = {
-    "engineering_school": {"engineering": 90.0, "cs_ai": 55.0, "sciences": 45.0},
+    # below the 50 a field search asks for: a chemistry or textile engineering school is not a
+    # computer-science school; one that is says so in its programmes, name or research.
+    "engineering_school": {"engineering": 90.0, "cs_ai": 45.0, "sciences": 45.0},
     "business_school": {"business": 90.0, "law": 35.0},
     "medical_health": {"health": 90.0, "sciences": 40.0},
     "art_conservatory": {"arts": 92.0, "humanities": 40.0},
@@ -521,6 +556,10 @@ def _uni_matches_place(u: sqlite3.Row, target_fold: str, gaz: places.Gazetteer, 
     return any(contains_phrase(p, target_fold) for p in psup_places.get(int(u["id"]), ()))
 
 
+# How far from a town's centre a school that names the town can be (Paris and its suburbs).
+TARGET_TOWN_RADIUS_KM = 40.0
+
+
 def _target_anchors(
     conn: sqlite3.Connection,
     rows: list[sqlite3.Row],
@@ -544,14 +583,23 @@ def _target_anchors(
         if not target_fold:
             continue
         matched = [u for u in rows if _uni_matches_place(u, target_fold, gaz, psup_places)]
-        found = bool(matched)
+        hit = places.resolve_home(conn, raw, country_hint)
+        if hit:
+            # A school whose address only mentions the town (Le Touquet-Paris-Plage) or whose
+            # coordinates are far from it is not in it, and must not pull its own surroundings
+            # into the search as an extra centre.
+            here = (float(hit["lat"]), float(hit["lon"]))
+            matched = [
+                u for u in matched
+                if u["lat"] is None or u["lon"] is None
+                or _haversine_km(here[0], here[1], float(u["lat"]), float(u["lon"])) <= TARGET_TOWN_RADIUS_KM
+            ]
+        found = bool(matched) or bool(hit)
         for u in matched:
             inside.add(int(u["id"]))
             if u["lat"] is not None and u["lon"] is not None:
                 anchors.append((float(u["lat"]), float(u["lon"])))
-        hit = places.resolve_home(conn, raw, country_hint)
         if hit:
-            found = True
             anchors.append((float(hit["lat"]), float(hit["lon"])))
         if not found:
             notes.append({"code": "target_unresolved", "detail": str(raw)})
@@ -607,23 +655,38 @@ def _best_field_fit(u: sqlite3.Row, fields: list[str], psup_tokens: Optional[set
     name_tokens = None if profile else _field_terms(f"{u['name_en']} {u['name_fr']} {u['summary_en']} {u['summary_fr']}")
     own_name = set(tokens(f"{u['name_en']} {u['name_fr']}"))
     category_hint = CATEGORY_FIELD_HINT.get(u["category_code"], {})
+    specialised = u["category_code"] in CATEGORY_FIELD_HINT
 
     best: Optional[float] = None
     for field in fields:
-        evidence: list[float] = []
+        evidence: list[float] = []  # indirect: research output, secondary category hints
+        direct: list[float] = []  # what the school teaches or calls itself
+        share = 0.0
         if profile:
             share = float(profile.get(field, 0.0) or 0.0)
             # A field absent from the research mix is weak evidence (teaching != publishing).
             evidence.append(max(10.0, _profile_fit(share, u["research_works"])) if share > 0 else 10.0)
-        if field in category_hint:
-            evidence.append(category_hint[field])
+        hint = category_hint.get(field)
+        if hint is not None:
+            (direct if hint >= 85.0 else evidence).append(hint)
         keywords = FIELD_KEYWORDS.get(field, frozenset())
         if name_tokens is not None and _has_keyword(name_tokens, keywords):
-            evidence.append(75.0)
+            direct.append(75.0)
         if psup_tokens and _has_keyword(psup_tokens, keywords):
-            evidence.append(85.0)
+            direct.append(85.0)
         if own_name & FIELD_SCHOOL_NAMES.get(field, frozenset()):
-            evidence.append(90.0)
+            direct.append(90.0)
+        # Publishing in a field is not teaching it (a business school writes computer-science
+        # papers), and a category's side fields are guesses. On their own they stay under the bar,
+        # unless the field is a big part of the school's research.
+        # A big foreign university's research mix is all we know about it, and it publishes in
+        # everything it teaches. A French school that teaches the field is on Parcoursup.
+        trusted = not psup_tokens and int(u["research_works"] or 0) >= MIN_RESEARCH_WORKS and (
+            share >= MAJOR_RESEARCH_SHARE or (not specialised and str(u["country_code"] or "").upper() != "FR")
+        )
+        if evidence and not direct and not trusted:
+            evidence = [min(max(evidence), INDIRECT_FIT_CAP)]
+        evidence += direct
         if evidence:
             score = max(evidence)
             best = score if best is None else max(best, score)
@@ -636,7 +699,9 @@ def _psup_tokens_by_uni(conn: sqlite3.Connection) -> dict[int, set[str]]:
         f"""
         SELECT university_id,
                group_concat(DISTINCT coalesce(program_name, '') || ' ' || coalesce(form_label, '') || ' '
-                                     || coalesce(detail_label, '') || ' ' || coalesce(full_label, '')) AS txt
+                                     || coalesce(detail_label, '') || ' '
+                                     -- full_label starts with the school's own name: keep only the programme
+                                     || replace(coalesce(full_label, ''), coalesce(institution_name, ''), '')) AS txt
         FROM parcoursup_formations
         WHERE university_id IS NOT NULL AND {_latest_psup_clause()}
         GROUP BY university_id

@@ -149,7 +149,7 @@ class ParcoursupCoverageTest(unittest.TestCase):
         cs = search_bridge.FIELD_KEYWORDS["cs_ai"]
         # "BTS Services informatiques aux organisations" (EPSI, lycées)
         self.assertTrue(search_bridge._has_keyword({"services", "informatiques", "organisations"}, cs))
-        self.assertTrue(search_bridge._has_keyword({"humanites", "numeriques"}, cs))
+        self.assertTrue(search_bridge._has_keyword({"developpement", "logiciels"}, cs))
         self.assertTrue(search_bridge._has_keyword({"carrieres", "juridiques"}, search_bridge.FIELD_KEYWORDS["law"]))
         # no loose prefixes: "digitalisation de la relation client" is a sales diploma
         self.assertFalse(search_bridge._has_keyword({"digitalisation", "relation", "client"}, cs))
@@ -162,6 +162,49 @@ class ParcoursupCoverageTest(unittest.TestCase):
         self.assertTrue(search_bridge._has_keyword(search_bridge._field_terms("BUT Science des données"), cs))
         self.assertFalse(search_bridge._has_keyword(search_bridge._field_terms("Licence Information et communication"), cs))
         self.assertIn("epitech", search_bridge.FIELD_SCHOOL_NAMES["cs_ai"])
+
+    @staticmethod
+    def _school(category: str, country: str = "FR", profile: dict | None = None, works: int = 0, name: str = "X") -> dict:
+        return {"field_profile_json": json.dumps(profile or {}), "research_works": works, "category_code": category,
+                "country_code": country, "name_en": name, "name_fr": name, "summary_en": "", "summary_fr": ""}
+
+    def test_misleading_programme_words_do_not_count(self) -> None:
+        kw = search_bridge.FIELD_KEYWORDS
+        terms = search_bridge._field_terms
+        cases = [
+            ("BTS Economie sociale familiale", "business"),
+            ("Certificat de Spécialisation - Technicien(ne) en réseaux électriques", "cs_ai"),
+            ("BTS Métiers du géomètre-topographe et de la modélisation numérique", "cs_ai"),
+            ("Bachelor Production de contenus numériques", "cs_ai"),
+            ("Concours PASS - Formation des écoles de commerce et de management", "health"),
+            ("BTS Architectures en Métal : conception et Réalisation", "arts"),
+            ("DN MADE Innovation sociale : modes de vie et pratiques de l'usager", "arts"),
+            ("Sciences Po / Instituts d'études politiques - Sciences Humaines", "sciences"),
+        ]
+        for label, field in cases:
+            with self.subTest(label=label):
+                self.assertFalse(search_bridge._has_keyword(terms(label), kw[field]))
+        self.assertTrue(search_bridge._has_keyword(terms("Licence Sciences de la vie"), kw["sciences"]))
+        self.assertTrue(search_bridge._has_keyword(terms("BTS Systèmes numériques option informatique et réseaux"), kw["cs_ai"]))
+
+    def test_research_or_category_alone_does_not_make_a_field(self) -> None:
+        fit = search_bridge._best_field_fit
+        bar = 50
+        # a business school publishing computer-science papers
+        self.assertLess(fit(self._school("business_school", "FR", {"business": 0.6, "cs_ai": 0.14}, 3299), ["cs_ai"], None), bar)
+        # a chemistry engineering school
+        self.assertLess(fit(self._school("engineering_school", "FR", {"sciences": 0.8}, 3234), ["cs_ai"], None), bar)
+        # a generalist engineering school: 13 % computer science is not a computer-science school
+        self.assertLess(fit(self._school("engineering_school", "FR", {"engineering": 0.5, "cs_ai": 0.13}, 14344), ["cs_ai"], None), bar)
+        # a handful of papers is noise
+        self.assertLess(fit(self._school("public_university", "FR", {"cs_ai": 0.33}, 6), ["cs_ai"], None), bar)
+        # on Parcoursup with no computing programme
+        self.assertLess(fit(self._school("public_university", "FR", {"cs_ai": 0.4}, 5000), ["cs_ai"], {"licence", "droit"}), bar)
+        # still in: a computing school by research, a big foreign university, programmes, brand names
+        self.assertGreaterEqual(fit(self._school("engineering_school", "FR", {"cs_ai": 0.43}, 374), ["cs_ai"], None), bar)
+        self.assertGreaterEqual(fit(self._school("public_university", "NL", {"cs_ai": 0.08, "health": 0.3}, 90000), ["cs_ai"], None), bar)
+        self.assertGreaterEqual(fit(self._school("business_school"), ["cs_ai"], {"informatique"}), bar)
+        self.assertGreaterEqual(fit(self._school("private_university", name="EPITECH - Campus de Lille"), ["cs_ai"], {"x"}), bar)
 
     def test_schools_are_placed_where_their_programmes_are(self) -> None:
         conn = sqlite3.connect(":memory:")
