@@ -2577,29 +2577,6 @@
     return `${u.tuition_is_estimate ? "~" : ""}€${Math.round(v).toLocaleString(api.getLang())}`;
   }
 
-  function admissionCell(u) {
-    const p = u.admission_probability;
-    if (p === null || p === undefined) {
-      return el("td", { class: "tabular", title: t("sug_no_admission"), text: t("sug_na") });
-    }
-    const band = u.admission_band ? ` · ${t("sug_band_" + u.admission_band)}` : "";
-    return el("td", { class: "tabular", text: `${p}%${band}` });
-  }
-
-  function placeLine(u) {
-    const entry = EU_COUNTRIES.find((c) => c.code === u.country_code);
-    const country = entry ? countryName(entry, api.getLang()) : u.country_code;
-    const parts = [`${u.city}, ${country}`];
-    if (u.distance_km !== undefined && u.distance_km !== null) parts.push(`${u.distance_km} km`);
-    return parts.join(" · ");
-  }
-
-  function lowDataBadge(u) {
-    const total = (u.known_criteria || 0) + (u.unknown_criteria || 0);
-    if (total === 0 || u.coverage === undefined || u.coverage >= 0.5) return null;
-    return el("span", { class: "brand-sub", title: t("sug_low_data"), style: "margin-left:6px; font-style:italic;", text: `· ${t("sug_low_data_short")}` });
-  }
-
   const FIELD_LABELS = {
     cs_ai: ["Computer science & AI", "Informatique & IA"],
     engineering: ["Engineering", "Ingénierie"],
@@ -2622,33 +2599,7 @@
     return el("li", {}, [el("span", { text: t("sug_research") }), el("strong", { text: top.join(", ") })]);
   }
 
-  function resultRow(u, idx, onClick) {
-    const rowAttrs = onClick
-      ? {
-          tabindex: "0",
-          class: "is-clickable",
-          onClick: () => onClick(u),
-          onKeydown: (e) => {
-            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(u); }
-          },
-        }
-      : {};
-    const admission = admissionCell(u);
-    admission.classList.add("num");
-    return el("tr", rowAttrs, [
-      el("td", {}, [
-        el("strong", { style: "display:block;", text: u.name }),
-        el("span", { class: "brand-sub", text: placeLine(u) }),
-        lowDataBadge(u),
-      ].filter(Boolean)),
-      el("td", { text: u.category_name }),
-      el("td", { class: "tabular num", title: u.tuition_is_estimate ? t("sug_estimate_hint") : "", text: fmtTuition(u) }),
-      el("td", { class: `tabular num ${u.match_score >= 75 ? "score-good" : "score-mid"}`, text: `${u.match_score}%` }),
-      admission,
-    ]);
-  }
-
-  async function openUniversityModal(uniId) {
+  async function openUniversityModal(uniId, context = null) {
     const existing = document.getElementById("uni-detail-modal");
     if (existing) existing.remove();
     const fr = api.getLang() === "fr";
@@ -2683,14 +2634,22 @@
       const known = (v) => v !== null && v !== undefined;
       const country = countryNames(u.country_code);
 
+      const hasMatch = context && known(context.match_score);
+      const hasChance = context && known(context.admission_probability);
+      const chanceText = hasChance
+        ? `${Math.round(Number(context.admission_probability))}%${context.admission_band ? ` · ${t("sug_band_" + context.admission_band)}` : ""}`
+        : (known(u.acceptance_rate) ? `${Math.round(Number(u.acceptance_rate))}%` : null);
+
       // The three numbers a student compares first; unknown ones are left out rather than shown as n/a
       const figures = [
         [tr("Tuition per year", "Frais par an"), fmtTuition(u), u.tuition_is_estimate ? t("sug_estimate_hint") : ""],
-        known(u.acceptance_rate) ? [tr("Acceptance rate", "Taux d'admission"), `${u.acceptance_rate}%`, ""] : null,
-        known(u.min_grade) ? [tr("Estimated min. grade", "Note min. estimée"), `${u.min_grade}/20`, ""] : null,
+        hasMatch ? [tr("Match", "Correspondance"), `${Math.round(Number(context.match_score))}%`, ""] : null,
+        chanceText ? [hasChance ? tr("Your chances", "Vos chances") : tr("Acceptance rate", "Taux d'admission"), chanceText, ""] : null,
+        !hasMatch && known(u.min_grade) ? [tr("Estimated min. grade", "Note min. estimée"), `${u.min_grade}/20`, ""] : null,
       ].filter(Boolean);
 
       const details = [
+        hasMatch && known(u.min_grade) ? el("li", {}, [el("span", { text: tr("Estimated min. grade", "Note min. estimée") }), el("strong", { class: "tabular", text: `${u.min_grade}/20` })]) : null,
         u.students ? el("li", {}, [el("span", { text: t("sug_students") }), el("strong", { class: "tabular", text: Number(u.students).toLocaleString(api.getLang()) })]) : null,
         fieldProfileLine(u),
       ].filter(Boolean);
@@ -2818,60 +2777,239 @@
     };
   }
 
-  // One result: rank, name and acceptance rate. Opening it shows a handful of facts and a link
-  // to the full sheet; only one card is open at a time so the list stays readable.
-  function suggestionCard(u, idx, fr) {
-    const bodyId = `sug-card-${u.id}`;
-    const pct = (v) => (v === null || v === undefined ? "—" : `${Math.round(Number(v))}%`);
-    const place = [u.city, countryNames(u.country_code)].filter(Boolean).join(", ");
-    const dist = Number.isFinite(u.distance_km) ? ` · ${u.distance_km} km` : "";
-    const chance = u.admission_probability === null || u.admission_probability === undefined
-      ? "—"
-      : `${pct(u.admission_probability)}${u.admission_band ? ` · ${t("sug_band_" + u.admission_band)}` : ""}`;
+  const SEARCH_LOADING_MIN_MS = 2400;
 
-    const facts = [
-      [fr ? "Lieu" : "Location", `${place}${dist}`],
-      [fr ? "Type" : "Type", u.category_name],
-      [fr ? "Frais annuels" : "Tuition / year", fmtTuition(u)],
-      [fr ? "Vos chances" : "Your chances", chance],
+  function createSearchLoader(city = "") {
+    const fr = api.getLang() === "fr";
+    const tr = (en, frText) => (fr ? frText : en);
+    const steps = [
+      tr("Searching…", "Recherche…"),
+      city
+        ? tr(`Matching schools around ${city}…`, `Sélection des écoles autour de ${city}…`)
+        : tr("Matching schools to your filters…", "Sélection des écoles selon vos filtres…"),
+      tr("Processing results…", "Traitement des résultats…"),
     ];
-    const body = el("div", { id: bodyId, class: "sug-card-body", hidden: true }, [
-      el("dl", { class: "sug-facts" }, facts.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { class: "tabular", text: v || "—" })])),
-      el("button", {
-        type: "button",
-        class: "btn btn-secondary btn-sm",
-        text: fr ? "Fiche complète" : "Full details",
-        onClick: () => openUniversityModal(u.id),
-      }),
+    const label = el("p", { class: "lookup-loading-step", role: "status", text: steps[0] });
+    const bar = el("div", { class: "lookup-loading-bar" });
+    const node = el("div", { class: "lookup-loading" }, [
+      label,
+      el("div", { class: "lookup-loading-track", "aria-hidden": "true" }, bar),
     ]);
-    const head = el("button", {
-      type: "button",
-      class: "sug-card-head",
-      "aria-expanded": "false",
-      "aria-controls": bodyId,
-      onClick: () => {
-        const open = head.getAttribute("aria-expanded") !== "true";
-        const list = head.closest(".sug-cards");
-        if (list && open) {
-          list.querySelectorAll('.sug-card-head[aria-expanded="true"]').forEach((other) => {
-            other.setAttribute("aria-expanded", "false");
-            other.closest(".sug-card").classList.remove("is-open");
-            document.getElementById(other.getAttribute("aria-controls")).hidden = true;
-          });
-        }
-        head.setAttribute("aria-expanded", String(open));
-        head.closest(".sug-card").classList.toggle("is-open", open);
-        body.hidden = !open;
+    const stepMs = SEARCH_LOADING_MIN_MS / steps.length;
+    const timers = [];
+    requestAnimationFrame(() => { bar.style.transform = "scaleX(0.3)"; });
+    steps.slice(1).forEach((text, i) => {
+      timers.push(setTimeout(() => {
+        label.textContent = text;
+        bar.style.transform = `scaleX(${0.3 + 0.3 * (i + 1)})`;
+      }, stepMs * (i + 1)));
+    });
+    const waitMin = new Promise((resolve) => {
+      timers.push(setTimeout(resolve, SEARCH_LOADING_MIN_MS));
+    });
+    return {
+      node,
+      waitMin,
+      stop: () => timers.forEach(clearTimeout),
+      finish: () => new Promise((resolve) => {
+        timers.forEach(clearTimeout);
+        label.textContent = steps[steps.length - 1];
+        bar.style.transform = "scaleX(1)";
+        setTimeout(resolve, 260);
+      }),
+    };
+  }
+
+  // Shared 1:1 results view (head with count + wishlist link + sort, list with wishlist buttons,
+  // and sticky interactive Leaflet map synchronized on hover, focus, and marker click).
+  function mountAlgoResultsSplit(container, all, options = {}) {
+    const fr = api.getLang() === "fr";
+    const tr = (en, frText) => (fr ? frText : en);
+    const {
+      totalMatched = all.length,
+      what = "",
+      defaultSort = "match",
+      showScores = false,
+      allowAdmissionSort = false,
+      allowNearSort = true,
+      bannerNodes = [],
+      sponsorContext = null,
+      sponsorSearch = null,
+      pageSize = 20,
+    } = options;
+
+    let sortMode = defaultSort;
+    let shown = pageSize;
+    let map = null;
+
+    const sortOptions = [
+      ["match", tr("Best match", "Meilleure correspondance")],
+      allowNearSort ? ["near", tr("Nearest", "Plus proche")] : null,
+      allowAdmissionSort ? ["admission", tr("Best chance of admission", "Meilleure chance d'admission")] : null,
+      ["tuition", tr("Lowest tuition", "Frais les plus bas")],
+      ["name", tr("Name", "Nom")],
+    ].filter(Boolean);
+
+    const sortSel = el("select", { class: "lookup-sort", "aria-label": tr("Sort", "Trier") },
+      sortOptions.map(([v, text]) => el("option", { value: v, text }))
+    );
+    sortSel.value = sortOptions.some(([v]) => v === sortMode) ? sortMode : sortOptions[0][0];
+    sortMode = sortSel.value;
+
+    const wishlistLink = el("a", {
+      href: "/wishlist",
+      class: "btn btn-secondary btn-sm lookup-wishlist-link",
+      onClick: (e) => {
+        e.preventDefault();
+        navigate("/wishlist");
       },
     }, [
-      el("span", { class: "sug-rank tabular", text: String(idx + 1) }),
-      el("span", { class: "sug-name", text: u.name }),
-      el("span", { class: "sug-accept" }, [
-        el("strong", { class: "tabular", text: pct(u.acceptance_rate) }),
-        el("span", { text: fr ? "admis" : "accepted" }),
-      ]),
+      svgBookmark(),
+      el("span", { text: t("nav_wishlist") }),
+      el("span", {
+        class: "tabular",
+        "data-wishlist-count": "1",
+        hidden: state.wishlistIds.size <= 0,
+        text: state.wishlistIds.size > 0 ? `(${state.wishlistIds.size})` : "",
+      }),
     ]);
-    return el("li", { class: "sug-card" }, [head, body]);
+
+    const head = el("div", { class: "lookup-head" }, [
+      el("p", { class: "lookup-count" }, [
+        totalMatched > all.length ? `${tr("First", "Les")} ` : null,
+        el("strong", { class: "tabular", text: String(all.length) }),
+        ` ${all.length === 1 ? tr("school", "établissement") : tr("schools", "établissements")}`,
+        totalMatched > all.length ? ` ${tr("of", "sur")} ${totalMatched}` : null,
+        what ? el("span", { class: "lookup-what", text: ` · ${what}` }) : null,
+      ].filter(Boolean)),
+      el("div", { class: "lookup-head-actions" }, [wishlistLink, sortSel]),
+    ]);
+    container.appendChild(head);
+
+    bannerNodes.filter(Boolean).forEach((node) => container.appendChild(node));
+
+    if (all.length && sponsorContext && window.UniSupSponsor) {
+      container.appendChild(window.UniSupSponsor.slot(sponsorContext, sponsorSearch));
+    }
+
+    const list = el("ol", { class: "lookup-list" });
+    const mapEl = el("div", { class: "lookup-map", role: "img", "aria-label": tr("Map of the results", "Carte des résultats") });
+    const moreBtn = el("button", { type: "button", class: "btn btn-secondary lookup-more-btn", text: tr("Show more", "Afficher plus") });
+    container.appendChild(el("div", { class: "lookup-split" }, [
+      el("div", { class: "lookup-list-col" }, [list, moreBtn]),
+      el("div", { class: "lookup-map-col" }, mapEl),
+    ]));
+
+    const markers = new Map();
+    if (typeof L !== "undefined") {
+      map = L.map(mapEl, { scrollWheelZoom: false }).setView([48.5, 10.0], 5);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap", maxZoom: 18 }).addTo(map);
+      const bounds = [];
+      all.forEach((u) => {
+        if (!Number.isFinite(u.lat) || !Number.isFinite(u.lon)) return;
+        const m = L.marker([u.lat, u.lon]).addTo(map);
+        m.bindPopup(el("div", {}, [
+          el("strong", { style: "display:block;", text: u.name }),
+          el("span", { style: "display:block;font-size:12px;", text: `${u.city || ""} · ${fmtTuition(u)}` }),
+        ]));
+        m.on("click", () => {
+          const row = list.querySelector(`[data-uid="${u.id}"]`);
+          if (row) {
+            row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+            row.classList.add("is-active");
+            setTimeout(() => row.classList.remove("is-active"), 1200);
+          }
+        });
+        markers.set(u.id, m);
+        bounds.push([u.lat, u.lon]);
+      });
+      if (bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 });
+      requestAnimationFrame(() => map && map.invalidateSize());
+    }
+
+    function sorted() {
+      const rows = all.slice();
+      const dist = (u) => u.target_distance_km ?? u.distance_km ?? Infinity;
+      const fee = (u) => u.tuition_annual_eur ?? Infinity;
+      if (sortMode === "near") rows.sort((a, b) => dist(a) - dist(b) || (b.match_score ?? b.rank_score ?? 0) - (a.match_score ?? a.rank_score ?? 0));
+      else if (sortMode === "tuition") rows.sort((a, b) => fee(a) - fee(b));
+      else if (sortMode === "admission") rows.sort((a, b) => (b.admission_probability ?? -1) - (a.admission_probability ?? -1));
+      else if (sortMode === "name") rows.sort((a, b) => a.name.localeCompare(b.name, api.getLang()));
+      return rows;
+    }
+
+    function scoreLine(u) {
+      if (!showScores) return null;
+      const parts = [];
+      const hasMatch = u.match_score !== null && u.match_score !== undefined;
+      const hasChance = u.admission_probability !== null && u.admission_probability !== undefined;
+      const acceptPct = hasChance ? u.admission_probability : u.acceptance_rate;
+      if (hasMatch) {
+        parts.push(el("span", { class: "lookup-score-match tabular", text: `${Math.round(Number(u.match_score))}% ${fr ? "correspondance" : "match"}` }));
+      }
+      if (acceptPct !== null && acceptPct !== undefined) {
+        if (parts.length) parts.push(" · ");
+        const band = hasChance && u.admission_band ? ` (${t("sug_band_" + u.admission_band)})` : "";
+        const label = hasChance ? (fr ? "chances" : "chance") : (fr ? "admis" : "accepted");
+        parts.push(el("span", { class: "tabular", text: `${Math.round(Number(acceptPct))}% ${label}${band}` }));
+      }
+      return parts.length ? el("span", { class: "lookup-item-scores" }, parts) : null;
+    }
+
+    function row(u) {
+      const d = u.target_distance_km ?? u.distance_km ?? null;
+      const meta = [
+        [u.city, countryNames(u.country_code)].filter(Boolean).join(", "),
+        Number.isFinite(d) ? `${d} km` : "",
+      ].filter(Boolean).join(" · ");
+      const focusMarker = () => {
+        const m = markers.get(u.id);
+        if (m && map) {
+          map.setView(m.getLatLng(), Math.max(map.getZoom(), 12));
+          m.openPopup();
+        }
+      };
+      return el("li", { "data-uid": String(u.id), class: "lookup-row" }, [
+        el("button", {
+          type: "button",
+          class: "lookup-item",
+          onClick: () => openUniversityModal(u.id, u),
+          onMouseenter: focusMarker,
+          onFocus: focusMarker,
+        }, [
+          el("span", { class: "lookup-item-main" }, [
+            el("strong", { class: "lookup-item-name", text: u.name }),
+            meta ? el("span", { class: "lookup-item-meta", text: meta }) : null,
+            u.category_name ? el("span", { class: "lookup-item-kind", text: u.category_name }) : null,
+            scoreLine(u),
+          ].filter(Boolean)),
+          el("span", { class: "lookup-item-side" }, [
+            el("span", { class: "lookup-item-fee tabular", text: fmtTuition(u) }),
+            el("span", { class: "lookup-item-unit", text: tr("per year", "par an") }),
+          ]),
+        ]),
+        el("div", { class: "lookup-row-action" }, wishlistButton(u, { compact: true })),
+      ]);
+    }
+
+    function paint() {
+      list.innerHTML = "";
+      sorted().slice(0, shown).forEach((u) => list.appendChild(row(u)));
+      moreBtn.hidden = shown >= all.length;
+    }
+
+    sortSel.addEventListener("change", () => { sortMode = sortSel.value; paint(); });
+    moreBtn.addEventListener("click", () => { shown += pageSize; paint(); });
+    paint();
+
+    return {
+      destroy() {
+        if (map) {
+          map.remove();
+          map = null;
+        }
+      },
+    };
   }
 
   function renderSuggestions(root) {
@@ -2896,23 +3034,37 @@
         },
       }),
     ];
+    async function runExpandedSearch(expanded, triggerBtn) {
+      if (triggerBtn) triggerBtn.disabled = true;
+      const loader = createSearchLoader(expanded.home_city || "");
+      resultsHost.innerHTML = "";
+      resultsHost.appendChild(loader.node);
+      try {
+        const [out] = await Promise.all([
+          runOnboardingSearch(expanded),
+          loader.waitMin,
+        ]);
+        await loader.finish();
+        ob.lastSearchBody = expanded;
+        ob.suggestions = out.results;
+        ob.relaxed = out.relaxed;
+        ob.distanceNote = out.distanceNote;
+        ob.notes = out.notes;
+        ob.total = out.total;
+        renderRoute();
+      } finally {
+        loader.stop();
+        if (triggerBtn) triggerBtn.disabled = false;
+      }
+    }
+
     if (lastBody && lastBody.max_distance_km && lastBody.max_distance_km < 150) {
       emptyActions.push(
         el("button", {
           type: "button",
           class: "btn btn-secondary",
           text: fr ? "Élargir à 150 km" : "Expand radius to 150 km",
-          onClick: async () => {
-            const expanded = Object.assign({}, lastBody, { max_distance_km: 150 });
-            const out = await runOnboardingSearch(expanded);
-            ob.lastSearchBody = expanded;
-            ob.suggestions = out.results;
-            ob.relaxed = out.relaxed;
-            ob.distanceNote = out.distanceNote;
-            ob.notes = out.notes;
-        ob.total = out.total;
-            renderRoute();
-          },
+          onClick: (e) => runExpandedSearch(Object.assign({}, lastBody, { max_distance_km: 150 }), e.currentTarget),
         })
       );
     }
@@ -2922,23 +3074,17 @@
           type: "button",
           class: "btn btn-secondary",
           text: fr ? "Chercher partout dans le pays" : "Search anywhere in country",
-          onClick: async () => {
-            // "Anywhere in the country" must stay in the country, not open up all of Europe
+          onClick: (e) => {
             const home = (lastBody.home_country || state.user?.home_country || "").toUpperCase();
-            const expanded = Object.assign({}, lastBody, {
-              max_distance_km: null,
-              country_codes: lastBody.country_codes && lastBody.country_codes.length
-                ? lastBody.country_codes
-                : (home ? [home] : []),
-            });
-            const out = await runOnboardingSearch(expanded);
-            ob.lastSearchBody = expanded;
-            ob.suggestions = out.results;
-            ob.relaxed = out.relaxed;
-            ob.distanceNote = out.distanceNote;
-            ob.notes = out.notes;
-        ob.total = out.total;
-            renderRoute();
+            return runExpandedSearch(
+              Object.assign({}, lastBody, {
+                max_distance_km: null,
+                country_codes: lastBody.country_codes && lastBody.country_codes.length
+                  ? lastBody.country_codes
+                  : (home ? [home] : []),
+              }),
+              e.currentTarget
+            );
           },
         })
       );
@@ -2952,65 +3098,77 @@
       })
     );
 
-    const content = rows.length === 0
-      ? el("div", { class: "panel" }, [
+    const resultsHost = el("div", { class: "lookup-results" });
+    const banners = [];
+    if (ob.relaxed && rows.length > 0) {
+      banners.push(el("p", { class: "lookup-widened", text: ob.distanceNote || t("sug_relaxed") }));
+    }
+    (ob.notes || []).forEach((n) => {
+      const key = `sug_note_${n.code === "distance_bound_ignored" ? "distance_ignored" : n.code}`;
+      banners.push(el("p", {
+        class: "lookup-widened",
+        text: t(key).replace("{detail}", n.code === "distance_bound_country" ? countryNames(n.detail) : (n.detail || "")),
+      }));
+    });
+
+    if (rows.length === 0) {
+      resultsHost.appendChild(
+        el("div", { class: "panel" }, [
           el("p", { text: ob.distanceNote || t("sug_empty") }),
           el("div", { style: "margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;" }, emptyActions),
         ])
-      : el("ol", { class: "sug-cards" }, rows.map((u, idx) => suggestionCard(u, idx, fr)));
+      );
+    }
 
     root.appendChild(
-      el("section", { class: "page-section container" }, [
-        el("div", { class: "suggestions-shell" }, [
-          el("div", { class: "suggestions-head" }, [
-            el("div", {}, [
-              el("div", { class: "kicker kicker-green", text: t("sug_kicker") }),
-              el("h1", { style: "font-size:30px; margin-top:6px;", text: t("sug_title") }),
-              el("p", { style: "margin-top:6px;", text: subText }),
-            ]),
-            el("div", { style: "display:flex; gap:10px; flex-wrap:wrap;" }, [
-              el("button", {
-                type: "button",
-                class: "btn btn-secondary",
-                text: t("sug_edit"),
-                onClick: () => {
-                  ob.done = false;
-                  ob.revisitAll = true;
-                  ob.step = 0;
-                  ob.currentKey = "";
-                  ob.dir = "prev";
-                  renderRoute();
-                },
-              }),
-              el("button", {
-                type: "button",
-                class: "btn btn-primary",
-                text: t("sug_explore"),
-                onClick: () => navigate("/explore"),
-              }),
-            ]),
+      el("section", { class: "page-section container lookup-page" }, [
+        el("header", { class: "suggestions-head" }, [
+          el("div", {}, [
+            el("div", { class: "kicker kicker-green", text: t("sug_kicker") }),
+            el("h1", { style: "font-size:30px; margin-top:6px;", text: t("sug_title") }),
+            el("p", { style: "margin-top:6px;", text: subText }),
           ]),
-          ob.relaxed && rows.length > 0 ? el("div", {
-            class: "alert alert-info",
-            style: "margin-bottom:16px;",
-            text: ob.distanceNote || t("sug_relaxed"),
-          }) : null,
-          ...(ob.notes || []).map((n) => {
-            const key = `sug_note_${n.code === "distance_bound_ignored" ? "distance_ignored" : n.code}`;
-            return el("div", {
-              class: "alert alert-info",
-              style: "margin-bottom:12px;",
-              text: t(key).replace("{detail}", n.code === "distance_bound_country" ? countryNames(n.detail) : (n.detail || "")),
-            });
-          }),
-          rows.length > 0 && window.UniSupSponsor ? window.UniSupSponsor.slot("matches", lastBody) : null,
-          content,
-          rows.length > 0
-            ? el("p", { class: "brand-sub", style: "margin-top:12px;", text: `${t("sug_estimate_hint")}. ${t("sug_data_credit")}` })
-            : null,
+          el("div", { style: "display:flex; gap:10px; flex-wrap:wrap;" }, [
+            el("button", {
+              type: "button",
+              class: "btn btn-secondary",
+              text: t("sug_edit"),
+              onClick: () => {
+                ob.done = false;
+                ob.revisitAll = true;
+                ob.step = 0;
+                ob.currentKey = "";
+                ob.dir = "prev";
+                renderRoute();
+              },
+            }),
+            el("button", {
+              type: "button",
+              class: "btn btn-primary",
+              text: t("sug_explore"),
+              onClick: () => navigate("/explore"),
+            }),
+          ]),
         ]),
-      ])
+        resultsHost,
+        rows.length > 0
+          ? el("p", { class: "brand-sub", style: "margin-top:18px;", text: `${t("sug_estimate_hint")}. ${t("sug_data_credit")}` })
+          : null,
+      ].filter(Boolean))
     );
+
+    if (rows.length > 0) {
+      mountAlgoResultsSplit(resultsHost, rows, {
+        totalMatched: ob.total || rows.length,
+        defaultSort: "match",
+        showScores: true,
+        allowAdmissionSort: true,
+        allowNearSort: rows.some((u) => Number.isFinite(u.distance_km)),
+        bannerNodes: banners,
+        sponsorContext: "matches",
+        sponsorSearch: lastBody,
+      });
+    }
   }
 
   // Save the answers, then run the search and keep the results on state.onboarding.
@@ -3169,12 +3327,25 @@
       if (ob.loading) return;
       ob.loading = true;
       feedback.innerHTML = "";
+      const loader = createSearchLoader(ob.answers.home_city || "");
+      const stage = root.querySelector(".ob-stage");
+      const prevNodes = stage ? Array.from(stage.children) : [];
+      if (stage) {
+        stage.innerHTML = "";
+        stage.appendChild(loader.node);
+      }
       try {
-        await completeOnboarding();
+        await Promise.all([completeOnboarding(), loader.waitMin]);
+        await loader.finish();
         renderRoute();
       } catch (err) {
+        if (stage) {
+          stage.innerHTML = "";
+          prevNodes.forEach((n) => stage.appendChild(n));
+        }
         feedback.appendChild(el("div", { class: "alert alert-error", text: err.message }));
       } finally {
+        loader.stop();
         ob.loading = false;
       }
     }
@@ -4420,7 +4591,7 @@
     if (params.get("radius") || params.get("budget") || params.get("sector")) form.querySelector(".lookup-more").open = true;
 
     const resultsSlot = el("div", { class: "lookup-results", "aria-live": "polite" });
-    let map = null;
+    let splitCtrl = null;
     let seq = 0;
 
     function currentFilters() {
@@ -4504,13 +4675,13 @@
       syncUrl(f);
       submitBtn.disabled = true;
       resultsSlot.innerHTML = "";
-      const loader = loadingView(f);
+      const loader = createSearchLoader(f.city);
       resultsSlot.appendChild(loader.node);
       try {
         // The search itself is fast; the short staged wait lets the steps read as a sequence.
         const [out] = await Promise.all([
           searchNeverEmpty(buildBody(f), wideningSteps(f)),
-          new Promise((resolve) => setTimeout(resolve, LOADING_MIN_MS)),
+          loader.waitMin,
         ]);
         if (mySeq !== seq) return;
         await loader.finish();
@@ -4526,93 +4697,15 @@
       }
     }
 
-    // One status line that steps through the search, over a thin progress line
-    const LOADING_MIN_MS = 2400;
-    function loadingView(f) {
-      const steps = [
-        tr("Searching…", "Recherche…"),
-        f.city
-          ? tr(`Matching schools around ${f.city}…`, `Sélection des écoles autour de ${f.city}…`)
-          : tr("Matching schools to your filters…", "Sélection des écoles selon vos filtres…"),
-        tr("Processing results…", "Traitement des résultats…"),
-      ];
-      const label = el("p", { class: "lookup-loading-step", role: "status", text: steps[0] });
-      const bar = el("div", { class: "lookup-loading-bar" });
-      const node = el("div", { class: "lookup-loading" }, [
-        label,
-        el("div", { class: "lookup-loading-track", "aria-hidden": "true" }, bar),
-      ]);
-      const stepMs = LOADING_MIN_MS / steps.length;
-      const timers = [];
-      requestAnimationFrame(() => { bar.style.transform = "scaleX(0.3)"; });
-      steps.slice(1).forEach((text, i) => {
-        timers.push(setTimeout(() => {
-          label.textContent = text;
-          bar.style.transform = `scaleX(${0.3 + 0.3 * (i + 1)})`;
-        }, stepMs * (i + 1)));
-      });
-      return {
-        node,
-        stop: () => timers.forEach(clearTimeout),
-        finish: () => new Promise((resolve) => {
-          timers.forEach(clearTimeout);
-          label.textContent = steps[steps.length - 1];
-          bar.style.transform = "scaleX(1)";
-          setTimeout(resolve, 260);
-        }),
-      };
-    }
-
     function renderResults(f, { res, widened, body }) {
       const all = res.results || [];
-      let sortMode = f.city ? "near" : "match";
-      const PAGE = 20;
-      let shown = PAGE;
       resultsSlot.innerHTML = "";
-      if (map) { map.remove(); map = null; }
+      if (splitCtrl) { splitCtrl.destroy(); splitCtrl = null; }
 
-      const sortSel = el("select", { class: "lookup-sort", "aria-label": tr("Sort", "Trier") }, [
-        ["match", tr("Best match", "Meilleure correspondance")],
-        f.city ? ["near", tr("Nearest", "Plus proche")] : null,
-        ["tuition", tr("Lowest tuition", "Frais les plus bas")],
-        ["name", tr("Name", "Nom")],
-      ].filter(Boolean).map(([v, text]) => el("option", { value: v, text })));
-      sortSel.value = sortMode;
-
-      const wishlistLink = el("a", {
-        href: "/wishlist",
-        class: "btn btn-secondary btn-sm lookup-wishlist-link",
-        onClick: (e) => {
-          e.preventDefault();
-          navigate("/wishlist");
-        },
-      }, [
-        svgBookmark(),
-        el("span", { text: t("nav_wishlist") }),
-        el("span", {
-          class: "tabular",
-          "data-wishlist-count": "1",
-          hidden: state.wishlistIds.size <= 0,
-          text: state.wishlistIds.size > 0 ? `(${state.wishlistIds.size})` : "",
-        }),
-      ]);
-
-      const what = describe(f);
-      const head = el("div", { class: "lookup-head" }, [
-        el("p", { class: "lookup-count" }, [
-          // Say so if the server stopped before the end, instead of passing the cut-off as the total.
-          res.total_matched > all.length ? `${tr("First", "Les")} ` : null,
-          el("strong", { class: "tabular", text: String(all.length) }),
-          ` ${all.length === 1 ? tr("school", "établissement") : tr("schools", "établissements")}`,
-          res.total_matched > all.length ? ` ${tr("of", "sur")} ${res.total_matched}` : null,
-          what ? el("span", { class: "lookup-what", text: ` · ${what}` }) : null,
-        ].filter(Boolean)),
-        el("div", { class: "lookup-head-actions" }, [wishlistLink, sortSel]),
-      ]);
-      resultsSlot.appendChild(head);
+      const banners = [];
       const notes = (res.meta && res.meta.notes) || [];
       if (f.city && notes.some((n) => n.code === "target_unresolved")) {
-        resultsSlot.appendChild(el("p", {
+        banners.push(el("p", {
           class: "lookup-widened",
           text: tr(
             `“${f.city}” isn't in our town list, so the distance could not be measured: showing ${f.country ? countryNames(f.country) : "all countries"} instead. Try a nearby larger town.`,
@@ -4621,95 +4714,22 @@
         }));
       }
       if (widened.length) {
-        resultsSlot.appendChild(el("p", {
+        banners.push(el("p", {
           class: "lookup-widened",
           text: `${tr("Nothing matched every filter, so the search was", "Aucun résultat avec tous les filtres : la recherche a été")} ${widened.join(", ")}.`,
         }));
       }
 
-      if (all.length && window.UniSupSponsor) resultsSlot.appendChild(window.UniSupSponsor.slot("explore", body));
-
-      const list = el("ol", { class: "lookup-list" });
-      const mapEl = el("div", { class: "lookup-map", role: "img", "aria-label": tr("Map of the results", "Carte des résultats") });
-      const moreBtn = el("button", { type: "button", class: "btn btn-secondary lookup-more-btn", text: tr("Show more", "Afficher plus") });
-      resultsSlot.appendChild(el("div", { class: "lookup-split" }, [
-        el("div", { class: "lookup-list-col" }, [list, moreBtn]),
-        el("div", { class: "lookup-map-col" }, mapEl),
-      ]));
-
-      const markers = new Map();
-      if (typeof L !== "undefined") {
-        map = L.map(mapEl, { scrollWheelZoom: false }).setView([48.5, 10.0], 5);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap", maxZoom: 18 }).addTo(map);
-        const bounds = [];
-        all.forEach((u) => {
-          if (!Number.isFinite(u.lat) || !Number.isFinite(u.lon)) return;
-          const m = L.marker([u.lat, u.lon]).addTo(map);
-          m.bindPopup(el("div", {}, [
-            el("strong", { style: "display:block;", text: u.name }),
-            el("span", { style: "display:block;font-size:12px;", text: `${u.city || ""} · ${fmtTuition(u)}` }),
-          ]));
-          m.on("click", () => {
-            const row = list.querySelector(`[data-uid="${u.id}"]`);
-            if (row) { row.scrollIntoView({ block: "nearest", behavior: "smooth" }); row.classList.add("is-active"); setTimeout(() => row.classList.remove("is-active"), 1200); }
-          });
-          markers.set(u.id, m);
-          bounds.push([u.lat, u.lon]);
-        });
-        if (bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 });
-        requestAnimationFrame(() => map && map.invalidateSize());
-      }
-
-      function sorted() {
-        const rows = all.slice();
-        const dist = (u) => u.target_distance_km ?? u.distance_km ?? Infinity;
-        const fee = (u) => u.tuition_annual_eur ?? Infinity;
-        if (sortMode === "near") rows.sort((a, b) => dist(a) - dist(b) || b.rank_score - a.rank_score);
-        else if (sortMode === "tuition") rows.sort((a, b) => fee(a) - fee(b));
-        else if (sortMode === "name") rows.sort((a, b) => a.name.localeCompare(b.name, api.getLang()));
-        return rows;
-      }
-
-      function row(u) {
-        const d = u.target_distance_km ?? null;
-        const meta = [
-          [u.city, countryNames(u.country_code)].filter(Boolean).join(", "),
-          d !== null && f.city ? `${d} km` : "",
-        ].filter(Boolean).join(" · ");
-        const focusMarker = () => {
-          const m = markers.get(u.id);
-          if (m && map) { map.setView(m.getLatLng(), Math.max(map.getZoom(), 12)); m.openPopup(); }
-        };
-        return el("li", { "data-uid": String(u.id), class: "lookup-row" }, [
-          el("button", {
-            type: "button",
-            class: "lookup-item",
-            onClick: () => openUniversityModal(u.id),
-            onMouseenter: focusMarker,
-            onFocus: focusMarker,
-          }, [
-            el("span", { class: "lookup-item-main" }, [
-              el("strong", { class: "lookup-item-name", text: u.name }),
-              meta ? el("span", { class: "lookup-item-meta", text: meta }) : null,
-              u.category_name ? el("span", { class: "lookup-item-kind", text: u.category_name }) : null,
-            ].filter(Boolean)),
-            el("span", { class: "lookup-item-side" }, [
-              el("span", { class: "lookup-item-fee tabular", text: fmtTuition(u) }),
-              el("span", { class: "lookup-item-unit", text: tr("per year", "par an") }),
-            ]),
-          ]),
-          el("div", { class: "lookup-row-action" }, wishlistButton(u, { compact: true })),
-        ]);
-      }
-
-      function paint() {
-        list.innerHTML = "";
-        sorted().slice(0, shown).forEach((u) => list.appendChild(row(u)));
-        moreBtn.hidden = shown >= all.length;
-      }
-      sortSel.addEventListener("change", () => { sortMode = sortSel.value; paint(); });
-      moreBtn.addEventListener("click", () => { shown += PAGE; paint(); });
-      paint();
+      splitCtrl = mountAlgoResultsSplit(resultsSlot, all, {
+        totalMatched: res.total_matched ?? all.length,
+        what: describe(f),
+        defaultSort: f.city ? "near" : "match",
+        showScores: false,
+        allowNearSort: Boolean(f.city),
+        bannerNodes: banners,
+        sponsorContext: all.length ? "explore" : null,
+        sponsorSearch: body,
+      });
     }
 
     root.appendChild(el("section", { class: "page-section container lookup-page" }, [
@@ -4777,8 +4797,6 @@
 
     let expAnswers = cloneAnswers(state.onboarding.answers);
     const overriddenKeys = new Set();
-    let sortMode = "match";
-    let showUnisupMap = false;
     let psPage = 1;
     let euPage = 1;
     let searchTimer = null;
@@ -5176,44 +5194,11 @@
       return `${fmt(shown)} ${noun(shown)}`;
     }
 
-    function renderToolbar({ totalText, note = "", showUnisupControls = false }) {
+    function renderToolbar({ totalText, note = "" }) {
       const chips = buildActiveChips();
-      const sortSelect = showUnisupControls
-        ? el("label", { class: "exp-sort" }, [
-            el("span", { class: "exp-sort-label", text: fr ? "Trier" : "Sort" }),
-            el("select", {
-              id: "exp-sort",
-              class: "exp-sort-select",
-              onChange: (e) => {
-                sortMode = e.target.value;
-                runSearch();
-              },
-            }, [
-              el("option", { value: "match", selected: sortMode === "match", text: fr ? "Meilleur choix" : "Best fit" }),
-              el("option", { value: "distance", selected: sortMode === "distance", text: fr ? "Plus proche" : "Nearest" }),
-              el("option", { value: "tuition", selected: sortMode === "tuition", text: fr ? "Moins cher" : "Cheapest" }),
-              el("option", { value: "admission", selected: sortMode === "admission", text: fr ? "Meilleure chance d'admission" : "Best chance of admission" }),
-            ]),
-          ])
-        : null;
-
-      const mapBtn = showUnisupControls
-        ? el("button", {
-            type: "button",
-            id: "exp-map-toggle",
-            class: `btn btn-secondary btn-sm ${showUnisupMap ? "is-active" : ""}`,
-            onClick: () => {
-              showUnisupMap = !showUnisupMap;
-              runSearch();
-            },
-            "aria-pressed": String(showUnisupMap),
-          }, [icon("mapPin", 16), el("span", { text: showUnisupMap ? (fr ? "Masquer la carte" : "Hide map") : (fr ? "Voir la carte" : "Show map") })])
-        : null;
-
       return el("div", { class: "exp-toolbar" }, [
         el("div", { class: "exp-toolbar-top" }, [
           el("p", { class: "exp-count tabular", text: totalText }),
-          el("div", { class: "exp-toolbar-actions" }, [mapBtn, sortSelect].filter(Boolean)),
         ]),
         note ? el("p", { class: "exp-note", text: note }) : null,
         chips.length > 0 ? el("div", { class: "exp-chips" }, chips) : null,
@@ -5293,7 +5278,8 @@
     async function runSearch() {
       const mySeq = ++activeSearchSeq;
       resultsSlot.innerHTML = "";
-      resultsSlot.appendChild(el("div", { class: "exp-loading", text: fr ? "Mise à jour des résultats..." : "Updating results..." }));
+      const loader = createSearchLoader(expAnswers.home_city || "");
+      resultsSlot.appendChild(loader.node);
 
       if (state.exploreTab === "europe") {
         try {
@@ -5304,7 +5290,12 @@
             q: qInp.value.trim(),
             country_code: countryInp.value.trim(),
           });
-          const data = await api.request(`/api/eu/institutions?${euParams.toString()}`);
+          const [data] = await Promise.all([
+            api.request(`/api/eu/institutions?${euParams.toString()}`),
+            loader.waitMin,
+          ]);
+          if (mySeq !== activeSearchSeq) return;
+          await loader.finish();
           if (mySeq !== activeSearchSeq) return;
           resultsSlot.innerHTML = "";
           const recs = data.results || [];
@@ -5370,6 +5361,8 @@
           if (mySeq !== activeSearchSeq) return;
           resultsSlot.innerHTML = "";
           resultsSlot.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+        } finally {
+          loader.stop();
         }
         return;
       }
@@ -5387,7 +5380,12 @@
           if (expAnswers.sector === "public") psParams.set("is_public", "true");
           else if (expAnswers.sector === "private") psParams.set("is_public", "false");
 
-          const data = await api.request(`/api/gov/parcoursup?${psParams.toString()}`);
+          const [data] = await Promise.all([
+            api.request(`/api/gov/parcoursup?${psParams.toString()}`),
+            loader.waitMin,
+          ]);
+          if (mySeq !== activeSearchSeq) return;
+          await loader.finish();
           if (mySeq !== activeSearchSeq) return;
           resultsSlot.innerHTML = "";
           const recs = data.results || [];
@@ -5466,6 +5464,8 @@
           if (mySeq !== activeSearchSeq) return;
           resultsSlot.innerHTML = "";
           resultsSlot.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+        } finally {
+          loader.stop();
         }
         return;
       }
@@ -5498,41 +5498,41 @@
           limit: 50,
         };
 
-        let data = await api.request("/api/search", {
-          method: "POST",
-          body: JSON.stringify(payload),
-        });
-        let isRelaxed = false;
-        if ((data.results || []).length === 0 && overriddenKeys.size === 0 && !qInp.value.trim()) {
-          const fallbackOut = await runOnboardingSearch(payload);
-          data = { results: fallbackOut.results, total_matched: fallbackOut.total };
-          isRelaxed = fallbackOut.relaxed;
-        }
+        const fetchAlgo = async () => {
+          let res = await api.request("/api/search", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          let relaxed = false;
+          if ((res.results || []).length === 0 && overriddenKeys.size === 0 && !qInp.value.trim()) {
+            const fallbackOut = await runOnboardingSearch(payload);
+            res = { results: fallbackOut.results, total_matched: fallbackOut.total };
+            relaxed = fallbackOut.relaxed;
+          }
+          return { data: res, isRelaxed: relaxed };
+        };
+
+        const [{ data, isRelaxed }] = await Promise.all([fetchAlgo(), loader.waitMin]);
+        if (mySeq !== activeSearchSeq) return;
+        await loader.finish();
         if (mySeq !== activeSearchSeq) return;
         resultsSlot.innerHTML = "";
 
         const rows = (data.results || []).slice();
-        if (sortMode === "distance") {
-          rows.sort((a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9));
-        } else if (sortMode === "tuition") {
-          rows.sort((a, b) => (a.tuition_annual_eur ?? 1e9) - (b.tuition_annual_eur ?? 1e9));
-        } else if (sortMode === "admission") {
-          rows.sort((a, b) => (b.admission_probability ?? -1) - (a.admission_probability ?? -1));
+        const totalMatched = data.total_matched ?? rows.length;
+        const chips = buildActiveChips();
+        if (chips.length > 0) {
+          resultsSlot.appendChild(el("div", { class: "exp-toolbar" }, [
+            el("div", { class: "exp-chips" }, chips),
+          ]));
         }
 
-        const totalMatched = data.total_matched ?? rows.length;
-
-        resultsSlot.appendChild(
-          renderToolbar({
-            totalText: countText(rows.length, totalMatched, "university", "universities", "université", "universités"),
-            note: isRelaxed
-              ? (fr ? "Rien ne correspondait à tout : nous avons assoupli quelques filtres." : "Nothing matched everything, so we loosened some filters.")
-              : "",
-            showUnisupControls: true,
-          })
-        );
-
         if (rows.length === 0) {
+          resultsSlot.appendChild(
+            renderToolbar({
+              totalText: countText(0, 0, "university", "universities", "université", "universités"),
+            })
+          );
           const nearOnly = expAnswers.distance_pref === "35" || expAnswers.distance_pref === "150";
           resultsSlot.appendChild(emptyState(
             fr ? "Essayez avec moins de filtres." : "Try fewer filters.",
@@ -5553,46 +5553,29 @@
           return;
         }
 
-        if (showUnisupMap) {
-          mountInteractiveMap(
-            rows.map((u) => ({
-              lat: u.lat,
-              lon: u.lon,
-              title: u.name,
-              subtitle: `${u.city || ""} · ${u.match_percentage ?? 0}%`,
-            })),
-            (idx) => {
-              const target = rows[idx];
-              if (target) openUniversityModal(target.id);
-            }
-          );
+        const banners = [];
+        if (isRelaxed) {
+          banners.push(el("p", {
+            class: "lookup-widened",
+            text: fr ? "Rien ne correspondait à tout : nous avons assoupli quelques filtres." : "Nothing matched everything, so we loosened some filters.",
+          }));
         }
-
-        const table = el("table", { class: "results-table" }, [
-          el("thead", {}, el("tr", {}, [
-            el("th", { scope: "col", text: fr ? "Université" : "University" }),
-            el("th", { scope: "col", text: fr ? "Type" : "Type" }),
-            el("th", { scope: "col", class: "num", text: fr ? "Par an" : "Per year" }),
-            el("th", {
-              scope: "col",
-              class: "num",
-              title: fr ? "À quel point l'école correspond à vos réponses (100 % = parfait)." : "How well the school fits your answers (100% = perfect).",
-              text: fr ? "Correspondance" : "Fit",
-            }),
-            el("th", {
-              scope: "col",
-              class: "num",
-              title: fr ? "Estimation de vos chances d'être admis, d'après votre moyenne." : "Estimate of your chance of getting in, based on your average.",
-              text: fr ? "Chance d'admission" : "Chance of admission",
-            }),
-          ])),
-          el("tbody", {}, rows.map((u, idx) => resultRow(u, idx, (row) => openUniversityModal(row.id)))),
-        ]);
-        resultsSlot.appendChild(el("div", { class: "results-table-wrap" }, table));
+        mountAlgoResultsSplit(resultsSlot, rows, {
+          totalMatched,
+          defaultSort: "match",
+          showScores: true,
+          allowAdmissionSort: true,
+          allowNearSort: rows.some((u) => Number.isFinite(u.distance_km)),
+          bannerNodes: banners,
+          sponsorContext: "explore",
+          sponsorSearch: payload,
+        });
       } catch (err) {
         if (mySeq !== activeSearchSeq) return;
         resultsSlot.innerHTML = "";
         resultsSlot.appendChild(el("div", { class: "alert alert-error", text: err.message }));
+      } finally {
+        loader.stop();
       }
     }
 
@@ -5843,7 +5826,7 @@
           el("button", {
             type: "button",
             class: "lookup-item",
-            onClick: () => openUniversityModal(u.id),
+            onClick: () => openUniversityModal(u.id, u),
           }, [
             el("span", { class: "lookup-item-main" }, [
               el("strong", { class: "lookup-item-name", text: u.name }),
@@ -6236,7 +6219,7 @@
   window.UniSupApp = {
     api, el, t, state, navigate,
     renderRoute, renderOnboarding, renderExplore, renderTutor, renderAccount,
-    openUniversityModal, resetOnboarding, refreshSession, completeOnboarding,
+    openUniversityModal, resetOnboarding, refreshSession, completeOnboarding, createSearchLoader,
   };
   document.addEventListener("DOMContentLoaded", init);
 })();

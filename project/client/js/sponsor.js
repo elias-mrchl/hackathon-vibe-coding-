@@ -54,7 +54,7 @@
         class: "sponsor-card",
         onClick: () => {
           if (!u.preview) api.request("/api/sponsored/click", { method: "POST", body: JSON.stringify({ university_id: u.id, context }) }).catch(() => {});
-          app.openUniversityModal(u.id);
+          app.openUniversityModal(u.id, u);
         },
       }, [
         el("span", { class: "sponsor-card-main" }, [

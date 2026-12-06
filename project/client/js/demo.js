@@ -214,21 +214,26 @@
 
     if (step === "matches" || step === "school") {
       if (!ob.done || !ob.suggestions) {
-        page.appendChild(el("p", { class: "container demo-wait", text: tr("Finding the matches…", "Recherche des résultats…") }));
+        const loader = app.createSearchLoader(state.onboarding?.answers?.home_city || "");
+        page.appendChild(el("section", { class: "page-section container lookup-page" }, loader.node));
         try {
-          await ensureMatches();
+          await Promise.all([ensureMatches(), loader.waitMin]);
+          if (seq !== renderSeq) return;
+          await loader.finish();
         } catch (err) {
           if (seq !== renderSeq) return;
           page.innerHTML = "";
           page.appendChild(el("div", { class: "container demo-error" }, el("div", { class: "alert alert-error", role: "alert", text: err.message })));
           return;
+        } finally {
+          loader.stop();
         }
         if (seq !== renderSeq) return;
         page.innerHTML = "";
       }
       app.renderOnboarding(page);
       const first = (state.onboarding.suggestions || [])[0];
-      if (step === "school" && first) app.openUniversityModal(first.id);
+      if (step === "school" && first) app.openUniversityModal(first.id, first);
       return;
     }
     if (step === "explore") {
