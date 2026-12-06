@@ -1,0 +1,417 @@
+/* School comparator (/compare), its toggle buttons and the floating selection tray. */
+
+.lookup-row-action {
+  gap: 8px;
+}
+
+.compare-btn-compact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out;
+}
+
+.compare-btn-compact:hover {
+  background-color: var(--bg-muted);
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.compare-btn:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.compare-btn.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+:root[data-theme] .compare-btn.is-on {
+  background-color: var(--blue-tint);
+  border-color: var(--blue-border);
+  color: var(--accent-ink);
+}
+
+:root[data-theme] .compare-btn.is-on:hover {
+  border-color: var(--accent-ink);
+}
+
+.wishlist-compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  max-width: 880px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface);
+}
+
+.wishlist-compare p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+.compare-tray {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 18px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow: 0 12px 32px -16px rgb(0 0 0 / 0.5);
+  transform: translateX(-50%);
+}
+
+.compare-tray[hidden] {
+  display: none;
+}
+
+.compare-tray-count {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.compare-tray-note {
+  flex-basis: 100%;
+  order: 3;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.compare-tray-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.compare-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.compare-diff {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.compare-diff input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.compare-add {
+  max-width: 640px;
+  margin-bottom: 32px;
+}
+
+.compare-add-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.compare-search {
+  position: relative;
+}
+
+.compare-search-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 15px;
+}
+
+.compare-search-input:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 1px;
+}
+
+.compare-suggest {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  box-shadow: 0 12px 24px -16px rgb(0 0 0 / 0.45);
+}
+
+.compare-suggest[hidden] {
+  display: none;
+}
+
+.compare-suggest button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  background-color: transparent;
+  color: var(--ink-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.compare-suggest button:hover:not(:disabled),
+.compare-suggest button:focus-visible {
+  background-color: var(--bg-muted);
+  outline: none;
+}
+
+.compare-suggest button:disabled {
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.compare-suggest strong {
+  font-size: 14px;
+}
+
+.compare-suggest span,
+.compare-suggest-empty {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.compare-suggest-empty {
+  padding: 10px 14px;
+}
+
+.compare-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.compare-picks-label {
+  margin-right: 4px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.compare-pick {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.compare-pick:hover {
+  border-color: var(--ink-primary);
+  background-color: var(--bg-muted);
+}
+
+.compare-pick:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.compare-note {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.compare-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface);
+}
+
+.compare-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 15px;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+  text-align: left;
+  vertical-align: top;
+}
+
+.compare-table tbody tr:last-child th,
+.compare-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.compare-table td + td,
+.compare-table th + th,
+.compare-table th + td {
+  border-left: 1px solid var(--border-hairline);
+}
+
+.compare-table tbody th {
+  position: sticky;
+  left: 0;
+  width: 200px;
+  background-color: var(--bg-surface);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.compare-corner {
+  position: sticky;
+  left: 0;
+  width: 200px;
+  background-color: var(--bg-surface);
+}
+
+.compare-table thead th {
+  background-color: var(--bg-subtle);
+}
+
+.compare-col-kind {
+  display: block;
+  min-height: 1.4em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.compare-col-name {
+  display: block;
+  margin: 4px 0 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  text-wrap: balance;
+  cursor: pointer;
+}
+
+.compare-col-name:hover {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.compare-col-remove {
+  min-height: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.compare-col-remove:hover {
+  color: var(--danger-text);
+}
+
+.compare-col-name:focus-visible,
+.compare-col-remove:focus-visible,
+.compare-table a:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.compare-table td {
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.compare-table td.is-unknown {
+  color: var(--ink-muted);
+}
+
+.compare-table td.is-best {
+  background-color: var(--green-tint);
+  color: var(--green-accent);
+  font-weight: 700;
+}
+
+.compare-table a {
+  color: var(--accent-ink);
+  text-underline-offset: 3px;
+}
+
+.compare-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .compare-table tbody th,
+  .compare-corner {
+    width: 128px;
+  }
+
+  .compare-table th,
+  .compare-table td {
+    padding: 12px;
+  }
+
+  .compare-tray {
+    bottom: 12px;
+  }
+}

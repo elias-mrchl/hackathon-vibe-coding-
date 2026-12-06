@@ -2682,6 +2682,7 @@
           )),
           el("div", { class: "uni-modal-actions" }, [
             wishlistButton(u, { compact: false }),
+            window.UniSupCompare ? window.UniSupCompare.button(u, { compact: false }) : null,
           ]),
           u.summary ? el("p", { class: "uni-modal-summary", text: u.summary }) : null,
           details.length ? el("ul", { class: "key-value-list uni-modal-details" }, details) : null,
@@ -2988,7 +2989,7 @@
             el("span", { class: "lookup-item-unit", text: tr("per year", "par an") }),
           ]),
         ]),
-        el("div", { class: "lookup-row-action" }, wishlistButton(u, { compact: true })),
+        el("div", { class: "lookup-row-action" }, [wishlistButton(u, { compact: true }), window.UniSupCompare ? window.UniSupCompare.button(u) : null]),
       ]);
     }
 
@@ -5865,9 +5866,27 @@
               el("span", { class: "lookup-item-unit", text: tr("per year", "par an") }),
             ]),
           ]),
-          el("div", { class: "lookup-row-action" }, wishlistButton(u, { compact: true })),
+          el("div", { class: "lookup-row-action" }, [wishlistButton(u, { compact: true }), window.UniSupCompare ? window.UniSupCompare.button(u) : null]),
         ]);
       }));
+      if (items.length >= 2 && window.UniSupCompare) {
+        bodySlot.appendChild(el("div", { class: "wishlist-compare" }, [
+          el("p", {
+            text: tr(
+              "Compare up to four of these schools side by side.",
+              "Comparez jusqu'à quatre de ces écoles côte à côte."
+            ),
+          }),
+          el("button", {
+            type: "button",
+            class: "btn btn-primary btn-sm",
+            text: items.length > 4
+              ? tr("Compare the first four", "Comparer les quatre premières")
+              : tr("Compare them", "Les comparer"),
+            onClick: () => navigate(`/compare?ids=${items.slice(0, 4).map((u) => u.id).join(",")}`),
+          }),
+        ]));
+      }
       bodySlot.appendChild(list);
     }
 
@@ -6247,6 +6266,7 @@
     api, el, t, state, navigate,
     renderRoute, renderOnboarding, renderExplore, renderTutor, renderAccount,
     openUniversityModal, resetOnboarding, refreshSession, completeOnboarding, createSearchLoader,
+    countryNames, fmtTuition, safeHttpUrl,
   };
   document.addEventListener("DOMContentLoaded", init);
 })();

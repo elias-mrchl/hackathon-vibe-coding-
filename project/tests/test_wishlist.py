@@ -176,6 +176,16 @@ class WishlistApiTest(unittest.TestCase):
         self.assertIn('id="drawer-wishlist-badge"', html)
         self.assertIn('data-i18n="nav_wishlist"', html)
 
+    def test_compare_spa_route_and_assets(self) -> None:
+        status, html = self._req("/compare")
+        self.assertEqual(status, 200)
+        self.assertIn('data-route="/compare"', html)
+        self.assertIn("/js/compare.js", html)
+        self.assertIn("/css/compare.css", html)
+        for asset in ("/js/compare.js", "/css/compare.css"):
+            status, _ = self._req(asset)
+            self.assertEqual(status, 200, asset)
+
 
 if __name__ == "__main__":
     unittest.main()
